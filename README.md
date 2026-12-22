@@ -1,6 +1,6 @@
 # Immersive Jewelry
 
-A hands-on jewelry crafting mod for **Minecraft 1.20.1 (Forge) and 1.21.1 (NeoForge)** (`mod_id: immersive_jewelry`, version `1.4.1`, by **Otectus**). Appraise rough stones, facet gems on a spinning **Lapidary Wheel**, forge or craft metal jewelry blanks, and set, finish, and care for custom rings, amulets, bracelets, and circlets at the **Jeweler's Bench**.
+A hands-on jewelry crafting mod for **Minecraft 1.21.1 (NeoForge)** (`mod_id: immersive_jewelry`, version `1.4.1`, by **Otectus**). Appraise rough stones, facet gems on a spinning **Lapidary Wheel**, forge or craft metal jewelry blanks, and set, finish, and care for custom rings, amulets, bracelets, and circlets at the **Jeweler's Bench**.
 
 ## Key Features
 
@@ -12,11 +12,13 @@ A hands-on jewelry crafting mod for **Minecraft 1.20.1 (Forge) and 1.21.1 (NeoFo
 
 ## Requirements
 
-- **Required (client & server):** Minecraft `1.20.1`, Forge `47.4.23+`, Java `17`, **Patchouli**, and **GeckoLib**.
+- **Required (client & server):** Minecraft `1.21.1`, NeoForge `21.1.150` or newer in the `21.1` series, Java `21`, **Patchouli**, and **GeckoLib**.
 - **Optional (both sides):** **Curios API**, **Immersive Smithing**, **JEI**.
 - **Optional (client):** **Ponder** + **Flywheel**, **playerAnimator**, **Jade**.
 
 ## Documentation
+
+The shared guides list Forge versions and paths. Use the requirements above for this branch.
 
 Browse the full documentation index in **[docs/README.md](docs/README.md)** or start directly with **[docs/GETTING_STARTED.md](docs/GETTING_STARTED.md)**:
 

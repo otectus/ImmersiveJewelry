@@ -9,7 +9,7 @@ import com.otectus.immersivejewelry.data.Json;
 import com.otectus.immersivejewelry.registry.ModSounds;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.List;
 import java.util.Set;
@@ -45,9 +45,9 @@ final class EmergencyWardEffect extends JewelryEffect {
     }
 
     @Override
-    public void onDamageTaken(JewelryContext ctx, LivingDamageEvent event) {
+    public void onDamageTaken(JewelryContext ctx, LivingDamageEvent.Post event) {
         ServerPlayer player = ctx.player();
-        float after = player.getHealth() - event.getAmount();
+        float after = player.getHealth();
         if (after <= 0F || after > player.getMaxHealth() * threshold || !ctx.ready("ward")) return;
         Params.grant(ctx, player, grants);
         if (absorption > 0F) player.setAbsorptionAmount(Math.max(player.getAbsorptionAmount(), absorption * ctx.power()));

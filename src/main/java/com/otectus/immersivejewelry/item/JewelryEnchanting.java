@@ -5,15 +5,12 @@ import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.data.finish.FinishDefinition;
 import com.otectus.immersivejewelry.data.form.FormDefinition;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.EnchantmentCategory;
 
 /**
  * Enchanting support (spec 48-49). Finished jewelry has a stack-sensitive enchantability from its form, metal and
- * finish. Mods that add jewelry enchantments target {@link #CATEGORY}; other enchantments apply through their own
- * standard {@code canEnchant} checks, with no whitelist.
+ * finish. In 1.21.1 enchantments are data-driven and target items via item tags such as {@code #immersive_jewelry:jewelry}.
  */
 public final class JewelryEnchanting {
-    public static final EnchantmentCategory CATEGORY = EnchantmentCategory.create("IMMERSIVE_JEWELRY", item -> item instanceof JewelryItem);
 
     public static int enchantability(ItemStack stack) {
         JewelryData data = JewelryData.get(stack).orElse(null);

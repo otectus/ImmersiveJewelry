@@ -6,7 +6,7 @@ import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
-import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
 
 import java.util.Set;
 

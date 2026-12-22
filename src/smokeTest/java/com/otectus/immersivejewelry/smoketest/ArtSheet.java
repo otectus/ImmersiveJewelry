@@ -29,7 +29,7 @@ import java.util.List;
 /** Test-only art review through Minecraft's real atlas, tint, override and perspective pipeline. */
 final class ArtSheet extends Screen {
     private record Sample(String label, ItemStack stack) {}
-    private static final ResourceLocation GOLD = new ResourceLocation("minecraft", "gold");
+    private static final ResourceLocation GOLD = ResourceLocation.fromNamespaceAndPath("minecraft", "gold");
     private static final ItemDisplayContext[] CONTEXTS = {ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
             ItemDisplayContext.FIRST_PERSON_LEFT_HAND, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED};
     private static final String[] LABELS = {"First / right", "First / left", "Third person", "Dropped", "Frame"};
@@ -44,7 +44,7 @@ final class ArtSheet extends Screen {
         }
         out.add(new Sample("Rough sapphire", RoughGemItem.create(GemData.rough(ImmersiveJewelry.id("sapphire"), 1, .8F, .1F))));
         out.add(new Sample("Silver / emerald", ClientSmokeTest.piece(defs, "ring", "emerald", "emerald",
-                new ResourceLocation("forge", "silver"), "antique", .8F)));
+                ResourceLocation.fromNamespaceAndPath("forge", "silver"), "antique", .8F)));
         for (String cut : new String[]{"round", "brilliant", "emerald", "cabochon"}) {
             out.add(new Sample(cut + " cut", CutGemItem.create(JewelryFactory.sampleCut(defs.gem(ImmersiveJewelry.id("sapphire")),
                     defs.cut(ImmersiveJewelry.id(cut)), .9F))));
@@ -70,7 +70,7 @@ final class ArtSheet extends Screen {
         jewelry.withGems(List.of(jewelry.principal(),ruby,blue)).apply(mixed);
         out.add(new Sample("Tricolor", mixed));
         ItemStack foil = mixed.copy();
-        foil.enchant(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING, 1);
+        foil.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         out.add(new Sample("Foil", foil));
         out.add(new Sample("Fracture", CutGemItem.create(ruby.withDamage(com.otectus.immersivejewelry.api.gem.GemDamage.FRACTURED))));
         var metal = new com.otectus.immersivejewelry.api.jewelry.MetalRef(ImmersiveJewelry.id("external_family"), null, 0x598AC4);

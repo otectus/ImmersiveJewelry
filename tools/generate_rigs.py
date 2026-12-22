@@ -612,22 +612,22 @@ def main():
     tiles()
     models()
     rigs()
-    for root in ([args.output] if args.output else [ROOT,ROOT/'neoforge-1.21.1']):
-        changed = []
-        for rel,data in OUTPUT.items():
-            path = root/'src/main/resources/assets/immersive_jewelry'/rel
-            if args.write:
-                path.parent.mkdir(parents=True,exist_ok=True)
-                if isinstance(data,Image.Image):
-                    data.save(path)
-                else:
-                    path.write_text(json.dumps(data,indent=2)+'\n')
-            if not path.exists() or (Image.open(path).convert('RGBA').tobytes()!=data.convert('RGBA').tobytes()
-                                     if isinstance(data,Image.Image) else json.loads(path.read_text())!=json.loads(json.dumps(data))):
-                changed.append(rel)
-        if changed:
-            raise SystemExit('Stale station exports: '+str(changed))
-        print(root.name,len(OUTPUT),'station exports verified')
+    root = args.output or ROOT
+    changed = []
+    for rel,data in OUTPUT.items():
+        path = root/'src/main/resources/assets/immersive_jewelry'/rel
+        if args.write:
+            path.parent.mkdir(parents=True,exist_ok=True)
+            if isinstance(data,Image.Image):
+                data.save(path)
+            else:
+                path.write_text(json.dumps(data,indent=2)+'\n')
+        if not path.exists() or (Image.open(path).convert('RGBA').tobytes()!=data.convert('RGBA').tobytes()
+                                 if isinstance(data,Image.Image) else json.loads(path.read_text())!=json.loads(json.dumps(data))):
+            changed.append(rel)
+    if changed:
+        raise SystemExit('Stale station exports: '+str(changed))
+    print(root.name,len(OUTPUT),'station exports verified')
 
 
 if __name__=='__main__':

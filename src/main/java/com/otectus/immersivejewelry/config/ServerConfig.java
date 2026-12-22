@@ -1,6 +1,6 @@
 package com.otectus.immersivejewelry.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
 
@@ -10,48 +10,48 @@ import java.util.List;
  * no world is loaded.
  */
 public final class ServerConfig {
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec SPEC;
 
-    public static final ForgeConfigSpec.DoubleValue CUTTING_DIFFICULTY;
-    public static final ForgeConfigSpec.DoubleValue SETTING_DIFFICULTY;
-    public static final ForgeConfigSpec.BooleanValue ALLOW_ASSIST;
-    public static final ForgeConfigSpec.DoubleValue MIN_ASSIST_DIFFICULTY;
-    public static final ForgeConfigSpec.IntValue TIMING_TOLERANCE_MS;
-    public static final ForgeConfigSpec.IntValue MAX_LATENCY_COMPENSATION_MS;
-    public static final ForgeConfigSpec.DoubleValue MAX_STATION_DISTANCE;
+    public static final ModConfigSpec.DoubleValue CUTTING_DIFFICULTY;
+    public static final ModConfigSpec.DoubleValue SETTING_DIFFICULTY;
+    public static final ModConfigSpec.BooleanValue ALLOW_ASSIST;
+    public static final ModConfigSpec.DoubleValue MIN_ASSIST_DIFFICULTY;
+    public static final ModConfigSpec.IntValue TIMING_TOLERANCE_MS;
+    public static final ModConfigSpec.IntValue MAX_LATENCY_COMPENSATION_MS;
+    public static final ModConfigSpec.DoubleValue MAX_STATION_DISTANCE;
 
-    public static final ForgeConfigSpec.BooleanValue CATASTROPHIC_GEM_FAILURE;
-    public static final ForgeConfigSpec.DoubleValue GEM_FAILURE_SEVERITY;
-    public static final ForgeConfigSpec.ConfigValue<List<? extends Double>> CUT_GRADE_THRESHOLDS;
-    public static final ForgeConfigSpec.DoubleValue WEIGHT_SMITHING;
-    public static final ForgeConfigSpec.DoubleValue WEIGHT_CUT;
-    public static final ForgeConfigSpec.DoubleValue WEIGHT_SETTING;
+    public static final ModConfigSpec.BooleanValue CATASTROPHIC_GEM_FAILURE;
+    public static final ModConfigSpec.DoubleValue GEM_FAILURE_SEVERITY;
+    public static final ModConfigSpec.ConfigValue<List<? extends Double>> CUT_GRADE_THRESHOLDS;
+    public static final ModConfigSpec.DoubleValue WEIGHT_SMITHING;
+    public static final ModConfigSpec.DoubleValue WEIGHT_CUT;
+    public static final ModConfigSpec.DoubleValue WEIGHT_SETTING;
 
-    public static final ForgeConfigSpec.DoubleValue POWER_MULTIPLIER;
-    public static final ForgeConfigSpec.IntValue MAX_RING_SLOTS;
-    public static final ForgeConfigSpec.IntValue MAX_AMULET_SLOTS;
-    public static final ForgeConfigSpec.IntValue MAX_BRACELET_SLOTS;
-    public static final ForgeConfigSpec.IntValue MAX_CIRCLET_SLOTS;
+    public static final ModConfigSpec.DoubleValue POWER_MULTIPLIER;
+    public static final ModConfigSpec.IntValue MAX_RING_SLOTS;
+    public static final ModConfigSpec.IntValue MAX_AMULET_SLOTS;
+    public static final ModConfigSpec.IntValue MAX_BRACELET_SLOTS;
+    public static final ModConfigSpec.IntValue MAX_CIRCLET_SLOTS;
 
-    public static final ForgeConfigSpec.BooleanValue ENABLE_WEAR;
-    public static final ForgeConfigSpec.BooleanValue ENABLE_GEM_DAMAGE;
-    public static final ForgeConfigSpec.DoubleValue SEVERE_HIT_FRACTION;
-    public static final ForgeConfigSpec.DoubleValue WEAR_PER_SEVERE_HIT;
-    public static final ForgeConfigSpec.DoubleValue REWORK_INTEGRITY_COST;
-    public static final ForgeConfigSpec.DoubleValue REPAIR_AMOUNT;
+    public static final ModConfigSpec.BooleanValue ENABLE_WEAR;
+    public static final ModConfigSpec.BooleanValue ENABLE_GEM_DAMAGE;
+    public static final ModConfigSpec.DoubleValue SEVERE_HIT_FRACTION;
+    public static final ModConfigSpec.DoubleValue WEAR_PER_SEVERE_HIT;
+    public static final ModConfigSpec.DoubleValue REWORK_INTEGRITY_COST;
+    public static final ModConfigSpec.DoubleValue REPAIR_AMOUNT;
 
-    public static final ForgeConfigSpec.BooleanValue SHOW_NUMERIC_QUALITY;
+    public static final ModConfigSpec.BooleanValue SHOW_NUMERIC_QUALITY;
 
-    public static final ForgeConfigSpec.BooleanValue REQUIRE_DESIGN_SKETCHES;
-    public static final ForgeConfigSpec.BooleanValue ENABLE_VILLAGER_JEWELER;
-    public static final ForgeConfigSpec.DoubleValue VILLAGER_MAX_WORKMANSHIP;
-    public static final ForgeConfigSpec.BooleanValue ENABLE_GEM_LOOT;
-    public static final ForgeConfigSpec.DoubleValue GEM_LOOT_CHANCE_MULTIPLIER;
-    public static final ForgeConfigSpec.IntValue CUTTING_EXPERIENCE;
-    public static final ForgeConfigSpec.IntValue SETTING_EXPERIENCE;
+    public static final ModConfigSpec.BooleanValue REQUIRE_DESIGN_SKETCHES;
+    public static final ModConfigSpec.BooleanValue ENABLE_VILLAGER_JEWELER;
+    public static final ModConfigSpec.DoubleValue VILLAGER_MAX_WORKMANSHIP;
+    public static final ModConfigSpec.BooleanValue ENABLE_GEM_LOOT;
+    public static final ModConfigSpec.DoubleValue GEM_LOOT_CHANCE_MULTIPLIER;
+    public static final ModConfigSpec.IntValue CUTTING_EXPERIENCE;
+    public static final ModConfigSpec.IntValue SETTING_EXPERIENCE;
 
     static {
-        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
         // The section keeps its 1.1 name so existing server configs keep their values.
         b.comment("Hands-on work at the Lapidary Wheel and Jeweler's Bench: difficulty, assistance and input validation.",
@@ -137,20 +137,20 @@ public final class ServerConfig {
         SPEC = b.build();
     }
 
-    public static boolean get(ForgeConfigSpec.BooleanValue value) {
+    public static boolean get(ModConfigSpec.BooleanValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 
-    public static int get(ForgeConfigSpec.IntValue value) {
+    public static int get(ModConfigSpec.IntValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 
-    public static double get(ForgeConfigSpec.DoubleValue value) {
+    public static double get(ModConfigSpec.DoubleValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 
     @SuppressWarnings("unchecked")
-    public static List<Double> doubles(ForgeConfigSpec.ConfigValue<List<? extends Double>> value) {
+    public static List<Double> doubles(ModConfigSpec.ConfigValue<List<? extends Double>> value) {
         return (List<Double>) (SPEC.isLoaded() ? value.get() : value.getDefault());
     }
 

@@ -3,7 +3,7 @@ package com.otectus.immersivejewelry.api.event;
 import com.otectus.immersivejewelry.api.gem.GemData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.jetbrains.annotations.Nullable;
 
 /**

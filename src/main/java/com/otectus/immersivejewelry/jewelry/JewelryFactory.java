@@ -14,7 +14,7 @@ import com.otectus.immersivejewelry.quality.Workmanship;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -46,7 +46,7 @@ public final class JewelryFactory {
     @Nullable
     public static Item itemFor(ResourceLocation form) {
         FormDefinition def = JewelryDefinitions.current().form(form);
-        Item item = ForgeRegistries.ITEMS.getValue(def != null ? def.item() : form);
+        Item item = BuiltInRegistries.ITEM.getOptional(def != null ? def.item() : form).orElse(null);
         return item == null || item == net.minecraft.world.item.Items.AIR ? null : item;
     }
 
@@ -54,7 +54,7 @@ public final class JewelryFactory {
     public static Item blankItemFor(ResourceLocation form) {
         FormDefinition def = JewelryDefinitions.current().form(form);
         if (def == null) return null;
-        Item item = ForgeRegistries.ITEMS.getValue(def.blank());
+        Item item = BuiltInRegistries.ITEM.getOptional(def.blank()).orElse(null);
         return item == null || item == net.minecraft.world.item.Items.AIR ? null : item;
     }
 

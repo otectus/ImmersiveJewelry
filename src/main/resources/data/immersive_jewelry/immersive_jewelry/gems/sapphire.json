@@ -1,6 +1,6 @@
 {
   "ingredient": {
-    "tag": "forge:gems/sapphire"
+    "tag": "c:gems/sapphire"
   },
   "hardness": 9,
   "brittleness": 0.3,

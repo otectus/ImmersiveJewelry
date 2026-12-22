@@ -7,12 +7,11 @@ import com.otectus.immersivejewelry.effect.JewelryWearers;
 import com.otectus.immersivejewelry.network.ModNetwork;
 import com.otectus.immersivejewelry.network.packet.SyncDefinitionsPacket;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.event.AddReloadListenerEvent;
-import net.minecraftforge.event.OnDatapackSyncEvent;
-import net.minecraftforge.event.TagsUpdatedEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -21,7 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Loads definitions with the datapacks, builds the server snapshot once tags are bound, and sends it to clients. */
-@Mod.EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID)
+@EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID)
 public final class DefinitionEvents {
 
     @SubscribeEvent
@@ -42,9 +41,9 @@ public final class DefinitionEvents {
     public static void onDatapackSync(OnDatapackSyncEvent event) {
         SyncDefinitionsPacket packet = SyncDefinitionsPacket.of(JewelryDefinitions.server());
         if (event.getPlayer() != null) {
-            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(event::getPlayer), packet);
+            ModNetwork.sendToPlayer(event.getPlayer(), packet);
         } else {
-            ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), packet);
+            ModNetwork.sendToAll(packet);
             JewelryWearers.invalidateAll();
             // A reload while people work: active manipulation stops; the work keeps the parameters it was planned with.
             if (event.getPlayerList() != null) com.otectus.immersivejewelry.workstation.WorkSessionManager.onReload(event.getPlayerList().getServer());

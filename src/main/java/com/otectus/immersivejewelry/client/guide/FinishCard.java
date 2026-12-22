@@ -41,7 +41,7 @@ public class FinishCard extends GuideCard {
             line(g, context, Component.translatable("book.immersive_jewelry.card.finish_missing", String.valueOf(finish)), y);
             return;
         }
-        int goldRgb = JewelryColors.metalColor(defs, JewelryFactory.metal(defs, new ResourceLocation("minecraft", "gold")));
+        int goldRgb = JewelryColors.metalColor(defs, JewelryFactory.metal(defs, ResourceLocation.withDefaultNamespace("gold")));
         if (goldRgb <= 0) goldRgb = JewelryPalette.rgb(JewelryPalette.BRASS[3]);
         VanillaGui.finishSwatch(g, x, y + 1, 10, goldRgb, def);
 
@@ -50,7 +50,7 @@ public class FinishCard extends GuideCard {
         if (ruby != null && cut != null) {
             GemData stone = JewelryFactory.sampleCut(ruby, cut, 0.88F);
             ItemStack example = JewelryFactory.jewelry(ImmersiveJewelry.id("ring"),
-                    JewelryFactory.metal(defs, new ResourceLocation("minecraft", "gold")),
+                    JewelryFactory.metal(defs, ResourceLocation.withDefaultNamespace("gold")),
                     List.of(stone), ImmersiveJewelry.id("designs/solitaire_ring"), def.id(), 0.85F, 0.88F, null);
             VanillaGui.feltSlot(g, x + PAGE_WIDTH - 18, y - 2);
             context.renderItemStack(g, x + PAGE_WIDTH - 17, y - 1, mouseX, mouseY, example);

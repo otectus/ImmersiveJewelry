@@ -145,7 +145,8 @@ final class SceneParticles {
     }
 
     private static void corner(VertexConsumer consumer, Matrix4f matrix, float x, float y, float z, float u, float v, int color, float alpha, int light) {
-        consumer.vertex(matrix, x, y, z).color((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, alpha)
-                .uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(0F, 1F, 0F).endVertex();
+        consumer.addVertex(matrix, x, y, z)
+                .setColor((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, alpha)
+                .setUv(u, v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0F, 1F, 0F);
     }
 }

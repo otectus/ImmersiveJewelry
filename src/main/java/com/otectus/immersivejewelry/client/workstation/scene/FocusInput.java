@@ -316,7 +316,7 @@ final class FocusInput {
         if (!bench.drawerOpen() || !view.placingShown() || !BenchOperations.isStageable(carried) || bench.firstEmptyStaging() < 0) return;
         // A stack of the same item under the pointer takes the carried one in instead (a click there merges).
         if (hoveredTarget != null && hoveredTarget.kind() == Target.Kind.STAGING
-                && ItemStack.isSameItemSameTags(bench.staged(hoveredTarget.index()), carried)) return;
+                && ItemStack.isSameItemSameComponents(bench.staged(hoveredTarget.index()), carried)) return;
         if (hovered != null) return;
         Vector3f offset = view.surfaceOffset(0);
         for (StagingDrawer.Surface surface : StagingDrawer.SURFACES) {

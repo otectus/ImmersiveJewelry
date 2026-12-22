@@ -22,6 +22,8 @@ import com.otectus.immersivejewelry.workstation.WorkCommand;
 import com.otectus.immersivejewelry.workstation.order.BenchWork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -35,10 +37,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Optional;
@@ -65,7 +67,7 @@ public final class BenchGameTests {
     }
 
     static ItemStack goldRingBlank() {
-        return JewelryFactory.blank(ModItems.RING_BLANK.get(), MetalRef.of(new ResourceLocation("minecraft", "gold")), 0.9F);
+        return JewelryFactory.blank(ModItems.RING_BLANK.get(), MetalRef.of(ResourceLocation.fromNamespaceAndPath("minecraft", "gold")), 0.9F);
     }
 
     static ItemStack stone(ResourceLocation gem, String cut, float quality) {
@@ -76,8 +78,12 @@ public final class BenchGameTests {
     static void give(GameTestHelper h, FakePlayer player, BlockPos at, ItemStack stack) {
         player.setItemInHand(InteractionHand.MAIN_HAND, stack);
         BlockPos pos = h.absolutePos(at);
-        h.getLevel().getBlockState(pos).use(h.getLevel(), player, InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false));
+        BlockHitResult bhr = new BlockHitResult(Vec3.atCenterOf(pos), Direction.SOUTH, pos, false);
+        var state = h.getLevel().getBlockState(pos);
+        var res = state.useItemOn(stack, h.getLevel(), player, InteractionHand.MAIN_HAND, bhr);
+        if (res == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            state.useWithoutItem(h.getLevel(), player, bhr);
+        }
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
@@ -177,7 +183,7 @@ public final class BenchGameTests {
         FakePlayer player = TestSupport.player(h);
         AtomicInteger crafted = new AtomicInteger();
         java.util.function.Consumer<JewelryCraftedEvent> listener = e -> crafted.incrementAndGet();
-        MinecraftForge.EVENT_BUS.addListener(listener);
+        NeoForge.EVENT_BUS.addListener(listener);
         try {
             TestSupport.Operator op = solitaire(h, player, bench);
             h.assertTrue(bench.socket(0).is(ModItems.CUT_GEM.get()) && bench.tray(0).isEmpty(), "the stone rests in its cup");
@@ -203,7 +209,7 @@ public final class BenchGameTests {
             op.command(0L, WorkCommand.TAKE, TestSupport.args("Target", "clamp", "Index", 0));
             h.assertTrue(bench.clamp().isEmpty() && TestSupport.count(h, player, ModItems.RING.get()) == 1, "collected");
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(listener);
+            NeoForge.EVENT_BUS.unregister(listener);
             TestSupport.cleanup(player);
         }
         h.succeed();
@@ -371,9 +377,9 @@ public final class BenchGameTests {
         JewelersBenchBlockEntity bench = bench(h, STATION);
         FakePlayer player = TestSupport.player(h);
         GemData stone = TestSupport.cutStone(DIAMOND, ImmersiveJewelry.id("round"), 0.8F);
-        ItemStack ring = JewelryFactory.jewelry(ImmersiveJewelry.id("ring"), MetalRef.of(new ResourceLocation("minecraft", "gold")),
+        ItemStack ring = JewelryFactory.jewelry(ImmersiveJewelry.id("ring"), MetalRef.of(ResourceLocation.fromNamespaceAndPath("minecraft", "gold")),
                 List.of(stone, stone, stone), ImmersiveJewelry.id("designs/trilogy_ring"), POLISHED, 0.8F, 0.8F, "Maker");
-        ring.setHoverName(Component.literal("Grandmother's ring"));
+        ring.set(DataComponents.CUSTOM_NAME, Component.literal("Grandmother's ring"));
         give(h, player, STATION, ring);
         give(h, player, STATION, new ItemStack(ModItems.JEWELERS_PLIERS.get()));
         TestSupport.Operator op = TestSupport.operate(h, player, STATION);
@@ -406,7 +412,7 @@ public final class BenchGameTests {
         JewelersBenchBlockEntity bench = bench(h, STATION);
         FakePlayer player = TestSupport.player(h);
         GemData stone = TestSupport.cutStone(DIAMOND, ImmersiveJewelry.id("round"), 0.8F);
-        JewelryData loose = new JewelryData(ImmersiveJewelry.id("ring"), MetalRef.of(new ResourceLocation("minecraft", "gold")), List.of(stone),
+        JewelryData loose = new JewelryData(ImmersiveJewelry.id("ring"), MetalRef.of(ResourceLocation.fromNamespaceAndPath("minecraft", "gold")), List.of(stone),
                 ImmersiveJewelry.id("designs/solitaire_ring"), POLISHED, 0.8F, 0.55F, 0.7F, 1F, 0, Set.of(SettingDefect.LOOSE), "Maker", false, null);
         give(h, player, STATION, JewelryFactory.stack(loose));
         give(h, player, STATION, new ItemStack(ModItems.JEWELERS_PLIERS.get()));
@@ -429,7 +435,7 @@ public final class BenchGameTests {
         JewelersBenchBlockEntity bench = bench(h, STATION);
         FakePlayer player = TestSupport.player(h);
         GemData stone = TestSupport.cutStone(DIAMOND, ImmersiveJewelry.id("round"), 0.8F);
-        JewelryData worn = new JewelryData(ImmersiveJewelry.id("ring"), MetalRef.of(new ResourceLocation("minecraft", "gold")), List.of(stone),
+        JewelryData worn = new JewelryData(ImmersiveJewelry.id("ring"), MetalRef.of(ResourceLocation.fromNamespaceAndPath("minecraft", "gold")), List.of(stone),
                 ImmersiveJewelry.id("designs/solitaire_ring"), POLISHED, 0.8F, 0.8F, 0.8F, 0.5F, 0, Set.of(), "Maker", false, null);
         give(h, player, STATION, JewelryFactory.stack(worn));
         give(h, player, STATION, new ItemStack(Items.GOLD_NUGGET, 2));
@@ -450,18 +456,19 @@ public final class BenchGameTests {
 
     @GameTest(template = "empty")
     public static void aBenchFromOneOneRecoversItsEscrowOnce(GameTestHelper h) {
+        HolderLookup.Provider reg = h.getLevel().registryAccess();
         JewelersBenchBlockEntity bench = bench(h, STATION);
         ItemStack blank = goldRingBlank();
         ItemStack escrowStone = stone(DIAMOND, "round", 0.8F);
         CompoundTag old = new CompoundTag();
-        old.put("Workpiece", blank.save(new CompoundTag()));
+        old.put("Workpiece", blank.save(reg));
         ListTag escrow = new ListTag();
-        escrow.add(escrowStone.save(new CompoundTag()));
-        escrow.add(new ItemStack(ModItems.POLISHING_COMPOUND.get()).save(new CompoundTag()));
+        escrow.add(escrowStone.save(reg));
+        escrow.add(new ItemStack(ModItems.POLISHING_COMPOUND.get()).save(reg));
         old.put("Escrow", escrow);
-        old.put("DisplayStone", escrowStone.save(new CompoundTag()));
+        old.put("DisplayStone", escrowStone.save(reg));
         old.putFloat("Progress", 0.5F);
-        bench.load(old);
+        bench.loadWithComponents(old, reg);
         h.assertTrue(bench.clamp().is(ModItems.RING_BLANK.get()), "the workpiece is in the clamp");
         int stones = 0;
         for (int i = 0; i < JewelersBenchBlockEntity.TRAY; i++) stones += bench.tray(i).getCount();
@@ -469,8 +476,8 @@ public final class BenchGameTests {
         h.assertTrue(bench.supply(0).is(ModItems.POLISHING_COMPOUND.get()), "the finish material too");
         h.assertTrue(bench.work() == null, "old escrow is not taken for resumable work");
         // Saved in the new format and loaded again: nothing changes, nothing doubles.
-        CompoundTag saved = bench.saveWithoutMetadata();
-        bench.load(saved);
+        CompoundTag saved = bench.saveWithoutMetadata(reg);
+        bench.loadWithComponents(saved, reg);
         stones = 0;
         for (int i = 0; i < JewelersBenchBlockEntity.TRAY; i++) stones += bench.tray(i).getCount();
         h.assertTrue(stones == 1 && !saved.contains("Escrow"), "idempotent");

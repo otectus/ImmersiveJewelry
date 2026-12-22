@@ -78,7 +78,7 @@ final class InputRecorder {
         while (!pending.isEmpty()) {
             int n = Math.min(WorkInputPacket.MAX_SAMPLES, pending.size());
             List<WorkSample> batch = new ArrayList<>(pending.subList(0, n));
-            ModNetwork.CHANNEL.sendToServer(new WorkInputPacket(pos, token, workId, ++seq, pendingFirst, batch));
+            ModNetwork.sendToServer(new WorkInputPacket(pos, token, workId, ++seq, pendingFirst, batch));
             pending.subList(0, n).clear();
             pendingFirst += n;
         }

@@ -49,7 +49,7 @@ public final class JewelryNames {
     /** A form's name: its finished item's name ("Ring"), or a readable fallback. */
     public static Component formName(JewelryDefinitions defs, ResourceLocation form) {
         var def = defs.form(form);
-        var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(def != null ? def.item() : form);
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(def != null ? def.item() : form).orElse(null);
         if (item != null && item != net.minecraft.world.item.Items.AIR) return item.getDescription();
         return Component.literal(Json.titleCase(form));
     }

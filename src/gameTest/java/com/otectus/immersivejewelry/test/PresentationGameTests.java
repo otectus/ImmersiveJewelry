@@ -13,11 +13,14 @@ import com.otectus.immersivejewelry.jewelry.JewelryFactory;
 import com.otectus.immersivejewelry.network.packet.WornAppearancePacket;
 import com.otectus.immersivejewelry.registry.ModBlocks;
 import com.otectus.immersivejewelry.registry.ModItems;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.item.component.CustomData;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
 
 import java.util.List;
@@ -48,18 +51,18 @@ public final class PresentationGameTests {
     public static void wornSnapshotCarriesTheLookAndNothingPrivate(GameTestHelper h) {
         GemData ruby = TestSupport.cutStone(TestSupport.RUBY, ImmersiveJewelry.id("round"), 0.8F);
         ItemStack ring = JewelryFactory.jewelry(ImmersiveJewelry.id("ring"), JewelryFactory.metal(com.otectus.immersivejewelry.data.JewelryDefinitions.server(),
-                new net.minecraft.resources.ResourceLocation("minecraft", "gold")), List.of(ruby), null, ImmersiveJewelry.id("polished"), 0.7F, 0.8F, "Secret Maker");
+                ResourceLocation.fromNamespaceAndPath("minecraft", "gold")), List.of(ruby), null, ImmersiveJewelry.id("polished"), 0.7F, 0.8F, "Secret Maker");
         JewelryData data = JewelryData.get(ring).orElseThrow();
         new JewelryData(data.form(), data.metal(), data.gems(), data.design(), data.finish(), data.smithingQuality(), data.settingQuality(),
                 data.workmanship(), 0.6F, 3, Set.of(SettingDefect.LOOSE), "Secret Maker", false, null).apply(ring);
-        ring.getOrCreateTag().putString("ForeignAffix", "private");
+        CustomData.update(DataComponents.CUSTOM_DATA, ring, t -> t.putString("ForeignAffix", "private"));
         ItemStack look = WornAppearancePacket.sanitize(ring);
         JewelryData shown = JewelryData.get(look).orElseThrow();
         h.assertTrue(look.is(ModItems.RING.get()), "The same item");
         h.assertTrue(shown.gems().equals(data.gems()) && shown.metal().equals(data.metal()) && ImmersiveJewelry.id("polished").equals(shown.finish()),
                 "The look: stones, metal and finish");
         h.assertTrue(shown.maker() == null && shown.defects().isEmpty() && shown.reworks() == 0, "No maker, defects or history");
-        h.assertTrue(!look.getOrCreateTag().contains("ForeignAffix"), "No foreign data");
+        h.assertTrue(!look.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).contains("ForeignAffix"), "No foreign data");
         h.assertTrue(WornAppearancePacket.sanitize(new ItemStack(ModItems.ROUGH_GEM.get())).isEmpty(), "Only jewelry is drawn");
         h.succeed();
     }

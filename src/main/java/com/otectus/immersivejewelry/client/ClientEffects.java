@@ -19,7 +19,7 @@ public final class ClientEffects {
         if (density <= 0F) return;
         RandomSource r = level.random;
         int color = p.color();
-        switch (p.type()) {
+        switch (p.kind()) {
             case StationEffects.GRIND -> {
                 int n = count(1 + 3 * p.strength(), density);
                 for (int i = 0; i < n; i++) dust(level, p.x() + (r.nextFloat() - 0.5) * 0.3, p.y() - 0.05, p.z() + (r.nextFloat() - 0.5) * 0.3,

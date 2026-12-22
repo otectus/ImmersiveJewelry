@@ -14,10 +14,11 @@ import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.trading.MerchantOffer;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Optional;
 
@@ -29,8 +30,8 @@ public final class IntegrationGameTests {
     @GameTest(template = "empty")
     public static void blanksHaveExactlyOneSource(GameTestHelper h) {
         var recipes = h.getLevel().getRecipeManager();
-        Optional<? extends Recipe<?>> fallback = recipes.byKey(ImmersiveJewelry.id("fallback/ring_blank_gold"));
-        Optional<? extends Recipe<?>> smithed = recipes.byKey(ImmersiveJewelry.id("smithing/ring/minecraft/gold"));
+        Optional<? extends Recipe<?>> fallback = recipes.byKey(ImmersiveJewelry.id("fallback/ring_blank_gold")).map(RecipeHolder::value);
+        Optional<? extends Recipe<?>> smithed = recipes.byKey(ImmersiveJewelry.id("smithing/ring/minecraft/gold")).map(RecipeHolder::value);
         if (ModList.get().isLoaded("immersive_smithing")) {
             h.assertTrue(Integrations.smithingActive(), "The Immersive Smithing integration is active");
             h.assertTrue(smithed.isPresent(), "Immersive Smithing forges ring blanks");
@@ -39,7 +40,7 @@ public final class IntegrationGameTests {
             h.assertTrue(ModConditions.fallbackBlanksAllowed(), "Without Immersive Smithing the fallback is on");
             h.assertTrue(fallback.isPresent(), "and ring blanks are crafted from nuggets");
             ItemStack result = fallback.get().getResultItem(h.getLevel().registryAccess());
-            h.assertTrue(BlankData.get(result).map(b -> b.metal().id().equals(new ResourceLocation("minecraft", "gold"))).orElse(false), "in gold");
+            h.assertTrue(BlankData.get(result).map(b -> b.metal().id().equals(ResourceLocation.fromNamespaceAndPath("minecraft", "gold"))).orElse(false), "in gold");
         }
         h.succeed();
     }

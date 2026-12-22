@@ -32,7 +32,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -245,7 +245,7 @@ public final class WheelOperations {
         ServerLevel level = player.serverLevel();
         // Progression mods hear the result before the stone changes: they may refine its quality or add dust.
         GemCutEvent event = new GemCutEvent(player, stone, outcome.after(), wheel.getBlockPos());
-        MinecraftForge.EVENT_BUS.post(event);
+        NeoForge.EVENT_BUS.post(event);
         GemData after = event.getAfter();
         boolean shattered = outcome.shattered() || after == null;
         float quality = shattered ? outcome.quality() : after.cutQuality();

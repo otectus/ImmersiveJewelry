@@ -53,7 +53,7 @@ public class LapItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.immersive_jewelry.lap").withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("tooltip.immersive_jewelry.lap.stats", pct(tier.speed), pct(tier.precision), pct(tier.stability))
                 .withStyle(ChatFormatting.BLUE));

@@ -40,7 +40,7 @@ public class DesignCard extends GuideCard {
     static List<JewelryDesignRecipe> designs() {
         var level = Minecraft.getInstance().level;
         if (level == null) return List.of();
-        return level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get()).stream()
+        return JewelryDesignRecipe.all(level.getRecipeManager()).stream()
                 .sorted(java.util.Comparator.comparingInt(JewelryDesignRecipe::sortOrder).thenComparing(r -> r.getId().toString())).toList();
     }
 

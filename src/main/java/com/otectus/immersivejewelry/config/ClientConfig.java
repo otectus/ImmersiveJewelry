@@ -1,6 +1,6 @@
 package com.otectus.immersivejewelry.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * Presentation and accessibility. Purely local: nothing here changes an outcome, except the two assist wishes
@@ -8,43 +8,43 @@ import net.minecraftforge.common.ForgeConfigSpec;
  * accessibility options carry no hidden quality cost.
  */
 public final class ClientConfig {
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec SPEC;
 
-    public static final ForgeConfigSpec.DoubleValue SCREEN_SHAKE;
-    public static final ForgeConfigSpec.BooleanValue REDUCED_MOTION;
-    public static final ForgeConfigSpec.BooleanValue LARGER_TARGETS;
-    public static final ForgeConfigSpec.BooleanValue SLOWER_MINIGAMES;
-    public static final ForgeConfigSpec.BooleanValue COLORBLIND_SAFE_COLORS;
-    public static final ForgeConfigSpec.BooleanValue HIGH_CONTRAST_MINIGAMES;
-    public static final ForgeConfigSpec.BooleanValue TIMING_CUE_SOUNDS;
-    public static final ForgeConfigSpec.DoubleValue SOUND_CUE_VOLUME;
-    public static final ForgeConfigSpec.IntValue FEEDBACK_LABEL_MS;
-    public static final ForgeConfigSpec.BooleanValue STATION_NOTICES;
-    public static final ForgeConfigSpec.IntValue NOTICE_SECONDS;
+    public static final ModConfigSpec.DoubleValue SCREEN_SHAKE;
+    public static final ModConfigSpec.BooleanValue REDUCED_MOTION;
+    public static final ModConfigSpec.BooleanValue LARGER_TARGETS;
+    public static final ModConfigSpec.BooleanValue SLOWER_MINIGAMES;
+    public static final ModConfigSpec.BooleanValue COLORBLIND_SAFE_COLORS;
+    public static final ModConfigSpec.BooleanValue HIGH_CONTRAST_MINIGAMES;
+    public static final ModConfigSpec.BooleanValue TIMING_CUE_SOUNDS;
+    public static final ModConfigSpec.DoubleValue SOUND_CUE_VOLUME;
+    public static final ModConfigSpec.IntValue FEEDBACK_LABEL_MS;
+    public static final ModConfigSpec.BooleanValue STATION_NOTICES;
+    public static final ModConfigSpec.IntValue NOTICE_SECONDS;
 
-    public static final ForgeConfigSpec.DoubleValue PARTICLE_DENSITY;
-    public static final ForgeConfigSpec.DoubleValue GEM_SPARKLE_INTENSITY;
-    public static final ForgeConfigSpec.BooleanValue WORKSTATION_ANIMATIONS;
+    public static final ModConfigSpec.DoubleValue PARTICLE_DENSITY;
+    public static final ModConfigSpec.DoubleValue GEM_SPARKLE_INTENSITY;
+    public static final ModConfigSpec.BooleanValue WORKSTATION_ANIMATIONS;
 
-    public static final ForgeConfigSpec.BooleanValue NO_ZOOM;
-    public static final ForgeConfigSpec.BooleanValue INSTANT_TRANSITIONS;
-    public static final ForgeConfigSpec.BooleanValue WORKSTATION_HANDS;
-    public static final ForgeConfigSpec.DoubleValue WORKSTATION_ARM_OPACITY;
-    public static final ForgeConfigSpec.BooleanValue TOGGLE_TOOL_USE;
-    public static final ForgeConfigSpec.BooleanValue STICKY_DRAG;
-    public static final ForgeConfigSpec.DoubleValue POINTER_SENSITIVITY;
-    public static final ForgeConfigSpec.DoubleValue TARGET_SCALE;
-    public static final ForgeConfigSpec.BooleanValue NUMERIC_GUIDE;
-    public static final ForgeConfigSpec.BooleanValue WORK_HINTS;
-    public static final ForgeConfigSpec.BooleanValue VISUAL_CUES;
-    public static final ForgeConfigSpec.DoubleValue TOOL_SOUND_VOLUME;
-    public static final ForgeConfigSpec.BooleanValue GEM_TRANSLUCENCY;
-    public static final ForgeConfigSpec.BooleanValue ASSISTED_SWEEP;
-    public static final ForgeConfigSpec.BooleanValue DRAWER_SHOWS_EVERYTHING;
-    public static final ForgeConfigSpec.ConfigValue<java.util.List<? extends String>> FOLIO_FAVORITES;
-    public static final ForgeConfigSpec.EnumValue<WorkingSide> WORKING_SIDE;
-    public static final ForgeConfigSpec.EnumValue<LooseItemMotion> LOOSE_ITEM_MOTION;
-    public static final ForgeConfigSpec.BooleanValue WORK_LAMP;
+    public static final ModConfigSpec.BooleanValue NO_ZOOM;
+    public static final ModConfigSpec.BooleanValue INSTANT_TRANSITIONS;
+    public static final ModConfigSpec.BooleanValue WORKSTATION_HANDS;
+    public static final ModConfigSpec.DoubleValue WORKSTATION_ARM_OPACITY;
+    public static final ModConfigSpec.BooleanValue TOGGLE_TOOL_USE;
+    public static final ModConfigSpec.BooleanValue STICKY_DRAG;
+    public static final ModConfigSpec.DoubleValue POINTER_SENSITIVITY;
+    public static final ModConfigSpec.DoubleValue TARGET_SCALE;
+    public static final ModConfigSpec.BooleanValue NUMERIC_GUIDE;
+    public static final ModConfigSpec.BooleanValue WORK_HINTS;
+    public static final ModConfigSpec.BooleanValue VISUAL_CUES;
+    public static final ModConfigSpec.DoubleValue TOOL_SOUND_VOLUME;
+    public static final ModConfigSpec.BooleanValue GEM_TRANSLUCENCY;
+    public static final ModConfigSpec.BooleanValue ASSISTED_SWEEP;
+    public static final ModConfigSpec.BooleanValue DRAWER_SHOWS_EVERYTHING;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends String>> FOLIO_FAVORITES;
+    public static final ModConfigSpec.EnumValue<WorkingSide> WORKING_SIDE;
+    public static final ModConfigSpec.EnumValue<LooseItemMotion> LOOSE_ITEM_MOTION;
+    public static final ModConfigSpec.BooleanValue WORK_LAMP;
 
     /** Which side of a station the camera looks from: the authored shot from the front right, or its mirror image. */
     public enum WorkingSide { RIGHT, LEFT }
@@ -52,23 +52,23 @@ public final class ClientConfig {
     /** How loose stacks in the bench's staging drawer move: by the scene's physics, or standing exactly as put. */
     public enum LooseItemMotion { AUTO, NATURAL, CALM }
 
-    public static final ForgeConfigSpec.EnumValue<BodyAnimation> BODY_ANIMATION;
-    public static final ForgeConfigSpec.BooleanValue REDUCED_TUTORIAL_MOTION;
-    public static final ForgeConfigSpec.BooleanValue SHOW_WORN_JEWELRY;
-    public static final ForgeConfigSpec.BooleanValue SHOW_WORN_RINGS;
-    public static final ForgeConfigSpec.BooleanValue SHOW_WORN_AMULETS;
-    public static final ForgeConfigSpec.BooleanValue SHOW_WORN_BRACELETS;
-    public static final ForgeConfigSpec.BooleanValue SHOW_WORN_CIRCLETS;
+    public static final ModConfigSpec.EnumValue<BodyAnimation> BODY_ANIMATION;
+    public static final ModConfigSpec.BooleanValue REDUCED_TUTORIAL_MOTION;
+    public static final ModConfigSpec.BooleanValue SHOW_WORN_JEWELRY;
+    public static final ModConfigSpec.BooleanValue SHOW_WORN_RINGS;
+    public static final ModConfigSpec.BooleanValue SHOW_WORN_AMULETS;
+    public static final ModConfigSpec.BooleanValue SHOW_WORN_BRACELETS;
+    public static final ModConfigSpec.BooleanValue SHOW_WORN_CIRCLETS;
 
     /** How much of a jeweler's body moves with the work (playerAnimator), for you and for those you watch. */
     public enum BodyAnimation { FULL, REDUCED, OFF }
 
-    public static final ForgeConfigSpec.BooleanValue SHOW_ADVANCED_TOOLTIPS;
-    public static final ForgeConfigSpec.BooleanValue SHOW_GEM_SOURCE_HINTS;
-    public static final ForgeConfigSpec.BooleanValue SHOW_INVENTORY_BUTTON;
+    public static final ModConfigSpec.BooleanValue SHOW_ADVANCED_TOOLTIPS;
+    public static final ModConfigSpec.BooleanValue SHOW_GEM_SOURCE_HINTS;
+    public static final ModConfigSpec.BooleanValue SHOW_INVENTORY_BUTTON;
 
     static {
-        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
         b.comment("Minigame accessibility").push("accessibility");
         SCREEN_SHAKE = b.comment("Strength of the jolt of the wheel when a stone chips (0 = none).")
@@ -177,19 +177,19 @@ public final class ClientConfig {
         SPEC = b.build();
     }
 
-    public static boolean get(ForgeConfigSpec.BooleanValue value) {
+    public static boolean get(ModConfigSpec.BooleanValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 
-    public static int get(ForgeConfigSpec.IntValue value) {
+    public static int get(ModConfigSpec.IntValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 
-    public static double get(ForgeConfigSpec.DoubleValue value) {
+    public static double get(ModConfigSpec.DoubleValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 
-    public static <E extends Enum<E>> E get(ForgeConfigSpec.EnumValue<E> value) {
+    public static <E extends Enum<E>> E get(ModConfigSpec.EnumValue<E> value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 

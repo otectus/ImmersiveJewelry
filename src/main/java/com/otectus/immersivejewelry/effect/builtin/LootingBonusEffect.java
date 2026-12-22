@@ -6,11 +6,14 @@ import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
-import net.minecraftforge.event.entity.living.LootingLevelEvent;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 
 import java.util.Set;
 
-/** Fortune (topaz ring, "Fortune's Favor"): one Looting level for a good piece, two for a superb one. */
+/** Fortune (topaz ring, "Fortune's Favor"): bonus mob drops equivalent to 1–2 Looting levels. */
 final class LootingBonusEffect extends JewelryEffect {
     private final float first;
     private final float second;
@@ -35,8 +38,19 @@ final class LootingBonusEffect extends JewelryEffect {
     }
 
     @Override
-    public void onLooting(JewelryContext ctx, LootingLevelEvent event) {
-        event.setLootingLevel(event.getLootingLevel() + levels(ctx.power()));
+    public void onLooting(JewelryContext ctx, LivingDropsEvent event) {
+        int levels = levels(ctx.power());
+        if (levels <= 0) return;
+        RandomSource random = ctx.player().getRandom();
+        for (ItemEntity drop : event.getDrops()) {
+            ItemStack stack = drop.getItem();
+            if (stack.isEmpty() || stack.getMaxStackSize() <= 1) continue;
+            int extra = random.nextInt(levels + 1);
+            if (extra > 0) {
+                stack.setCount(Math.min(stack.getMaxStackSize(), stack.getCount() + extra));
+                drop.setItem(stack);
+            }
+        }
     }
 
     @Override

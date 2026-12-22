@@ -1,16 +1,20 @@
 package com.otectus.immersivejewelry.block;
 
+import com.mojang.serialization.MapCodec;
 import com.otectus.immersivejewelry.blockentity.JewelersBenchBlockEntity;
+import com.otectus.immersivejewelry.registry.ModBlockEntities;
 import com.otectus.immersivejewelry.workstation.BenchOperations;
 import com.otectus.immersivejewelry.workstation.WorkSessionManager;
-import com.otectus.immersivejewelry.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -21,12 +25,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The Jeweler's Bench: walk up with a frame, a carrier, stones, supplies or pliers to put them on the bench; sneak-use
- * with an empty hand to take things (packing committed work into a carrier). Using it otherwise opens the station
- * station, where pieces are designed, set, finished and reworked by hand (see {@code workstation.BenchOperations}).
- * The Jeweler's workstation.
+ * The Jeweler's Bench: the Jeweler's workstation.
  */
 public class JewelersBenchBlock extends StationBlock {
+    public static final MapCodec<JewelersBenchBlock> CODEC = simpleCodec(JewelersBenchBlock::new);
 
     public JewelersBenchBlock(Properties properties) {
         super(properties, Shapes.or(
@@ -50,6 +52,11 @@ public class JewelersBenchBlock extends StationBlock {
                 Block.box(5.6, 14, 6.8, 10.4, 15.5, 9.2)));
     }
 
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -63,8 +70,7 @@ public class JewelersBenchBlock extends StationBlock {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof JewelersBenchBlockEntity bench) {
             WorkSessionManager.onStationRemoved(level, pos);
             bench.dropContents();
@@ -73,13 +79,22 @@ public class JewelersBenchBlock extends StationBlock {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player.isSecondaryUseActive() && player.getItemInHand(hand).getItem() instanceof BlockItem) return InteractionResult.PASS;
-        if (level.isClientSide) return InteractionResult.SUCCESS;
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (player.isSecondaryUseActive() && stack.getItem() instanceof BlockItem) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
         if (level.getBlockEntity(pos) instanceof JewelersBenchBlockEntity bench && player instanceof ServerPlayer sp) {
             BenchOperations.use(sp, bench, hand);
+            return ItemInteractionResult.CONSUME;
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (level.getBlockEntity(pos) instanceof JewelersBenchBlockEntity bench && player instanceof ServerPlayer sp) {
+            BenchOperations.use(sp, bench, InteractionHand.MAIN_HAND);
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;

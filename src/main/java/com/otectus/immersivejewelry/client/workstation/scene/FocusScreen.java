@@ -5,7 +5,6 @@ import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.client.screen.VanillaGui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -67,7 +66,7 @@ public final class FocusScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics) {}
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {}
 
     @Override
     public void tick() {
@@ -192,16 +191,16 @@ public final class FocusScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         StationView view = station();
         if (view == null) return true;
         if (overlay != null) {
             ScreenOverlay shown = overlay;
             StationView owner = overlayOwner != null ? overlayOwner : view;
-            owner.run("overlay scroll", () -> shown.mouseScrolled(mouseX, mouseY, amount));
+            owner.run("overlay scroll", () -> shown.mouseScrolled(mouseX, mouseY, scrollY));
             return true;
         }
-        if (FocusController.get().interactive()) FocusInput.scroll(view, mouseX, mouseY, amount);
+        if (FocusController.get().interactive()) FocusInput.scroll(view, mouseX, mouseY, scrollY);
         return true;
     }
 
@@ -223,13 +222,6 @@ public final class FocusScreen extends Screen {
         if (FocusController.get().interactive() && behavior != null && view.ask("onKey", () -> behavior.onKey(view, key, scan, modifiers))) return true;
         if (inventoryKey) {
             onClose();
-            return true;
-        }
-        if (minecraft != null && minecraft.options.keyCommand.matches(key, scan)) {
-            onClose();
-            minecraft.tell(() -> {
-                if (minecraft.screen == null && minecraft.player != null) minecraft.setScreen(new ChatScreen("/"));
-            });
             return true;
         }
         if (key == GLFW.GLFW_KEY_TAB) {

@@ -19,9 +19,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import static com.otectus.immersivejewelry.test.TestSupport.STATION;
 
@@ -275,7 +275,8 @@ public final class BenchStorageGameTests {
         bench.setStaged(0, new ItemStack(Items.GOLD_NUGGET, 9), StagingDrawer.clamped(8.6F, 2.0F, 30F));
         bench.setStaged(2, BenchGameTests.stone(TestSupport.DIAMOND, "round", 0.6F));
         bench.setDrawerOpen(true);
-        CompoundTag saved = bench.saveWithoutMetadata();
+        var reg = h.getLevel().registryAccess();
+        CompoundTag saved = bench.saveWithoutMetadata(reg);
         h.assertTrue(saved.getInt("Format") == JewelersBenchBlockEntity.FORMAT, "still format 2");
         h.assertTrue(saved.getList("StagingPoses", 10).size() == 2 && !saved.contains("Station"), "the poses are the bench's own now");
         // A format-2 bench without a clamp (but with tray and supplies) is no 1.1 bench.
@@ -285,7 +286,7 @@ public final class BenchStorageGameTests {
         ListTag poses = copy.getList("StagingPoses", 10);
         poses.add(StagingDrawer.clamped(6.3F, 3F, 0F).save(3));
         copy.put("StagingPoses", poses);
-        loaded.load(copy);
+        loaded.loadWithComponents(copy, reg);
         h.assertTrue(loaded.clamp().isEmpty() && loaded.supply(0).getCount() == 4 && !loaded.tray(3).isEmpty(), "format 2 read as format 2");
         h.assertTrue(loaded.staged(0).getCount() == 9 && ItemStack.matches(loaded.staged(2), bench.staged(2)) && loaded.drawerOpen(), "the drawer");
         h.assertTrue(loaded.stagedPose(0).equals(bench.stagedPose(0)) && loaded.stagedPose(2).equals(bench.stagedPose(2)), "the poses");
@@ -296,7 +297,7 @@ public final class BenchStorageGameTests {
         old.remove("DrawerOpen");
         old.remove("StagingPoses");
         JewelersBenchBlockEntity older = new JewelersBenchBlockEntity(bench.getBlockPos(), bench.getBlockState());
-        older.load(old);
+        older.loadWithComponents(old, reg);
         boolean empty = !older.drawerOpen();
         for (int i = 0; i < JewelersBenchBlockEntity.STAGING; i++) empty &= older.staged(i).isEmpty();
         h.assertTrue(empty && older.supply(0).getCount() == 4 && !older.tray(3).isEmpty(), "1.2 bench: drawer empty, the rest unchanged");
@@ -322,7 +323,8 @@ public final class BenchStorageGameTests {
         JewelersBenchBlockEntity bench = bench(h);
         bench.setStaged(0, new ItemStack(Items.GOLD_NUGGET, 5));
         bench.setStaged(1, new ItemStack(ModItems.POLISHING_COMPOUND.get(), 2));
-        CompoundTag saved = bench.saveWithoutMetadata();
+        var reg = h.getLevel().registryAccess();
+        CompoundTag saved = bench.saveWithoutMetadata(reg);
         saved.remove("StagingPoses");
         CompoundTag station = new CompoundTag();
         ListTag poses = new ListTag();
@@ -333,13 +335,13 @@ public final class BenchStorageGameTests {
         station.put("slots", new CompoundTag());
         saved.put("Station", station);
         JewelersBenchBlockEntity loaded = new JewelersBenchBlockEntity(bench.getBlockPos(), bench.getBlockState());
-        loaded.load(saved);
+        loaded.loadWithComponents(saved, reg);
         h.assertTrue(loaded.staged(0).getCount() == 5 && loaded.staged(1).getCount() == 2, "the staged stacks");
         StagingDrawer.Pose a = loaded.stagedPose(0), b = loaded.stagedPose(1);
         h.assertTrue(Math.abs(a.x() - 6.2F) < 0.01F && Math.abs(a.z() - 2.0F) < 0.01F && Math.abs(a.turn() - 90F) < 0.5F, "stack 0 where it stood: " + a);
         h.assertTrue(Math.abs(b.x() - 8.7F) < 0.01F && Math.abs(b.z() - 2.9F) < 0.01F, "stack 1 where it stood: " + b);
         h.assertTrue(loaded.stagedPoses()[3] == null, "no pose for an empty place");
-        CompoundTag again = loaded.saveWithoutMetadata();
+        CompoundTag again = loaded.saveWithoutMetadata(reg);
         h.assertTrue(!again.contains("Station") && again.getList("StagingPoses", 10).size() == 2, "saved the new way from now on");
         h.succeed();
     }
@@ -373,8 +375,9 @@ public final class BenchStorageGameTests {
         bench.setStaged(1, new ItemStack(Items.GOLD_NUGGET, 2), StagingDrawer.clamped(6.4F, 2.2F, 15F));
         TestSupport.Operator op = TestSupport.operate(h, player, STATION);
         op.command(0L, WorkCommand.SELECT_DESIGN, TestSupport.args("Design", ImmersiveJewelry.id("designs/solitaire_ring")));
+        var reg = h.getLevel().registryAccess();
         JewelersBenchBlockEntity client = new JewelersBenchBlockEntity(bench.getBlockPos(), bench.getBlockState());
-        client.handleUpdateTag(bench.getUpdateTag());
+        client.handleUpdateTag(bench.getUpdateTag(reg), reg);
         int gen = client.generation("tray", 0);
         h.assertTrue(gen == bench.generation("tray", 0) && gen > 0, "the copy's tray generation " + gen + " is the server's " + bench.generation("tray", 0));
         h.assertTrue(client.stagedPose(1).equals(bench.stagedPose(1)), "every watcher sees the staged stack where it stands");

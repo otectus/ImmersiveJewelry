@@ -2,6 +2,7 @@ package com.otectus.immersivejewelry.data;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import com.otectus.immersivejewelry.ImmersiveJewelry;
 import com.otectus.immersivejewelry.config.CommonConfig;
 import com.otectus.immersivejewelry.util.Inventories;
@@ -19,9 +20,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Automatic gem detection (spec 45). Every {@code forge:gems/<name>} tag whose items no definition covers becomes the
- * generic gem {@code forge:<name>}: moderate hardness, every cut, and the neutral resonance trait. A pack author
- * overrides it with a file at {@code data/forge/immersive_jewelry/gems/<name>.json}.
+ * Automatic gem detection (spec 45). Every {@code c:gems/<name>} (or legacy {@code forge:gems/<name>}) tag whose items
+ * no definition covers becomes a generic gem with moderate hardness, every cut, and the neutral resonance trait.
  */
 public final class GemDetector {
 
@@ -32,25 +32,30 @@ public final class GemDetector {
         for (JsonObject def : gems.values()) {
             if (!def.has("ingredient")) continue;
             try {
-                for (var stack : Inventories.items(Ingredient.fromJson(def.get("ingredient"), false))) covered.add(stack.getItem());
+                Ingredient ing = Ingredient.CODEC_NONEMPTY.parse(JsonOps.INSTANCE, def.get("ingredient")).result().orElse(Ingredient.EMPTY);
+                for (var stack : Inventories.items(ing)) covered.add(stack.getItem());
             } catch (RuntimeException ignored) {
                 // Reported when the definition itself is parsed.
             }
         }
         List<TagKey<Item>> tags = BuiltInRegistries.ITEM.getTagNames()
-                .filter(t -> t.location().getNamespace().equals("forge"))
+                .filter(t -> t.location().getNamespace().equals("c") || t.location().getNamespace().equals("forge"))
                 .filter(t -> t.location().getPath().startsWith("gems/"))
                 .filter(t -> t.location().getPath().indexOf('/', 5) < 0)
-                .sorted(Comparator.comparing(t -> t.location().toString()))
+                // Prefer c: over legacy forge: when both exist
+                .sorted(Comparator.<TagKey<Item>>comparingInt(t -> t.location().getNamespace().equals("c") ? 0 : 1)
+                        .thenComparing(t -> t.location().toString()))
                 .toList();
         int added = 0;
         for (TagKey<Item> tag : tags) {
+            String ns = tag.location().getNamespace();
             String name = tag.location().getPath().substring("gems/".length());
-            ResourceLocation id = new ResourceLocation("forge", name);
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(ns, name);
             if (name.isEmpty() || exclusions.contains(name) || gems.containsKey(id)) continue;
             List<Item> items = BuiltInRegistries.ITEM.getTag(tag).map(set -> set.stream().map(Holder::value).toList()).orElse(List.of());
             if (items.isEmpty() || items.stream().allMatch(covered::contains)) continue;
             gems.put(id, generic(tag));
+            covered.addAll(items);
             added++;
         }
         if (added > 0 && CommonConfig.get(CommonConfig.DEBUG_LOGGING)) {

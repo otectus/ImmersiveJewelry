@@ -1,19 +1,19 @@
 package com.otectus.immersivejewelry.client.presentation.geo;
 
-import com.eliotlash.mclib.math.IValue;
 import com.otectus.immersivejewelry.ImmersiveJewelry;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
+import software.bernie.geckolib.animation.Animation;
+import software.bernie.geckolib.animation.EasingType;
+import software.bernie.geckolib.animation.keyframe.AnimationPoint;
+import software.bernie.geckolib.animation.keyframe.BoneAnimation;
+import software.bernie.geckolib.animation.keyframe.Keyframe;
+import software.bernie.geckolib.animation.keyframe.KeyframeStack;
+import software.bernie.geckolib.animation.state.BoneSnapshot;
 import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
-import software.bernie.geckolib.core.animation.Animation;
-import software.bernie.geckolib.core.animation.EasingType;
-import software.bernie.geckolib.core.keyframe.AnimationPoint;
-import software.bernie.geckolib.core.keyframe.BoneAnimation;
-import software.bernie.geckolib.core.keyframe.Keyframe;
-import software.bernie.geckolib.core.keyframe.KeyframeStack;
-import software.bernie.geckolib.core.state.BoneSnapshot;
+import software.bernie.geckolib.loading.math.MathValue;
 import software.bernie.geckolib.loading.object.BakedAnimations;
 
 import java.util.HashSet;
@@ -23,21 +23,10 @@ import java.util.Set;
 
 /**
  * Evaluates an authored GeckoLib clip at an explicit phase and writes it onto a baked model's bones.
- *
- * <p>GeckoLib 4.8.4 runs every {@code AnimationController} of a model on one model-wide clock that advances with the
- * frame, which cannot give a demonstration's scene time, a paused game or a late observer's phase. The rigs therefore keep
- * GeckoLib for its models, baked animations, easings and renderer, and sample the baked keyframes here at the phase the
- * station's synced state names: the jaws from the pliers' opening, the vise from the time since the clamp changed, the lap
- * from the time since it was put on. Values are GeckoLib's baked values (radians, game axes), added to each bone's rest
- * pose exactly as a controller would add them.</p>
- *
- * <p>Bones are shared by every render of a baked model, so a rig sets every bone it animates on every render: call
- * {@link #rest} first, then {@link #apply}. Missing files or clips are reported once and leave the bones at rest.</p>
  */
 public final class RigClip {
     private static final Set<String> REPORTED = new HashSet<>();
 
-    /** Puts the named bones back to their rest pose (as authored in the geometry), visible. */
     public static void rest(BakedGeoModel model, String... bones) {
         for (String name : bones) {
             Optional<GeoBone> bone = model.getBone(name);
@@ -57,10 +46,6 @@ public final class RigClip {
         }
     }
 
-    /**
-     * Applies {@code clip} of {@code animations} at {@code tick} (clamped into the clip, or wrapped when {@code loop}),
-     * scaled by {@code weight}, on top of the bones' current values. Returns whether the clip exists.
-     */
     public static boolean apply(BakedGeoModel model, ResourceLocation animations, String clip, double tick, float weight, boolean loop) {
         Animation animation = find(animations, clip);
         if (animation == null || weight <= 0F) return animation != null;
@@ -92,13 +77,11 @@ public final class RigClip {
         return true;
     }
 
-    /** Applies a clip at a progress of 0..1 through its length. */
     public static boolean applyProgress(BakedGeoModel model, ResourceLocation animations, String clip, float progress, float weight) {
         double length = length(animations, clip);
         return apply(model, animations, clip, length * Math.max(0F, Math.min(1F, progress)), weight, false);
     }
 
-    /** A clip's length in ticks, or 0 when it is missing. */
     public static double length(ResourceLocation animations, String clip) {
         Animation animation = find(animations, clip);
         return animation == null ? 0 : animation.length();
@@ -114,22 +97,20 @@ public final class RigClip {
         return animation;
     }
 
-    /** After a resource reload: a missing clip of the new resources is reported again. */
     public static void reloaded() {
         REPORTED.clear();
     }
 
     @Nullable
-    private static double[] sample(KeyframeStack<Keyframe<IValue>> stack, double tick) {
+    private static double[] sample(KeyframeStack<Keyframe<MathValue>> stack, double tick) {
         if (stack == null || (stack.xKeyframes().isEmpty() && stack.yKeyframes().isEmpty() && stack.zKeyframes().isEmpty())) return null;
         return new double[]{axis(stack.xKeyframes(), tick), axis(stack.yKeyframes(), tick), axis(stack.zKeyframes(), tick)};
     }
 
-    /** Walks one axis' keyframes (each with its own length) to the one that contains {@code tick}. */
-    private static double axis(List<Keyframe<IValue>> frames, double tick) {
+    private static double axis(List<Keyframe<MathValue>> frames, double tick) {
         if (frames.isEmpty()) return 0;
         double remaining = tick;
-        for (Keyframe<IValue> frame : frames) {
+        for (Keyframe<MathValue> frame : frames) {
             if (remaining <= frame.length() || frame == frames.get(frames.size() - 1)) {
                 double start = frame.startValue().get(), end = frame.endValue().get();
                 if (frame.length() <= 0) return end;

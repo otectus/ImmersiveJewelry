@@ -10,7 +10,7 @@ import com.otectus.immersivejewelry.api.integration.IJewelryEquipmentProvider;
 import com.otectus.immersivejewelry.api.integration.IJewelryWearGate;
 import com.otectus.immersivejewelry.api.jewelry.BlankData;
 import com.otectus.immersivejewelry.api.jewelry.JewelryData;
-import com.otectus.immersivejewelry.api.jewelry.JewelryNbt;
+import com.otectus.immersivejewelry.item.RoughGemItem;
 import com.otectus.immersivejewelry.config.ServerConfig;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.equipment.JewelryEquipment;
@@ -22,8 +22,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fml.InterModComms;
-import net.minecraftforge.fml.event.lifecycle.InterModProcessEvent;
+import net.neoforged.fml.InterModComms;
+import net.neoforged.fml.event.lifecycle.InterModProcessEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Collections;
@@ -160,7 +160,7 @@ public final class ImmersiveJewelryAPI {
 
     /** The data of a rough or cut stone. */
     public static Optional<GemData> gem(ItemStack stack) {
-        return GemData.load(JewelryNbt.root(stack));
+        return RoughGemItem.data(stack);
     }
 
     /** The data of a blank or frame. */

@@ -1,25 +1,22 @@
 package com.otectus.immersivejewelry.workstation.order;
 
 import com.otectus.immersivejewelry.api.jewelry.JewelryNbt;
+import com.otectus.immersivejewelry.registry.ModDataComponents;
 import com.otectus.immersivejewelry.workstation.sim.FacetParams;
 import com.otectus.immersivejewelry.workstation.sim.FacetSim;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
 /**
- * A cut planned or under way on one stone. It travels with the stone: the {@code Work} compound inside the stone's
- * {@code immersive_jewelry} data holds the plan, the parameters as resolved when it was planned and the simulation state,
- * so a stone taken off the wheel, carried away, dropped or traded is resumed exactly where it was, with every mistake
- * still in it. Only finishing the cut replaces the stone (with a cut stone without work).
- *
- * <p>Schema version 1. Fields: {@code Schema}, {@code Sim} (the simulation version that wrote the state), {@code Id}, {@code
- * Cut}, {@code Recut}, {@code Seed}, {@code Params}, {@code State}, {@code Revision}, {@code LapWorn} (the lap paid its one
- * point of wear for this cut), {@code Finalized}.</p>
+ * A cut planned or under way on one stone. Stored in {@link ModDataComponents#CUT_WORK} on the stone, so a stone
+ * taken off the wheel, carried away, dropped or traded is resumed exactly where it was, with every mistake still in it.
+ * Only finishing the cut replaces the stone (with a cut stone without work).
  */
 public final class CutWork {
     public static final String KEY = "Work";
@@ -106,32 +103,26 @@ public final class CutWork {
 
     /** The cut work carried by a rough or cut stone. */
     public static Optional<CutWork> of(ItemStack stone) {
-        CompoundTag root = JewelryNbt.root(stone);
+        CustomData data = stone.get(ModDataComponents.CUT_WORK.get());
+        if (data != null) return load(data.copyTag());
+        CompoundTag root = JewelryNbt.legacyRoot(stone);
         return root != null && root.contains(KEY, Tag.TAG_COMPOUND) ? load(root.getCompound(KEY)) : Optional.empty();
     }
 
     /** Whether the stone carries a work compound at all (also one this version cannot read). */
     public static boolean present(ItemStack stone) {
-        CompoundTag root = JewelryNbt.root(stone);
+        if (stone.has(ModDataComponents.CUT_WORK.get())) return true;
+        CompoundTag root = JewelryNbt.legacyRoot(stone);
         return root != null && root.contains(KEY, Tag.TAG_COMPOUND);
     }
 
-    /**
-     * Writes the work into the stone's own data, in place: the gem data next to it is left exactly as it is. Only
-     * {@link #clear} removes it.
-     */
+    /** Writes the work onto the stone's {@link ModDataComponents#CUT_WORK} component; gem data stays untouched. */
     public void writeTo(ItemStack stone) {
-        CompoundTag root = JewelryNbt.root(stone);
-        if (root == null) return;
-        root.put(KEY, save());
-        stone.getOrCreateTag().put(JewelryNbt.ROOT, root);
+        if (stone.isEmpty()) return;
+        stone.set(ModDataComponents.CUT_WORK.get(), CustomData.of(save()));
     }
 
     public static void clear(ItemStack stone) {
-        CompoundTag root = JewelryNbt.root(stone);
-        if (root != null && root.contains(KEY)) {
-            root.remove(KEY);
-            stone.getOrCreateTag().put(JewelryNbt.ROOT, root);
-        }
+        stone.remove(ModDataComponents.CUT_WORK.get());
     }
 }

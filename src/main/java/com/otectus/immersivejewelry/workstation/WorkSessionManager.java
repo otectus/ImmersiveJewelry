@@ -17,7 +17,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -305,7 +305,8 @@ public final class WorkSessionManager {
                 release(lease.player, server, Feedback.message("work_interrupted"));
                 continue;
             }
-            int allowance = Math.min(Math.max(player.latency, 0), ServerConfig.get(ServerConfig.MAX_LATENCY_COMPENSATION_MS));
+            int latency = player.connection != null ? player.connection.latency() : 0;
+            int allowance = Math.min(Math.max(latency, 0), ServerConfig.get(ServerConfig.MAX_LATENCY_COMPENSATION_MS));
             if (lease.active && now - lease.lastInputMs > HEARTBEAT_MS + allowance) {
                 lease.active = false;
                 ServerLevel level = server.getLevel(lease.station.dimension());
@@ -317,9 +318,9 @@ public final class WorkSessionManager {
         }
     }
 
-    private static void send(ServerPlayer player, Object packet) {
-        if (player.connection != null && !(player instanceof net.minecraftforge.common.util.FakePlayer)) {
-            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    private static void send(ServerPlayer player, net.minecraft.network.protocol.common.custom.CustomPacketPayload packet) {
+        if (player.connection != null && !(player instanceof FakePlayer)) {
+            ModNetwork.sendToPlayer(player, packet);
         }
     }
 

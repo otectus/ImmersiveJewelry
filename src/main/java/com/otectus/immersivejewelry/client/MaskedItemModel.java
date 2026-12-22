@@ -1,5 +1,6 @@
 package com.otectus.immersivejewelry.client;
 
+import com.otectus.immersivejewelry.ImmersiveJewelry;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.model.BlockElement;
 import net.minecraft.client.renderer.block.model.BlockElementFace;
@@ -12,15 +13,14 @@ import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelState;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.client.ForgeRenderTypes;
-import net.minecraftforge.client.RenderTypeGroup;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.model.CompositeModel;
-import net.minecraftforge.client.model.geometry.IGeometryBakingContext;
-import net.minecraftforge.client.model.geometry.IGeometryLoader;
-import net.minecraftforge.client.model.geometry.IUnbakedGeometry;
-import net.minecraftforge.client.model.geometry.UnbakedGeometryHelper;
+import net.neoforged.neoforge.client.NeoForgeRenderTypes;
+import net.neoforged.neoforge.client.RenderTypeGroup;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.model.CompositeModel;
+import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
+import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
+import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
+import net.neoforged.neoforge.client.model.geometry.UnbakedGeometryHelper;
 import org.joml.Vector3f;
 
 import java.util.BitSet;
@@ -33,24 +33,24 @@ import java.util.function.Function;
 final class MaskedItemModel implements IUnbakedGeometry<MaskedItemModel> {
     static void register(ModelEvent.RegisterGeometryLoaders event) {
         IGeometryLoader<MaskedItemModel> loader = (json, context) -> new MaskedItemModel();
-        event.register("masked_item", loader);
+        event.register(ImmersiveJewelry.id("masked_item"), loader);
     }
 
     @Override
     public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites,
-                           ModelState state, ItemOverrides overrides, ResourceLocation location) {
+                           ModelState state, ItemOverrides overrides) {
         var particle = sprites.apply(context.getMaterial("particle"));
         var builder = CompositeModel.Baked.builder(context, particle, overrides, context.getTransforms());
-        var types = new RenderTypeGroup(RenderType.translucent(), ForgeRenderTypes.ITEM_UNSORTED_TRANSLUCENT.get());
+        var types = new RenderTypeGroup(RenderType.translucent(), NeoForgeRenderTypes.ITEM_UNSORTED_TRANSLUCENT.get());
         if (!context.getRootTransform().isIdentity()) {
             state = UnbakedGeometryHelper.composeRootTransformIntoModelState(state, context.getRootTransform());
         }
         for (int layer = 0; context.hasMaterial("layer" + layer); layer++) {
             var sprite = sprites.apply(context.getMaterial("layer" + layer));
-            var parts = UnbakedGeometryHelper.createUnbakedItemElements(layer, sprite.contents());
+            var parts = UnbakedGeometryHelper.createUnbakedItemElements(layer, sprite);
             parts.remove(0); // Keep the generated edge strips, replace the two full-size faces.
             addFaces(parts, sprite.contents(), layer);
-            builder.addQuads(types, UnbakedGeometryHelper.bakeElements(parts, ignored -> sprite, state, location));
+            builder.addQuads(types, UnbakedGeometryHelper.bakeElements(parts, ignored -> sprite, state));
         }
         return builder.build();
     }

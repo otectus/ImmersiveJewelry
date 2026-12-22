@@ -2,25 +2,28 @@ package com.otectus.immersivejewelry.event;
 
 import com.otectus.immersivejewelry.ImmersiveJewelry;
 import com.otectus.immersivejewelry.command.JewelryCommands;
-import com.otectus.immersivejewelry.workstation.WorkSessionManager;
 import com.otectus.immersivejewelry.villager.JewelerTrades;
+import com.otectus.immersivejewelry.workstation.WorkSessionManager;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.event.village.VillagerTradesEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityTeleportEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.village.VillagerTradesEvent;
 
-/** Forge-bus upkeep: operator leases and every way out of a workstation, commands and trades. */
-@Mod.EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID)
+/** NeoForge-bus upkeep: operator leases and every way out of a workstation, commands and trades. */
+@EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID)
 public final class CommonEvents {
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) WorkSessionManager.tick(event.getServer());
+    public static void onServerTick(ServerTickEvent.Post event) {
+        WorkSessionManager.tick(event.getServer());
     }
 
     @SubscribeEvent
@@ -34,14 +37,14 @@ public final class CommonEvents {
     }
 
     /** Damage releases tool contact and leaves the station at once. */
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
-    public static void onHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
-        if (!event.isCanceled() && event.getAmount() > 0F && event.getEntity() instanceof ServerPlayer player) WorkSessionManager.onInterrupted(player);
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onHurt(LivingDamageEvent.Pre event) {
+        if (event.getNewDamage() > 0F && event.getEntity() instanceof ServerPlayer player) WorkSessionManager.onInterrupted(player);
     }
 
     /** Displacement: teleports and dimension changes end the work at once (the real body left the station). */
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
-    public static void onTeleport(net.minecraftforge.event.entity.EntityTeleportEvent event) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onTeleport(EntityTeleportEvent event) {
         if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer player) WorkSessionManager.onInterrupted(player);
     }
 

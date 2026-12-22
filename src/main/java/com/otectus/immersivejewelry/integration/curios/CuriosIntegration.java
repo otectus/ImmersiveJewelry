@@ -10,8 +10,8 @@ import com.otectus.immersivejewelry.registry.ModItems;
 import com.otectus.immersivejewelry.registry.ModSounds;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.bus.api.EventPriority;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.SlotResult;
@@ -37,7 +37,7 @@ public final class CuriosIntegration {
                 if (!c.cosmetic()) out.accept("curios:" + c.identifier() + "/" + c.index(), r.stack());
             }
         }));
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, CurioChangeEvent.class, e -> {
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, CurioChangeEvent.class, e -> {
             if (e.getEntity() instanceof Player player) JewelryWearers.markDirty(player);
         });
     }

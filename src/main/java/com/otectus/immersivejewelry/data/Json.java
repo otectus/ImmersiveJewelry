@@ -4,7 +4,9 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
+import com.mojang.serialization.JsonOps;
 import com.otectus.immersivejewelry.api.effect.EffectCategory;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -87,14 +89,18 @@ public final class Json {
         if (!o.has(field)) return Component.translatableWithFallback(key, fallback);
         JsonElement e = o.get(field);
         if (e.isJsonPrimitive()) return Component.translatableWithFallback(e.getAsString(), fallback);
-        Component c = Component.Serializer.fromJson(e);
+        Component c = Component.Serializer.fromJson(e, RegistryAccess.EMPTY);
         return c != null ? c : Component.translatableWithFallback(key, fallback);
     }
 
     @Nullable
     public static Ingredient ingredient(JsonObject o, String key) {
         if (!o.has(key)) return null;
-        return Ingredient.fromJson(o.get(key), false);
+        return parseIngredient(o.get(key));
+    }
+
+    public static Ingredient parseIngredient(JsonElement element) {
+        return Ingredient.CODEC_NONEMPTY.parse(JsonOps.INSTANCE, element).getOrThrow(JsonParseException::new);
     }
 
     public static Map<EffectCategory, Float> categories(JsonObject o, String key) {

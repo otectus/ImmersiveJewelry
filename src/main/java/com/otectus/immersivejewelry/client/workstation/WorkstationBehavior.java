@@ -118,7 +118,7 @@ abstract class WorkstationBehavior implements StationBehavior {
         try {
             com.otectus.immersivejewelry.client.presentation.geo.JewelryRigs.drawing(
                     entity instanceof com.otectus.immersivejewelry.blockentity.StationBlockEntity station ? station : null,
-                    () -> draw(new Geo(pose, buffers, light), Minecraft.getInstance().getFrameTime()));
+                    () -> draw(new Geo(pose, buffers, light), Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true)));
         } finally {
             while (pose.last() != caller && !pose.clear()) pose.popPose();
         }

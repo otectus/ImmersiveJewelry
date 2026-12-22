@@ -1,7 +1,12 @@
 package com.otectus.immersivejewelry.api.jewelry;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.otectus.immersivejewelry.registry.ModDataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -10,22 +15,43 @@ import java.util.Optional;
 
 /**
  * A metal blank or frame (the form is the item). Holds what the metalwork contributes to a finished piece.
- *
- * @param metal           the metal
- * @param smithingQuality quality of the metalwork, 0..1 (Immersive Smithing's overall score / 100)
- * @param integrity       structural condition carried from earlier use, 0..1 (1 for a new blank)
- * @param reworks         how many times stones were removed from this frame
- * @param fallback        crafted without Immersive Smithing
- * @param smithing        copy of Immersive Smithing's quality compound, or null
  */
 public record BlankData(MetalRef metal, float smithingQuality, float integrity, int reworks, boolean fallback,
                         @Nullable CompoundTag smithing) {
+
+    public static final Codec<BlankData> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+            MetalRef.CODEC.fieldOf("metal").forGetter(BlankData::metal),
+            Codec.FLOAT.optionalFieldOf("smithing_quality", 0.5F).forGetter(BlankData::smithingQuality),
+            Codec.FLOAT.optionalFieldOf("integrity", 1F).forGetter(BlankData::integrity),
+            Codec.INT.optionalFieldOf("reworks", 0).forGetter(BlankData::reworks),
+            Codec.BOOL.optionalFieldOf("fallback", false).forGetter(BlankData::fallback),
+            CompoundTag.CODEC.optionalFieldOf("smithing").forGetter(d -> Optional.ofNullable(d.smithing))
+    ).apply(inst, (metal, sq, integrity, reworks, fallback, smithing) ->
+            new BlankData(metal, sq, integrity, reworks, fallback, smithing.map(CompoundTag::copy).orElse(null))));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, BlankData> STREAM_CODEC = StreamCodec.of(
+            (buf, d) -> {
+                d.metal.write(buf);
+                buf.writeFloat(d.smithingQuality);
+                buf.writeFloat(d.integrity);
+                buf.writeVarInt(d.reworks);
+                buf.writeBoolean(d.fallback);
+                buf.writeNullable(d.smithing, (b, t) -> b.writeNbt(t));
+            },
+            buf -> new BlankData(
+                    MetalRef.read(buf),
+                    buf.readFloat(),
+                    buf.readFloat(),
+                    buf.readVarInt(),
+                    buf.readBoolean(),
+                    buf.readNullable(b -> b.readNbt())));
 
     public BlankData {
         if (metal == null) metal = MetalRef.UNKNOWN;
         smithingQuality = Float.isFinite(smithingQuality) ? Mth.clamp(smithingQuality, 0F, 1F) : 0.5F;
         integrity = Float.isFinite(integrity) ? Mth.clamp(integrity, 0F, 1F) : 1F;
         reworks = Mth.clamp(reworks, 0, 1000);
+        if (smithing != null) smithing = smithing.copy();
     }
 
     public static BlankData of(MetalRef metal, float smithingQuality) {
@@ -33,7 +59,10 @@ public record BlankData(MetalRef metal, float smithingQuality, float integrity, 
     }
 
     public static Optional<BlankData> get(ItemStack stack) {
-        CompoundTag root = JewelryNbt.root(stack);
+        if (stack.isEmpty()) return Optional.empty();
+        BlankData direct = stack.get(ModDataComponents.BLANK_DATA.get());
+        if (direct != null) return Optional.of(direct);
+        CompoundTag root = JewelryNbt.legacyRoot(stack);
         if (root == null || !root.contains("Metal", Tag.TAG_STRING)) return Optional.empty();
         return Optional.of(load(root));
     }
@@ -56,7 +85,8 @@ public record BlankData(MetalRef metal, float smithingQuality, float integrity, 
     }
 
     public void apply(ItemStack stack) {
-        JewelryNbt.write(stack, save());
+        stack.set(ModDataComponents.BLANK_DATA.get(), this);
+        JewelryNbt.clearLegacyRoot(stack);
     }
 
     public BlankData withSmithing(MetalRef newMetal, float quality, @Nullable CompoundTag smithingTag) {

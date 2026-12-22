@@ -44,7 +44,7 @@ public abstract class JewelryScreen extends Screen {
 
     @Override
     public final void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+        renderBackground(g, mouseX, mouseY, partialTick);
         pendingItemTooltip = ItemStack.EMPTY;
         pendingTooltip = null;
         g.pose().pushPose();
@@ -108,12 +108,12 @@ public abstract class JewelryScreen extends Screen {
     }
 
     @Override
-    public final boolean mouseScrolled(double x, double y, double delta) {
-        return panelScrolled(localX(x), localY(y), delta);
+    public final boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
+        return panelScrolled(localX(x), localY(y), scrollY);
     }
 
     protected boolean panelScrolled(double x, double y, double delta) {
-        return super.mouseScrolled(x, y, delta);
+        return super.mouseScrolled(x, y, 0, delta);
     }
 
     @Override

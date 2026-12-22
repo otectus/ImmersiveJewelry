@@ -1,6 +1,7 @@
 package com.otectus.immersivejewelry.loot;
 
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.otectus.immersivejewelry.api.gem.GemData;
 import com.otectus.immersivejewelry.config.ServerConfig;
@@ -8,16 +9,15 @@ import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.data.gem.GemDefinition;
 import com.otectus.immersivejewelry.item.DesignSketchItem;
 import com.otectus.immersivejewelry.item.RoughGemItem;
-import com.otectus.immersivejewelry.workstation.CutPlanner;
 import com.otectus.immersivejewelry.recipe.JewelryDesignRecipe;
-import com.otectus.immersivejewelry.registry.ModRecipeTypes;
+import com.otectus.immersivejewelry.workstation.CutPlanner;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraftforge.common.loot.IGlobalLootModifier;
-import net.minecraftforge.common.loot.LootModifier;
+import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
+import net.neoforged.neoforge.common.loot.LootModifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -29,7 +29,7 @@ import java.util.List;
  * {@code data/immersive_jewelry/loot_modifiers/*.json}. Server config can switch it off or scale the chances.
  */
 public class TreasureGemsModifier extends LootModifier {
-    public static final Codec<TreasureGemsModifier> CODEC = RecordCodecBuilder.create(inst -> codecStart(inst).and(inst.group(
+    public static final MapCodec<TreasureGemsModifier> CODEC = RecordCodecBuilder.mapCodec(inst -> codecStart(inst).and(inst.group(
             Codec.FLOAT.fieldOf("gem_chance").forGetter(m -> m.gemChance),
             Codec.INT.optionalFieldOf("max_gems", 2).forGetter(m -> m.maxGems),
             Codec.FLOAT.optionalFieldOf("sketch_chance", 0F).forGetter(m -> m.sketchChance),
@@ -76,7 +76,7 @@ public class TreasureGemsModifier extends LootModifier {
             }
         }
         if (sketchChance > 0F && random.nextFloat() < sketchChance * scale) {
-            List<JewelryDesignRecipe> sketches = context.getLevel().getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get())
+            List<JewelryDesignRecipe> sketches = JewelryDesignRecipe.all(context.getLevel().getRecipeManager())
                     .stream().filter(JewelryDesignRecipe::sketch).toList();
             if (!sketches.isEmpty()) loot.add(DesignSketchItem.create(sketches.get(random.nextInt(sketches.size())).getId()));
         }
@@ -84,7 +84,7 @@ public class TreasureGemsModifier extends LootModifier {
     }
 
     @Override
-    public Codec<? extends IGlobalLootModifier> codec() {
+    public MapCodec<? extends IGlobalLootModifier> codec() {
         return CODEC;
     }
 }

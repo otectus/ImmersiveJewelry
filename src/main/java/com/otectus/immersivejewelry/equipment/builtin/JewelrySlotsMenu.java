@@ -7,9 +7,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
-import net.minecraftforge.items.SlotItemHandler;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
 import org.jetbrains.annotations.NotNull;
 
 /** The built-in jewelry slots above the player's inventory. */
@@ -22,7 +22,7 @@ public class JewelrySlotsMenu extends AbstractContainerMenu {
     public JewelrySlotsMenu(int id, Inventory inventory) {
         super(ModMenus.JEWELRY_SLOTS.get(), id);
         this.player = inventory.player;
-        IItemHandler slots = BuiltinSlots.get(player).<IItemHandler>cast().orElse(new ItemStackHandler(SlotType.TOTAL));
+        IItemHandler slots = BuiltinSlots.get(player).map(s -> (IItemHandler) s).orElseGet(() -> new ItemStackHandler(SlotType.TOTAL));
         for (int i = 0; i < SlotType.TOTAL; i++) {
             final int index = i;
             addSlot(new SlotItemHandler(slots, i, JEWELRY_X + i * 18 + (i >= 2 ? 6 : 0), JEWELRY_Y) {

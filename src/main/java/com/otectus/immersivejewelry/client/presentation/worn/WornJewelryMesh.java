@@ -177,8 +177,8 @@ final class WornJewelryMesh {
                 Point p = face.corners[i];
                 float u = ((shade ? 16 : 0) + (i == 1 || i == 2 ? face.width : 0)) / 32F;
                 float v = (face.row + (i >= 2 ? face.height : 0)) / 32F;
-                out.vertex(pose.pose(),p.x,p.y,p.z).color(color >> 16 & 255,color >> 8 & 255,color & 255,255)
-                        .uv(u,v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(normal.x,normal.y,normal.z).endVertex();
+                out.addVertex(pose.pose(),p.x,p.y,p.z).setColor(color >> 16 & 255,color >> 8 & 255,color & 255,255)
+                        .setUv(u,v).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(normal.x,normal.y,normal.z);
             }
         }
     }

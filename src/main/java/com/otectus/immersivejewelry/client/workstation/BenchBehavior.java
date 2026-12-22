@@ -860,7 +860,7 @@ final class BenchBehavior extends WorkstationBehavior {
             usableItems.clear();
             usableVersion = version;
         }
-        if (stack.hasTag()) return BenchOperations.isWorkItem(stack, bench);
+        if (!stack.getComponentsPatch().isEmpty()) return BenchOperations.isWorkItem(stack, bench);
         return usableItems.computeIfAbsent(stack.getItem(), item -> BenchOperations.isWorkItem(stack, bench));
     }
 

@@ -2,8 +2,8 @@ package com.otectus.immersivejewelry.integration;
 
 import com.otectus.immersivejewelry.ImmersiveJewelry;
 import com.otectus.immersivejewelry.config.CommonConfig;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 
 /**
  * The only door to optional mods (spec 5.4, 20, 47). Each integration class is referenced solely from a lambda or

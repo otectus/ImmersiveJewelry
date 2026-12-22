@@ -1,73 +1,117 @@
-buildscript {
-    repositories { maven { url = 'https://maven.minecraftforge.net/' }; mavenCentral() }
-    dependencies { classpath 'org.spongepowered:mixingradle:0.7.38' }
-}
 plugins {
-    id 'eclipse'
-    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.148'
 }
-// No mixins of our own. The plugin is applied for the SRG->MCP map that the optional mods' mixins need in dev runs.
-apply plugin: 'org.spongepowered.mixin'
 
 version = mod_version
 group = mod_group
-base { archivesName = mod_archive }
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+base {
+    archivesName = "${mod_archive}-neoforge-${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets {
-    // Reference players for the minigames, shared by the unit tests and the GameTests. Never shipped.
-    test { java { srcDir 'src/testShared/java' } }
+    // Reference players for the minigames, shared by unit tests, GameTests, and smokeTest. Never shipped.
+    test {
+        java { srcDir 'src/testShared/java' }
+    }
     gameTest {
         java { srcDir 'src/testShared/java' }
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
     }
-    // Test-only agent mod (immersive_jewelry_smoketest): drives a dev client into a fresh flat world, stages every
-    // station and screen, saves screenshots and smoketest-result.json, then quits. Used by runClient -PsmokeTest. Never shipped.
     smokeTest {
         java { srcDir 'src/testShared/java' }
-        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
     }
 }
 
-minecraft {
-    mappings channel: 'official', version: minecraft_version
-    copyIdeResources = true
-    // The workstations' focus camera (client/workstation/scene/FocusController): Camera#setPosition and Camera#detached.
-    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
+configurations {
+    gameTestImplementation.extendsFrom implementation
+    gameTestCompileOnly.extendsFrom compileOnly
+    gameTestRuntimeOnly.extendsFrom runtimeOnly
+    smokeTestImplementation.extendsFrom implementation
+    smokeTestCompileOnly.extendsFrom compileOnly
+    smokeTestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    accessTransformers {
+        file('src/main/resources/META-INF/accesstransformer.cfg')
+    }
+
     runs {
         configureEach {
-            workingDirectory project.file('run')
-            property 'forge.logging.console.level', 'info'
-            property 'forge.enabledGameTestNamespaces', mod_id
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${projectDir}/build/createSrgToMcp/output.srg"
-            mods { immersive_jewelry { source sourceSets.main } }
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
+
         client {
+            client()
             if (project.hasProperty('smokeTest')) {
-                // Keep options, worlds, screenshots and results separate for each runtime under test.
                 def profile = file(project.findProperty('smokeRunDir') ?: 'run')
-                workingDirectory profile
-                property 'immersive_jewelry.smoketest.output', new File(profile, 'smoketest').absolutePath
-                property 'immersive_jewelry.logRefusals', 'true'
-                mods { immersive_jewelry_smoketest { source sourceSets.smokeTest } }
+                gameDirectory = profile
+                sourceSet = sourceSets.smokeTest
+                systemProperty 'immersive_jewelry.smoketest.output', new File(profile, 'smoketest').absolutePath
+                systemProperty 'immersive_jewelry.logRefusals', 'true'
+            } else {
+                gameDirectory = project.file('run')
             }
         }
-        server { args '--nogui' }
+
+        server {
+            server()
+            gameDirectory = project.file('run-server')
+            programArgument '--nogui'
+        }
+
         gameTestServer {
-            workingDirectory project.file('run-gametest')
-            // Refused discrete commands are logged (rate-limited) in test runs; production logs them at debug only.
-            property 'immersive_jewelry.logRefusals', 'true'
-            mods { immersive_jewelry { source sourceSets.gameTest } }
+            type = 'gameTestServer'
+            gameDirectory = project.file('run-gametest')
+            sourceSet = sourceSets.gameTest
+            systemProperty 'immersive_jewelry.logRefusals', 'true'
         }
     }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+            // Both harnesses compile the shared reference players. Keep each Java package in one module.
+            if (!project.hasProperty('smokeTest')) sourceSet sourceSets.gameTest
+        }
+        if (project.hasProperty('smokeTest')) {
+            immersive_jewelry_smoketest {
+                sourceSet sourceSets.smokeTest
+            }
+        }
+    }
+
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
 }
+
+neoForge.addModdingDependenciesTo(sourceSets.gameTest)
+neoForge.addModdingDependenciesTo(sourceSets.smokeTest)
 
 repositories {
     flatDir { dirs 'libs' }
-    maven { url = 'https://maven.theillusivec4.top/' }
+    maven {
+        url = 'https://maven.theillusivec4.top/'
+        content { includeGroup 'top.theillusivec4.curios' }
+    }
     maven {
         url = 'https://maven.blamejared.com/'
         content { includeGroup 'mezz.jei'; includeGroup 'vazkii.patchouli' }
@@ -78,91 +122,105 @@ repositories {
     }
     maven {
         url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
-        content { includeGroup 'software.bernie.geckolib'; includeGroup 'com.eliotlash.mclib' }
+        content { includeGroup 'software.bernie.geckolib' }
     }
-    maven {
-        url = 'https://maven.kosmx.dev/'
-        content { includeGroup 'dev.kosmx.player-anim' }
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
     }
-    maven {
-        url = 'https://www.cursemaven.com'
-        content { includeGroup 'curse.maven' }
+    exclusiveContent {
+        forRepository { maven { name = 'CurseMaven'; url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
     }
 }
 
 dependencies {
-    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // JEI
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
-    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
-    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
-    runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
-
-    // Equipment slots (integration/curios, reached only after a ModList check). Without it the built-in slots are used.
-    compileOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}:api")
+    // Curios (optional: compileOnly API, runtimeOnly in dev unless -PnoCurios)
+    compileOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}:api"
     if (!project.hasProperty('noCurios')) {
-        runtimeOnly fg.deobf("top.theillusivec4.curios:curios-forge:${curios_version}")
+        runtimeOnly "top.theillusivec4.curios:curios-neoforge:${curios_version}"
     }
 
-    // Jewelry blanks are smithed (integration/smithing, reached only after a ModList check).
-    compileOnly fg.deobf("local:immersive-smithing:${immersive_smithing_version}")
+    // Immersive Smithing (optional: compileOnly jar, runtimeOnly in dev unless -PnoSmithing)
+    compileOnly "local:immersive-smithing-neoforge-${minecraft_version}:${immersive_smithing_version}"
     if (!project.hasProperty('noSmithing')) {
-        runtimeOnly fg.deobf("local:immersive-smithing:${immersive_smithing_version}")
+        runtimeOnly "local:immersive-smithing-neoforge-${minecraft_version}:${immersive_smithing_version}"
     }
 
-    // Library integrations (1.2.2, gradle.properties). Patchouli: the documented compile-against-API arrangement.
-    compileOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}:api")
-    runtimeOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}")
-    // Ponder's POM names an older Flywheel build as a runtime dependency; the tested Flywheel is pinned instead.
-    // Ponder, Flywheel and playerAnimator are optional client libraries (since 1.3.0): compiled against, in the dev runtime unless
-    // -PnoPonder (Ponder and Flywheel) or -PnoPlayerAnimator, which test the game without them.
-    compileOnly(fg.deobf("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")) { transitive = false }
+    // Required presentation libraries (Patchouli & GeckoLib 4)
+    compileOnly "vazkii.patchouli:Patchouli:${patchouli_version}:api"
+    runtimeOnly "vazkii.patchouli:Patchouli:${patchouli_version}"
+    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+
+    // Optional client libraries (compiled against, never bundled; -PnoPonder / -PnoPlayerAnimator omit from dev runtime)
+    compileOnly("net.createmod.ponder:Ponder-NeoForge-${minecraft_version}:${ponder_version}") { transitive = false }
     if (!project.hasProperty('noPonder')) {
-        runtimeOnly(fg.deobf("net.createmod.ponder:Ponder-Forge-${minecraft_version}:${ponder_version}")) { transitive = false }
-        runtimeOnly fg.deobf("dev.engine-room.flywheel:flywheel-forge-${minecraft_version}:${flywheel_version}")
+        runtimeOnly("net.createmod.ponder:Ponder-NeoForge-${minecraft_version}:${ponder_version}") { transitive = false }
+        runtimeOnly "dev.engine-room.flywheel:flywheel-neoforge-${minecraft_version}:${flywheel_version}"
     }
-    implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")
-    // GeckoLib's keyframe values are mclib IValues; GeckoLib ships mclib inside its jar, so it is compile-only here.
-    compileOnly "com.eliotlash.mclib:mclib:${geckolib_mclib_version}"
-    compileOnly fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:${playeranimator_version}")
+    compileOnly "maven.modrinth:playeranimator:${playeranimator_modrinth_id}"
     if (!project.hasProperty('noPlayerAnimator')) {
-        runtimeOnly fg.deobf("dev.kosmx.player-anim:player-animation-lib-forge:${playeranimator_version}")
+        runtimeOnly "maven.modrinth:playeranimator:${playeranimator_modrinth_id}"
     }
 
-    // Station overlays (integration/jade). Jade discovers the plugin by annotation; nothing references it otherwise.
-    compileOnly fg.deobf("curse.maven:jade-324717:${jade_curse_file}")
-    // In a dev environment Jade refuses to start while any plugin's config keys lack translations, and Immersive
-    // Smithing 1.0.0 ships without its own; the smoke-test agent supplies them, so Jade joins only that run.
+    // Jade (optional inspection overlay; runtimeOnly only for -PsmokeTest)
+    compileOnly "curse.maven:jade-324717:${jade_curse_file}"
     if (project.hasProperty('smokeTest')) {
-        runtimeOnly fg.deobf("curse.maven:jade-324717:${jade_curse_file}")
+        runtimeOnly "curse.maven:jade-324717:${jade_curse_file}"
     }
 
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
 tasks.named('processResources', ProcessResources).configure {
-    def properties = [mod_id: mod_id, mod_name: mod_name, mod_version: mod_version, mod_license: mod_license,
-                      mod_authors: mod_authors, minecraft_version_range: minecraft_version_range,
-                      forge_version_range: forge_version_range, loader_version_range: loader_version_range,
-                      curios_version_range: curios_version_range,
-                      immersive_smithing_version_range: immersive_smithing_version_range,
-                      patchouli_version_range: patchouli_version_range,
-                      geckolib_version_range: geckolib_version_range, ponder_version_range: ponder_version_range,
-                      flywheel_version_range: flywheel_version_range, playeranimator_version_range: playeranimator_version_range]
+    def properties = [
+            mod_id: mod_id,
+            mod_name: mod_name,
+            mod_version: mod_version,
+            mod_license: mod_license,
+            mod_authors: mod_authors,
+            minecraft_version_range: minecraft_version_range,
+            neo_version_range: neo_version_range,
+            loader_version_range: loader_version_range,
+            curios_version_range: curios_version_range,
+            immersive_smithing_version_range: immersive_smithing_version_range,
+            patchouli_version_range: patchouli_version_range,
+            geckolib_version_range: geckolib_version_range,
+            ponder_version_range: ponder_version_range,
+            flywheel_version_range: flywheel_version_range,
+            playeranimator_version_range: playeranimator_version_range,
+            jei_version_range: jei_version_range
+    ]
     inputs.properties properties
-    filesMatching('META-INF/mods.toml') { expand properties }
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/neoforge.mods.toml') { expand properties }
 }
 
 tasks.named('processSmokeTestResources', ProcessResources).configure {
-    inputs.properties mod_version: mod_version, mod_license: mod_license
-    filesMatching('META-INF/mods.toml') { expand mod_version: mod_version, mod_license: mod_license }
+    def properties = [mod_version: mod_version, mod_license: mod_license, loader_version_range: loader_version_range]
+    inputs.properties properties
+    filteringCharset = 'UTF-8'
+    filesMatching('META-INF/neoforge.mods.toml') { expand properties }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    options.compilerArgs.addAll(['-Xmaxerrs', '100000'])
 }
 
 test {
     useJUnitPlatform()
+    workingDir = projectDir
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
 }
 
 tasks.register('lintArt', Exec) {
@@ -171,7 +229,6 @@ tasks.register('lintArt', Exec) {
     inputs.dir 'src/main/java'
     inputs.files fileTree('tools') { include '*.py' }
     inputs.files fileTree('art') { include '**/*.py', '**/*.json' }
-    inputs.dir 'neoforge-1.21.1/src/main/resources/assets/immersive_jewelry'
     commandLine 'python3', '-B', 'tools/validate_visuals.py'
 }
 
@@ -180,8 +237,38 @@ tasks.named('check').configure {
 }
 
 tasks.named('jar', Jar).configure {
-    manifest.attributes('Specification-Title': mod_id, 'Specification-Vendor': mod_authors,
-                        'Specification-Version': '1', 'Implementation-Title': project.name,
-                        'Implementation-Version': mod_version, 'Implementation-Vendor': mod_authors)
-    finalizedBy 'reobfJar'
+    manifest.attributes(
+            'Specification-Title': mod_id,
+            'Specification-Vendor': mod_authors,
+            'Specification-Version': '1',
+            'Implementation-Title': project.name,
+            'Implementation-Version': mod_version,
+            'Implementation-Vendor': mod_authors
+    )
+}
+
+afterEvaluate {
+    tasks.named('test') {
+        workingDir = projectDir
+    }
+    tasks.named('runGameTestServer') {
+        def logFile = file('run-gametest/logs/latest.log')
+        doFirst { logFile.delete() }
+        doLast {
+            String log = logFile.exists() ? logFile.getText('UTF-8') : ''
+            if (!(log =~ /All \d+ required tests passed/)) {
+                def failed = (log =~ /(\d+) required tests failed/)
+                throw new GradleException(failed.find()
+                        ? "${failed.group(1)} required GameTest(s) failed; see ${logFile}"
+                        : "The GameTest server did not report a result; see ${logFile}")
+            }
+        }
+    }
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
 }

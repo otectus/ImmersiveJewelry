@@ -14,10 +14,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.ForgeMod;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -28,7 +27,7 @@ import java.util.List;
 @GameTestHolder(ImmersiveJewelry.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class EffectGameTests {
-    private static final ResourceLocation GOLD = new ResourceLocation("minecraft", "gold");
+    private static final ResourceLocation GOLD = ResourceLocation.fromNamespaceAndPath("minecraft", "gold");
 
     private static ItemStack piece(String form, ResourceLocation gem, String cut, float quality) {
         GemData stone = TestSupport.cutStone(gem, ImmersiveJewelry.id(cut), quality);
@@ -37,7 +36,7 @@ public final class EffectGameTests {
     }
 
     private static double extraReach(FakePlayer player) {
-        return player.getAttributeValue(ForgeMod.BLOCK_REACH.get()) - player.getAttribute(ForgeMod.BLOCK_REACH.get()).getBaseValue();
+        return player.getAttributeValue(Attributes.BLOCK_INTERACTION_RANGE) - player.getAttribute(Attributes.BLOCK_INTERACTION_RANGE).getBaseValue();
     }
 
     @GameTest(template = "empty")
@@ -138,7 +137,7 @@ public final class EffectGameTests {
     public static void silverFramesWardAgainstTheUndead(GameTestHelper h) {
         JewelryDefinitions defs = JewelryDefinitions.server();
         GemData stone = TestSupport.cutStone(TestSupport.RUBY, ImmersiveJewelry.id("round"), 0.8F);
-        ItemStack silver = JewelryFactory.jewelry(ImmersiveJewelry.id("ring"), MetalRef.of(new ResourceLocation("forge", "silver")), List.of(stone), null, null, 0.8F, 0.8F, null);
+        ItemStack silver = JewelryFactory.jewelry(ImmersiveJewelry.id("ring"), MetalRef.of(ResourceLocation.fromNamespaceAndPath("forge", "silver")), List.of(stone), null, null, 0.8F, 0.8F, null);
         ResolvedJewelry r = JewelryResolver.resolve(JewelryData.get(silver).orElseThrow(), defs);
         h.assertTrue(r.expressions().stream().anyMatch(ResolvedJewelry.Expression::fromMetal), "Silver adds its own small effect");
         ItemStack gold = JewelryFactory.jewelry(ImmersiveJewelry.id("ring"), MetalRef.of(GOLD), List.of(stone), null, null, 0.8F, 0.8F, null);

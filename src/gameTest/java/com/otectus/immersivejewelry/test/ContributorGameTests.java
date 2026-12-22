@@ -13,13 +13,16 @@ import com.otectus.immersivejewelry.api.jewelry.JewelryData;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.effect.JewelryWearers;
 import com.otectus.immersivejewelry.jewelry.JewelryFactory;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.item.component.CustomData;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.EnumSet;
 import java.util.List;
@@ -37,7 +40,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ContributorGameTests {
     private static final String POWER_TAG = "ij_test_probe";
     private static final String VARIANT_TAG = "ij_test_probe_variant";
-    private static final ResourceLocation GOLD = new ResourceLocation("minecraft", "gold");
+    private static final ResourceLocation GOLD = ResourceLocation.fromNamespaceAndPath("minecraft", "gold");
     /** What each player's probe effect saw on equip: its power and variant. Removed on unequip. */
     private static final Map<UUID, Probe> APPLIED = new ConcurrentHashMap<>();
     private static boolean registered;
@@ -49,9 +52,11 @@ public final class ContributorGameTests {
         if (registered) return;
         registered = true;
         ImmersiveJewelryAPI.registerEffectContributor((stack, data) -> {
-            if (stack.getTag() == null || !stack.getTag().contains(POWER_TAG)) return List.of();
-            return List.of(new IJewelryEffectContributor.ContributedEffect(new ResourceLocation("ij_test", "probe"), EffectCategory.UTILITY,
-                    new ProbeEffect(stack.getTag().getInt(VARIANT_TAG)), stack.getTag().getFloat(POWER_TAG)));
+            CustomData custom = stack.get(DataComponents.CUSTOM_DATA);
+            if (custom == null || !custom.contains(POWER_TAG)) return List.of();
+            CompoundTag tag = custom.copyTag();
+            return List.of(new IJewelryEffectContributor.ContributedEffect(ResourceLocation.fromNamespaceAndPath("ij_test", "probe"), EffectCategory.UTILITY,
+                    new ProbeEffect(tag.getInt(VARIANT_TAG)), tag.getFloat(POWER_TAG)));
         });
     }
 
@@ -89,8 +94,10 @@ public final class ContributorGameTests {
 
     private static ItemStack probed(float power, int variant) {
         ItemStack bracelet = piece("bracelet", ImmersiveJewelry.id("quartz"), "round");
-        bracelet.getOrCreateTag().putFloat(POWER_TAG, power);
-        bracelet.getOrCreateTag().putInt(VARIANT_TAG, variant);
+        CustomData.update(DataComponents.CUSTOM_DATA, bracelet, tag -> {
+            tag.putFloat(POWER_TAG, power);
+            tag.putInt(VARIANT_TAG, variant);
+        });
         return bracelet;
     }
 
@@ -133,7 +140,7 @@ public final class ContributorGameTests {
         JewelryWearers.refreshNow(player);
         h.assertTrue(APPLIED.get(player.getUUID()) != null && APPLIED.get(player.getUUID()).variant() == 1, "variant 1 applied");
         // Same jewelry composition and same power; only the other mod's data changed (a reforge).
-        bracelet.getOrCreateTag().putInt(VARIANT_TAG, 2);
+        CustomData.update(DataComponents.CUSTOM_DATA, bracelet, tag -> tag.putInt(VARIANT_TAG, 2));
         JewelryWearers.refreshNow(player);
         Probe applied = APPLIED.get(player.getUUID());
         h.assertTrue(applied != null && applied.variant() == 2, "the new contribution replaces the old, got " + applied);

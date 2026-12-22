@@ -33,7 +33,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +51,7 @@ final class TestSupport {
     private static boolean providerRegistered;
 
     static ResourceLocation id(String path) {
-        return new ResourceLocation("immersive_jewelry", path);
+        return ResourceLocation.fromNamespaceAndPath("immersive_jewelry", path);
     }
 
     static FakePlayer player(GameTestHelper h) {
@@ -111,7 +111,14 @@ final class TestSupport {
     static InteractionResult use(GameTestHelper h, Player player) {
         BlockPos pos = h.absolutePos(STATION);
         Vec3 hit = new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.99);
-        return h.getLevel().getBlockState(pos).use(h.getLevel(), player, InteractionHand.MAIN_HAND, new BlockHitResult(hit, Direction.SOUTH, pos, false));
+        BlockHitResult bhr = new BlockHitResult(hit, Direction.SOUTH, pos, false);
+        var state = h.getLevel().getBlockState(pos);
+        var itemRes = state.useItemOn(player.getItemInHand(InteractionHand.MAIN_HAND), h.getLevel(), player, InteractionHand.MAIN_HAND, bhr);
+        if (itemRes.consumesAction()) return itemRes.result();
+        if (itemRes == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            return state.useWithoutItem(h.getLevel(), player, bhr);
+        }
+        return itemRes.result();
     }
 
     /**
@@ -237,10 +244,20 @@ final class TestSupport {
 
         static LivePlayer join(GameTestHelper h, String name) {
             var server = h.getLevel().getServer();
-            var player = new net.minecraft.server.level.ServerPlayer(server, h.getLevel(), new GameProfile(UUID.randomUUID(), name));
+            var profile = new GameProfile(UUID.randomUUID(), name);
+            var player = new net.minecraft.server.level.ServerPlayer(server, h.getLevel(), profile, net.minecraft.server.level.ClientInformation.createDefault());
             var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
             var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
-            server.getPlayerList().placeNewPlayer(connection, player);
+            net.neoforged.neoforge.network.registration.ChannelAttributes.setConnectionType(connection, net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE);
+            channel.attr(net.neoforged.neoforge.network.registration.ChannelAttributes.ADHOC_CHANNELS).set(new java.util.HashSet<>() {
+                @Override
+                public boolean contains(Object o) {
+                    return true;
+                }
+            });
+            server.getPlayerList().placeNewPlayer(connection, player, new net.minecraft.server.network.CommonListenerCookie(
+                    profile, 0, net.minecraft.server.level.ClientInformation.createDefault(), false,
+                    net.neoforged.neoforge.network.connection.ConnectionType.NEOFORGE));
             player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
             BlockPos pos = h.absolutePos(STATION);
             player.teleportTo(h.getLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5, 180F, 30F);
@@ -255,15 +272,13 @@ final class TestSupport {
         private void read() {
             Object out;
             while ((out = channel.readOutbound()) != null) {
-                if (!(out instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket packet)
-                        || !packet.getIdentifier().equals(com.otectus.immersivejewelry.network.ModNetwork.CHANNEL_NAME)) continue;
-                net.minecraft.network.FriendlyByteBuf buf = packet.getData();
-                int index = buf.readUnsignedByte();
-                if (index == com.otectus.immersivejewelry.network.ModNetwork.NOTICE_INDEX) {
-                    Component message = StationNoticePacket.decode(buf).message();
+                if (!(out instanceof net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket packet)) continue;
+                var payload = packet.payload();
+                if (payload instanceof StationNoticePacket notice) {
+                    Component message = notice.message();
                     notices.add(message.getContents() instanceof TranslatableContents t ? t.getKey() : message.getString());
-                } else if (index == com.otectus.immersivejewelry.network.ModNetwork.LEASE_INDEX) {
-                    leases.add(WorkLeasePacket.decode(buf));
+                } else if (payload instanceof WorkLeasePacket lease) {
+                    leases.add(lease);
                 }
             }
         }

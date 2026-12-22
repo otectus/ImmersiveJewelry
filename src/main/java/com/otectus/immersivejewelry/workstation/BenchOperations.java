@@ -51,7 +51,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -139,7 +139,7 @@ public final class BenchOperations {
         int end = index >= 0 && index < size ? index + 1 : size;
         for (int i = start; i < end; i++) {
             ItemStack at = TRAY.equals(group) ? bench.tray(i) : bench.supply(i);
-            if (at.isEmpty() || ItemStack.isSameItemSameTags(at, source) && at.getCount() < at.getMaxStackSize()) return true;
+            if (at.isEmpty() || ItemStack.isSameItemSameComponents(at, source) && at.getCount() < at.getMaxStackSize()) return true;
         }
         return false;
     }
@@ -239,7 +239,7 @@ public final class BenchOperations {
         for (int pass = 0; pass < 2; pass++) {
             for (int i = start; i < end; i++) {
                 ItemStack at = TRAY.equals(group) ? bench.tray(i) : bench.supply(i);
-                boolean ok = pass == 0 ? !at.isEmpty() && ItemStack.isSameItemSameTags(at, source) && at.getCount() < at.getMaxStackSize()
+                boolean ok = pass == 0 ? !at.isEmpty() && ItemStack.isSameItemSameComponents(at, source) && at.getCount() < at.getMaxStackSize()
                         : at.isEmpty();
                 if (!ok) continue;
                 int room = at.isEmpty() ? source.getMaxStackSize() : at.getMaxStackSize() - at.getCount();
@@ -331,7 +331,8 @@ public final class BenchOperations {
                 if (repair != null && repair.test(stack)) return true;
             }
         }
-        return stack.is(ItemTags.create(new ResourceLocation("forge", "nuggets")));
+        return stack.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "nuggets")))
+                || stack.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "nuggets")));
     }
 
     /**
@@ -341,7 +342,8 @@ public final class BenchOperations {
     public static boolean maybeSupply(ItemStack stack) {
         if (isSupply(stack, null)) return true;
         if (stack.isEmpty()) return false;
-        if (stack.is(ItemTags.create(new ResourceLocation("forge", "ingots")))) return true;
+        if (stack.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "ingots")))
+                || stack.is(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "ingots")))) return true;
         for (MetalDefinition metal : JewelryDefinitions.current().metals()) {
             if (metal.repair() != null && !Inventories.isEmpty(metal.repair()) && metal.repair().test(stack)) return true;
         }
@@ -384,7 +386,7 @@ public final class BenchOperations {
         for (int pass = 0; pass < 2 && moved < wanted; pass++) {
             for (int i = 0; i < JewelersBenchBlockEntity.STAGING && moved < wanted; i++) {
                 ItemStack at = bench.staged(i);
-                boolean ok = pass == 0 ? !at.isEmpty() && ItemStack.isSameItemSameTags(at, source) && at.getCount() < at.getMaxStackSize()
+                boolean ok = pass == 0 ? !at.isEmpty() && ItemStack.isSameItemSameComponents(at, source) && at.getCount() < at.getMaxStackSize()
                         : at.isEmpty();
                 if (!ok) continue;
                 int room = (at.isEmpty() ? source.getMaxStackSize() : at.getMaxStackSize() - at.getCount());
@@ -528,7 +530,7 @@ public final class BenchOperations {
     private static boolean trayInsert(JewelersBenchBlockEntity bench, ItemStack one) {
         for (int i = 0; i < JewelersBenchBlockEntity.TRAY; i++) {
             ItemStack at = bench.tray(i);
-            if (!at.isEmpty() && ItemStack.isSameItemSameTags(at, one) && at.getCount() < at.getMaxStackSize()) {
+            if (!at.isEmpty() && ItemStack.isSameItemSameComponents(at, one) && at.getCount() < at.getMaxStackSize()) {
                 bench.setTray(i, at.copyWithCount(at.getCount() + 1));
                 return true;
             }
@@ -946,7 +948,7 @@ public final class BenchOperations {
                 setting, workmanship, blank.integrity(), blank.reworks(), defects, player.getGameProfile().getName(), false, blank.smithing());
         ItemStack result = JewelryFactory.stack(data);
         ForeignData.carry(frame, result);
-        MinecraftForge.EVENT_BUS.post(new JewelryCraftedEvent(player, result, data, bench.getBlockPos()));
+        NeoForge.EVENT_BUS.post(new JewelryCraftedEvent(player, result, data, bench.getBlockPos()));
         for (int s = 0; s < JewelersBenchBlockEntity.SOCKETS; s++) bench.setSocket(s, ItemStack.EMPTY);
         bench.setClamp(result);
         bench.setWork(null);
@@ -978,7 +980,7 @@ public final class BenchOperations {
         sound(player, bench, ModSounds.BENCH_REPAIR.get(), 0.9F, 1.0F);
         StationEffects.send(player.serverLevel(), bench.getBlockPos(), StationEffects.POLISH, 0xFFE0A0, 0.6F);
         ModAdvancements.award(player, ModAdvancements.REPAIRED);
-        MinecraftForge.EVENT_BUS.post(new JewelryReworkedEvent(player, JewelryReworkedEvent.Action.REPAIRED, result.copy()));
+        NeoForge.EVENT_BUS.post(new JewelryReworkedEvent(player, JewelryReworkedEvent.Action.REPAIRED, result.copy()));
     }
 
     private static void completeRefinish(ServerPlayer player, JewelersBenchBlockEntity bench, BenchWork work) {
@@ -992,7 +994,7 @@ public final class BenchOperations {
         bench.setWork(null);
         sound(player, bench, ModSounds.BENCH_POLISH.get(), 0.9F, 1.0F);
         StationEffects.send(player.serverLevel(), bench.getBlockPos(), StationEffects.POLISH, 0xFFFFFF, 1F);
-        MinecraftForge.EVENT_BUS.post(new JewelryReworkedEvent(player, JewelryReworkedEvent.Action.REFINISHED, result.copy()));
+        NeoForge.EVENT_BUS.post(new JewelryReworkedEvent(player, JewelryReworkedEvent.Action.REFINISHED, result.copy()));
     }
 
     // ================================================================================================ reworking a finished piece
@@ -1113,7 +1115,7 @@ public final class BenchOperations {
         bench.setClamp(result);
         bench.setWork(null);
         sound(player, bench, ModSounds.BENCH_SEAT.get(), 0.8F, 1.1F);
-        MinecraftForge.EVENT_BUS.post(new JewelryReworkedEvent(player, JewelryReworkedEvent.Action.RETIGHTENED, result.copy()));
+        NeoForge.EVENT_BUS.post(new JewelryReworkedEvent(player, JewelryReworkedEvent.Action.RETIGHTENED, result.copy()));
         Feedback.info(player, "retighten_done");
     }
 
@@ -1168,7 +1170,7 @@ public final class BenchOperations {
         bench.setClamp(blank);
         bench.setWork(null);
         ModAdvancements.award(player, ModAdvancements.RECOVERED);
-        MinecraftForge.EVENT_BUS.post(new JewelryReworkedEvent(player, JewelryReworkedEvent.Action.STONES_REMOVED, blank.copy()));
+        NeoForge.EVENT_BUS.post(new JewelryReworkedEvent(player, JewelryReworkedEvent.Action.STONES_REMOVED, blank.copy()));
         Feedback.info(player, "removal_done");
     }
 

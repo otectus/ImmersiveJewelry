@@ -1,6 +1,6 @@
 {
   "ingredient": {
-    "tag": "forge:gems/lapis"
+    "tag": "c:gems/lapis"
   },
   "hardness": 5.5,
   "brittleness": 0.3,

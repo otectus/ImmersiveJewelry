@@ -62,4 +62,9 @@ public class JewelersBenchRenderer implements BlockEntityRenderer<JewelersBenchB
     public int getViewDistance() {
         return 48;
     }
+
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(JewelersBenchBlockEntity bench) {
+        return bench.renderBounds();
+    }
 }

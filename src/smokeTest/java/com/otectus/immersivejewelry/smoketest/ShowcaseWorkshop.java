@@ -23,8 +23,8 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** A warm, daylight workshop backdrop for the smoke-test capture route. */
 final class ShowcaseWorkshop {
-    private static final ResourceLocation GOLD = new ResourceLocation("minecraft", "gold");
-    private static final ResourceLocation SILVER = new ResourceLocation("forge", "silver");
+    private static final ResourceLocation GOLD = ResourceLocation.fromNamespaceAndPath("minecraft", "gold");
+    private static final ResourceLocation SILVER = ResourceLocation.fromNamespaceAndPath("forge", "silver");
 
     /**
      * Builds around, but deliberately never rewrites, the two scripted primary stations at (-1, 0, -2) and (2, 0, -2).

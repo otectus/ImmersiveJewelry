@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.event.entity.player.BonemealEvent;
+import net.neoforged.neoforge.event.entity.player.BonemealEvent;
 
 import java.util.Set;
 
@@ -42,7 +42,7 @@ final class BonemealBoostEffect extends JewelryEffect {
         boolean grew = false;
         for (int i = 0; i < times; i++) {
             BlockState state = level.getBlockState(pos);
-            if (!(state.getBlock() instanceof BonemealableBlock block) || !block.isValidBonemealTarget(level, pos, state, false)) break;
+            if (!(state.getBlock() instanceof BonemealableBlock block) || !block.isValidBonemealTarget(level, pos, state)) break;
             if (block.isBonemealSuccess(level, level.random, pos, state)) {
                 block.performBonemeal(level, level.random, pos, state);
                 grew = true;

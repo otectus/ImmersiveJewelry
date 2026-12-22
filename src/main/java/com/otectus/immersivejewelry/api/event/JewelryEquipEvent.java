@@ -3,7 +3,7 @@ package com.otectus.immersivejewelry.api.event;
 import com.otectus.immersivejewelry.api.jewelry.JewelryData;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Posted when a worn piece becomes active or stops being active (put on, taken off, broken, repaired, or the

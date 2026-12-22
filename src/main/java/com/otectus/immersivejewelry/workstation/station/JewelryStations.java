@@ -7,7 +7,7 @@ import com.otectus.immersivejewelry.workstation.StationAccess;
 import com.otectus.immersivejewelry.workstation.WorkSessionManager;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * The two hands-on workstations on the common side: their ids, the names of the bench's two loose-storage groups, and opening

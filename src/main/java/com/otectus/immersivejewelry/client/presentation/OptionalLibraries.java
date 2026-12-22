@@ -1,6 +1,6 @@
 package com.otectus.immersivejewelry.client.presentation;
 
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 /**
  * The optional client libraries (since 1.3.0): Ponder (with the Flywheel it needs) for the demonstrations, playerAnimator for

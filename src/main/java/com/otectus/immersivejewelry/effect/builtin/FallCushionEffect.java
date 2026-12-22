@@ -7,7 +7,7 @@ import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.api.effect.JewelryProfile;
 import com.otectus.immersivejewelry.data.Json;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
 
 import java.util.Set;
 import java.util.function.BiConsumer;

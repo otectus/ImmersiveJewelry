@@ -33,7 +33,8 @@ public final class WorkInputService {
         }
         if (!(player.level().getBlockEntity(packet.pos()) instanceof StationBlockEntity station)) return;
         int[] skip = new int[1];
-        int granted = lease.admit(packet.seq(), packet.firstStep(), packet.samples().size(), nowMs, player.latency, skip);
+        int latency = player.connection != null ? player.connection.latency() : 0;
+        int granted = lease.admit(packet.seq(), packet.firstStep(), packet.samples().size(), nowMs, latency, skip);
         station.setAckStep(lease.nextStep());
         if (granted <= 0) {
             station.syncSoon();

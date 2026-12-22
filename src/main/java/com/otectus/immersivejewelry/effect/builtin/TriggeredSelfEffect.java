@@ -6,8 +6,8 @@ import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 import java.util.List;
 import java.util.Set;
@@ -44,8 +44,8 @@ final class TriggeredSelfEffect extends JewelryEffect {
     }
 
     @Override
-    public void onDamageTaken(JewelryContext ctx, LivingDamageEvent event) {
-        if (event.getAmount() >= minDamage) trigger(ctx);
+    public void onDamageTaken(JewelryContext ctx, LivingDamageEvent.Post event) {
+        if (event.getNewDamage() >= minDamage) trigger(ctx);
     }
 
     @Override

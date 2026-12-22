@@ -66,10 +66,12 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import org.lwjgl.glfw.GLFW;
@@ -99,14 +101,14 @@ import java.util.Set;
  *
  * <p>The window should be left alone while it runs: real mouse motion over it reaches the focused scene too.</p>
  */
-@Mod.EventBusSubscriber(modid = SmokeTestAgent.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = SmokeTestAgent.MOD_ID, value = Dist.CLIENT)
 public final class ClientSmokeTest {
     private static final String OUTPUT = System.getProperty(SmokeTestAgent.OUTPUT_PROPERTY);
     static final Map<String, Object> checks = new LinkedHashMap<>();
     static boolean windowActive = true;
     private static final long START = Util.getMillis();
-    static final ResourceLocation GOLD = new ResourceLocation("minecraft", "gold");
-    static final ResourceLocation SILVER = new ResourceLocation("forge", "silver");
+    static final ResourceLocation GOLD = ResourceLocation.fromNamespaceAndPath("minecraft", "gold");
+    static final ResourceLocation SILVER = ResourceLocation.fromNamespaceAndPath("forge", "silver");
     private static int titleTicks;
     private static int worldTicks = -1;
     private static boolean worldRequested;
@@ -147,21 +149,21 @@ public final class ClientSmokeTest {
     // Keep the fixture's simulated focus consistent for the *whole* tick. If a second test window opens,
     // the workstation otherwise receives a release before the smoke driver sees the OS focus change.
     @SubscribeEvent
-    public static void prepareWindow(TickEvent.ClientTickEvent event) {
-        if (OUTPUT != null && !finished && event.phase == TickEvent.Phase.START)
+    public static void prepareWindow(ClientTickEvent.Pre event) {
+        if (OUTPUT != null && !finished)
             Minecraft.getInstance().setWindowActive(windowActive);
     }
 
     @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent event) {
-        if (OUTPUT == null || finished || event.phase != TickEvent.Phase.END) return;
+    public static void onTick(ClientTickEvent.Post event) {
+        if (OUTPUT == null || finished) return;
         Minecraft mc = Minecraft.getInstance();
         try {
             if (mc.player == null || mc.level == null) {
                 if (reopening) {
                     if (++returnTicks == 20) {
                         if (smokeWorld == null) throw new IllegalStateException("Missing test save");
-                        mc.createWorldOpenFlows().loadLevel(mc.screen, smokeWorld);
+                        mc.createWorldOpenFlows().openWorld(smokeWorld, () -> finish(mc, false, "could not reopen fixture"));
                     } else if (returnTicks > 1200) finish(mc, false, "fixture reconnect timed out");
                     return;
                 }
@@ -272,16 +274,21 @@ public final class ClientSmokeTest {
         }
     }
 
-    /** Frame interval and render-thread time (render tick start to end) while a station is focused. */
+    /** Frame interval and render-thread time (render frame start to end) while a station is focused. */
     @SubscribeEvent
-    public static void onRender(TickEvent.RenderTickEvent event) {
+    public static void onRenderPre(RenderFrameEvent.Pre event) {
         if (finished || OUTPUT == null) return;
-        if (event.phase == TickEvent.Phase.END) WorkstationVisualChecks.frameRendered();
         long now = Util.getNanos();
-        if (event.phase == TickEvent.Phase.START) {
-            if (lastFrame != 0L && WorkstationClient.focusActive() && frameNanos.size() < 20_000) frameNanos.add(now - lastFrame);
-            lastFrame = now;
-        } else if (WorkstationClient.focusActive() && lastFrame != 0L) {
+        if (lastFrame != 0L && WorkstationClient.focusActive() && frameNanos.size() < 20_000) frameNanos.add(now - lastFrame);
+        lastFrame = now;
+    }
+
+    @SubscribeEvent
+    public static void onRenderPost(RenderFrameEvent.Post event) {
+        if (finished || OUTPUT == null) return;
+        WorkstationVisualChecks.frameRendered();
+        long now = Util.getNanos();
+        if (WorkstationClient.focusActive() && lastFrame != 0L) {
             if (renderNanos.size() < 20_000) renderNanos.add(now - lastFrame);
             WorkstationContinuityChecks.renderFrame(Minecraft.getInstance(), checks);
         }
@@ -858,7 +865,7 @@ public final class ClientSmokeTest {
             }
             if (t == 12 && ClientStations.isStationScreen(mc.screen)) {
                 // One notch of the mouse wheel, through the scene's scroll path (StationBehavior.onScroll), turns it back.
-                mc.screen.mouseScrolled(mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0, -1.0);
+                mc.screen.mouseScrolled(mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0, 0.0, -1.0);
                 checks.put("scroll_turns_held_stone", heldTurn() == 0F);
                 event(new SceneEvent.Hover(null));
             }
@@ -969,10 +976,10 @@ public final class ClientSmokeTest {
         add("jade", 80, (mc, t) -> {
             if (t == 0) {
                 mc.options.hideGui = false;
-                stand(mc, wheel(), 2.2, 27F);
+                stand(mc, wheel(), 2.2, 38F);
             }
             if (t == 24) {
-                checks.put("jade_loaded", net.minecraftforge.fml.ModList.get().isLoaded("jade"));
+                checks.put("jade_loaded", net.neoforged.fml.ModList.get().isLoaded("jade"));
                 shot(mc, "smoketest_jade_wheel");
             }
             if (t == 26) stand(mc, bench(), 2.2, 27F);
@@ -1064,7 +1071,7 @@ public final class ClientSmokeTest {
                     }
                     if (t == 134) {
                         var advancements = mc.player.connection.getAdvancements();
-                        var root = advancements.getAdvancements().get(ImmersiveJewelry.id("root"));
+                        var root = advancements.get(ImmersiveJewelry.id("root"));
                         checks.put(name + "advancement_root", root != null);
                         mc.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(advancements));
                         if (root != null) advancements.setSelectedTab(root, true);
@@ -1136,7 +1143,7 @@ public final class ClientSmokeTest {
         add("jewelry_slots", 40, (mc, t) -> {
             boolean builtin = com.otectus.immersivejewelry.equipment.JewelryEquipment.builtinActive();
             if (t == 2 && builtin) {
-                com.otectus.immersivejewelry.network.ModNetwork.CHANNEL.sendToServer(new com.otectus.immersivejewelry.network.packet.OpenJewelrySlotsPacket());
+                com.otectus.immersivejewelry.network.ModNetwork.sendToServer(new com.otectus.immersivejewelry.network.packet.OpenJewelrySlotsPacket());
             }
             if (t == 14 && builtin) {
                 checks.put("equipment_screen", mc.screen instanceof com.otectus.immersivejewelry.client.screen.JewelrySlotsScreen);
@@ -1845,7 +1852,7 @@ public final class ClientSmokeTest {
         LevelSettings settings = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(),
                 WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(20260925L, false, false),
-                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
     }
 
     private static void clientChecks(Minecraft mc) {
@@ -2007,7 +2014,7 @@ public final class ClientSmokeTest {
 
         @Override
         public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            renderBackground(g);
+            renderBackground(g, mouseX, mouseY, partialTick);
             JewelryDefinitions defs = JewelryDefinitions.client();
             ItemStack[] stacks = page == 0 ? new ItemStack[]{piece(defs, "ring", "ruby", "brilliant", GOLD, "polished", 0.93F),
                     piece(defs, "amulet", "sapphire", "round", SILVER, "burnished", 0.8F)}
@@ -2017,14 +2024,14 @@ public final class ClientSmokeTest {
             int rowHeight = 0;
             for (ItemStack stack : stacks) {
                 List<Component> lines = Screen.getTooltipFromItem(minecraft, stack);
-                int w = lines.stream().mapToInt(font::width).max().orElse(0) + 8;
-                int h = lines.size() * 10 + 6;
-                if (x > 4 && x + w > width) {
-                    x = 4;
-                    y += rowHeight + 10;
+                int w = lines.stream().mapToInt(font::width).max().orElse(0) + 12;
+                int h = lines.size() * 10 + 10;
+                if (x > 16 && x + w + 16 > width) {
+                    x = 16;
+                    y += rowHeight + 16;
                     rowHeight = 0;
                 }
-                g.renderTooltip(font, stack, x - 4, y + 12);
+                g.renderTooltip(font, stack, x - 12, y + 12);
                 x += w + 28;
                 rowHeight = Math.max(rowHeight, h);
             }
@@ -2039,14 +2046,14 @@ public final class ClientSmokeTest {
 
         @Override
         public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-            renderBackground(g);
+            renderBackground(g, mouseX, mouseY, partialTick);
             JewelryDefinitions defs = JewelryDefinitions.client();
             List<ItemStack> stacks = new ArrayList<>();
             String[][] combos = {{"minecraft:gold", "ruby", "brilliant", "polished"}, {"forge:silver", "sapphire", "round", "burnished"},
                     {"minecraft:copper", "emerald", "emerald", "antique"}, {"minecraft:netherite", "diamond", "brilliant", "polished"},
                     {"minecraft:iron", "amethyst", "cabochon", "burnished"}, {"minecraft:gold", "onyx", "cabochon", "antique"}};
             for (String form : new String[]{"ring", "amulet", "bracelet", "circlet"}) {
-                for (String[] c : combos) stacks.add(piece(defs, form, c[1], c[2], new ResourceLocation(c[0]), c[3], 0.85F));
+                for (String[] c : combos) stacks.add(piece(defs, form, c[1], c[2], ResourceLocation.parse(c[0]), c[3], 0.85F));
             }
             for (GemDefinition gem : defs.gems()) {
                 if (gem.auto()) continue;

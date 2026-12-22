@@ -6,6 +6,8 @@ import com.google.gson.JsonParseException;
 import com.otectus.immersivejewelry.api.effect.EffectDescription;
 import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.data.Json;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
@@ -13,7 +15,6 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,13 +24,12 @@ final class Params {
     private static final String[] ROMAN = {"I", "II", "III", "IV", "V"};
 
     /** A status effect granted by an effect: base duration in ticks, scaled by stability when applied. */
-    record Grant(MobEffect effect, int amplifier, int duration) {}
+    record Grant(Holder<MobEffect> effect, int amplifier, int duration) {}
 
-    static MobEffect effect(String id, String field) {
+    static Holder<MobEffect> effect(String id, String field) {
         ResourceLocation rl = Json.parseId(id.contains(":") ? id : "minecraft:" + id, field);
-        MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(rl);
-        if (effect == null) throw new JsonParseException("Unknown status effect " + rl + " in '" + field + "'");
-        return effect;
+        return BuiltInRegistries.MOB_EFFECT.getHolder(rl)
+                .orElseThrow(() -> new JsonParseException("Unknown status effect " + rl + " in '" + field + "'"));
     }
 
     static List<Grant> grants(JsonObject o, String key) {
@@ -43,8 +43,8 @@ final class Params {
         return List.copyOf(out);
     }
 
-    static List<MobEffect> effects(JsonObject o, String key) {
-        List<MobEffect> out = new ArrayList<>();
+    static List<Holder<MobEffect>> effects(JsonObject o, String key) {
+        List<Holder<MobEffect>> out = new ArrayList<>();
         if (!o.has(key)) return out;
         for (JsonElement e : GsonHelper.getAsJsonArray(o, key)) out.add(effect(GsonHelper.convertToString(e, key), key));
         return List.copyOf(out);
@@ -54,8 +54,8 @@ final class Params {
         for (Grant g : grants) target.addEffect(new MobEffectInstance(g.effect(), ctx.duration(g.duration()), g.amplifier(), false, true, true));
     }
 
-    static Component effectName(MobEffect effect, int amplifier) {
-        MutableComponent name = effect.getDisplayName().copy();
+    static Component effectName(Holder<MobEffect> effect, int amplifier) {
+        MutableComponent name = effect.value().getDisplayName().copy();
         if (amplifier > 0) name.append(" " + ROMAN[Math.min(amplifier, ROMAN.length - 1)]);
         return name;
     }
@@ -71,11 +71,11 @@ final class Params {
         return c;
     }
 
-    static Component effectList(List<MobEffect> effects) {
+    static Component effectList(List<Holder<MobEffect>> effects) {
         MutableComponent c = Component.empty();
         for (int i = 0; i < effects.size(); i++) {
             if (i > 0) c.append(", ");
-            c.append(effects.get(i).getDisplayName());
+            c.append(effects.get(i).value().getDisplayName());
         }
         return c;
     }

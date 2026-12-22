@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +42,7 @@ public final class JewelryWear {
             if (worn.isBroken()) {
                 Feedback.info(player, "jewelry_broken", stack.getHoverName());
                 player.level().playSound(null, player.blockPosition(), SoundEvents.ITEM_BREAK, SoundSource.PLAYERS, 0.6F, 1.4F);
-                MinecraftForge.EVENT_BUS.post(new JewelryBrokenEvent(player, stack.copy()));
+                NeoForge.EVENT_BUS.post(new JewelryBrokenEvent(player, stack.copy()));
             }
         }
         if (changed) JewelryWearers.markDirty(player);
@@ -72,8 +72,8 @@ public final class JewelryWear {
 
     private static float protection(ServerPlayer player, JewelryData data) {
         if (data.design() == null) return 1F;
-        return player.level().getRecipeManager().byKey(data.design())
-                .filter(r -> r instanceof JewelryDesignRecipe).map(r -> ((JewelryDesignRecipe) r).protection()).orElse(1F);
+        return JewelryDesignRecipe.byId(player.level().getRecipeManager(), data.design())
+                .map(JewelryDesignRecipe::protection).orElse(1F);
     }
 
     private JewelryWear() {}

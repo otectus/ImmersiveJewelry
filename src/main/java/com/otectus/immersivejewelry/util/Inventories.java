@@ -1,11 +1,12 @@
 package com.otectus.immersivejewelry.util;
 
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraftforge.items.ItemHandlerHelper;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -68,7 +69,7 @@ public final class Inventories {
         if (ingredient == null || ingredient.isEmpty()) return List.of();
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack s : ingredient.getItems()) {
-            if (!s.isEmpty() && !(s.is(Items.BARRIER) && s.hasCustomHoverName())) out.add(s);
+            if (!s.isEmpty() && !(s.is(Items.BARRIER) && s.has(DataComponents.CUSTOM_NAME))) out.add(s);
         }
         return out;
     }

@@ -40,8 +40,7 @@ public final class BenchPlanner {
 
     @Nullable
     public static JewelryDesignRecipe design(Level level, @Nullable ResourceLocation id) {
-        if (id == null) return null;
-        return level.getRecipeManager().byKey(id).filter(r -> r instanceof JewelryDesignRecipe).map(r -> (JewelryDesignRecipe) r).orElse(null);
+        return JewelryDesignRecipe.byId(level.getRecipeManager(), id).orElse(null);
     }
 
     public static float pliersPrecision(ItemStack stack) {
@@ -134,10 +133,14 @@ public final class BenchPlanner {
     public static Ingredient repairIngredient(JewelryDefinitions defs, MetalRef metal) {
         MetalDefinition def = defs.metal(metal);
         if (!Inventories.isEmpty(def.repair())) return def.repair();
-        Ingredient nuggets = Ingredient.of(ItemTags.create(new ResourceLocation("forge", "nuggets/" + metal.id().getPath())));
-        if (!Inventories.isEmpty(nuggets)) return nuggets;
-        Ingredient ingots = Ingredient.of(ItemTags.create(new ResourceLocation("forge", "ingots/" + metal.id().getPath())));
-        return Inventories.isEmpty(ingots) ? null : ingots;
+        String path = metal.id().getPath();
+        for (String ns : new String[]{"c", "forge"}) {
+            Ingredient nuggets = Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath(ns, "nuggets/" + path)));
+            if (!Inventories.isEmpty(nuggets)) return nuggets;
+            Ingredient ingots = Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath(ns, "ingots/" + path)));
+            if (!Inventories.isEmpty(ingots)) return ingots;
+        }
+        return null;
     }
 
     /** Repairs restore Integrity only up to a cap that falls with every rework of the frame. */

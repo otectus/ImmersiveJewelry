@@ -31,7 +31,6 @@ public final class WornJewelryLayer extends RenderLayer<AbstractClientPlayer, Pl
             SlotType type = SlotType.forIndex(i);
             ItemStack stack = slots.get(i);
             if (stack.isEmpty()) continue;
-            // Preserve the physical built-in slot identity: an empty first ring must not move the second ring to the right hand.
             WornJewelryRenderer.Place place = WornJewelryRenderer.place(type.id(), type == SlotType.RING ? i : 0);
             WornJewelryRenderer.render(player, getParentModel(), place, stack, pose, buffers, light);
         }

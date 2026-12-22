@@ -15,6 +15,8 @@ public final class ClientHooks {
     public static volatile BooleanSupplier advancedTooltipsEnabled = () -> false;
     /** Ids of sketch designs in the client's recipe book, for the creative tab. */
     public static volatile Supplier<List<ResourceLocation>> sketchDesigns = List::of;
+    /** Opens the Patchouli handbook on the client. */
+    public static volatile Runnable openHandbook = () -> {};
 
     private ClientHooks() {}
 }

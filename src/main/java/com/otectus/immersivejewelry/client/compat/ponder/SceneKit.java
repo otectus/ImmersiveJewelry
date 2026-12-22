@@ -336,7 +336,7 @@ final class SceneKit {
     }
 
     static MetalRef gold() {
-        return JewelryFactory.metal(defs(), new ResourceLocation("minecraft", "gold"));
+        return JewelryFactory.metal(defs(), ResourceLocation.fromNamespaceAndPath("minecraft", "gold"));
     }
 
     static ItemStack blank(Item item) {
@@ -348,7 +348,7 @@ final class SceneKit {
         var level = Minecraft.getInstance().level;
         if (level == null) return null;
         ResourceLocation id = ImmersiveJewelry.id("designs/" + path);
-        for (JewelryDesignRecipe r : level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get())) {
+        for (JewelryDesignRecipe r : JewelryDesignRecipe.all(level.getRecipeManager())) {
             if (r.getId().equals(id)) return r;
         }
         return null;

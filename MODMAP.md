@@ -8,15 +8,14 @@ Machine-generated map of this mod. Read this first when picking the project up.
 
 | | |
 |---|---|
-| Loader | forge-1.20.1 |
-| Minecraft | 1.20.1 |
-| Forge | 47.4.23 |
-| Java | 17 |
-| Gradle | 8.8 |
-| ForgeGradle | 6.0.54 |
-| Mappings | official 1.20.1 |
-| Parchment plugin | no |
-| Mixins | yes |
+| Loader | neoforge-1.21.1 |
+| Minecraft | 1.21.1 |
+| NeoForge | 21.1.268 |
+| Java | 21 |
+| Gradle | 9.2.1 |
+| ModDevGradle | 2.0.148 |
+| Mappings | Mojmap + Parchment |
+| Mixins | no |
 | Datagen wired into resources | no |
 
 ## Source layout
@@ -45,7 +44,7 @@ com.otectus.immersivejewelry.client.render           2 files
 com.otectus.immersivejewelry.client.screen           4 files
 com.otectus.immersivejewelry.client.workstation      15 files
 com.otectus.immersivejewelry.client.workstation.render 15 files
-com.otectus.immersivejewelry.client.workstation.scene 18 files
+com.otectus.immersivejewelry.client.workstation.scene 17 files
 com.otectus.immersivejewelry.command                 1 file
 com.otectus.immersivejewelry.config                  3 files
 com.otectus.immersivejewelry.data                    7 files
@@ -59,7 +58,7 @@ com.otectus.immersivejewelry.data.work               1 file
 com.otectus.immersivejewelry.effect                  8 files
 com.otectus.immersivejewelry.effect.builtin          34 files
 com.otectus.immersivejewelry.equipment               1 file
-com.otectus.immersivejewelry.equipment.builtin       6 files
+com.otectus.immersivejewelry.equipment.builtin       5 files
 com.otectus.immersivejewelry.event                   1 file
 com.otectus.immersivejewelry.integration             1 file
 com.otectus.immersivejewelry.integration.curios      1 file
@@ -74,7 +73,7 @@ com.otectus.immersivejewelry.network.packet          12 files
 com.otectus.immersivejewelry.particle                1 file
 com.otectus.immersivejewelry.quality                 5 files
 com.otectus.immersivejewelry.recipe                  5 files
-com.otectus.immersivejewelry.registry                12 files
+com.otectus.immersivejewelry.registry                14 files
 com.otectus.immersivejewelry.util                    3 files
 com.otectus.immersivejewelry.villager                1 file
 com.otectus.immersivejewelry.workstation             10 files
@@ -83,131 +82,123 @@ com.otectus.immersivejewelry.workstation.sim         8 files
 com.otectus.immersivejewelry.workstation.station     3 files
 ```
 
-## Registered content (64 entries)
+## Registered content (46 entries)
 
 ### Blocks (2)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `jewelers_bench` | `JEWELERS_BENCH` | `JewelersBenchBlock` | src/main/java/com/otectus/immersivejewelry/registry/ModBlocks.java |
-| `lapidary_wheel` | `LAPIDARY_WHEEL` | `LapidaryWheelBlock` | src/main/java/com/otectus/immersivejewelry/registry/ModBlocks.java |
+| `jewelers_bench` | `JEWELERS_BENCH` | `Block, JewelersBenchBlock` | src/main/java/com/otectus/immersivejewelry/registry/ModBlocks.java |
+| `lapidary_wheel` | `LAPIDARY_WHEEL` | `Block, LapidaryWheelBlock` | src/main/java/com/otectus/immersivejewelry/registry/ModBlocks.java |
 
 ### Items (21)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `amulet` | `AMULET` | `JewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `amulet_frame` | `AMULET_FRAME` | `JewelryBlankItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `bracelet` | `BRACELET` | `JewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `bracelet_blank` | `BRACELET_BLANK` | `JewelryBlankItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `circlet` | `CIRCLET` | `JewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `circlet_frame` | `CIRCLET_FRAME` | `JewelryBlankItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `cut_gem` | `CUT_GEM` | `CutGemItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `design_sketch` | `DESIGN_SKETCH` | `DesignSketchItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `diamond_lap` | `DIAMOND_LAP` | `LapItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `emery_lap` | `EMERY_LAP` | `LapItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `fine_pliers` | `FINE_PLIERS` | `PliersItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `gem_dust` | `GEM_DUST` | `Item` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `jewelers_bench` | `JEWELERS_BENCH` | `Item` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `jewelers_handbook` | `JEWELERS_HANDBOOK` | `HandbookItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `jewelers_pliers` | `JEWELERS_PLIERS` | `PliersItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `lapidary_wheel` | `LAPIDARY_WHEEL` | `Item` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `polishing_compound` | `POLISHING_COMPOUND` | `Item` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `ring` | `RING` | `JewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `ring_blank` | `RING_BLANK` | `JewelryBlankItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `rough_gem` | `ROUGH_GEM` | `RoughGemItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
-| `unfinished_jewelry` | `UNFINISHED_JEWELRY` | `UnfinishedJewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `amulet` | `AMULET` | `Item, JewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `amulet_frame` | `AMULET_FRAME` | `Item, JewelryBlankItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `bracelet` | `BRACELET` | `Item, JewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `bracelet_blank` | `BRACELET_BLANK` | `Item, JewelryBlankItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `circlet` | `CIRCLET` | `Item, JewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `circlet_frame` | `CIRCLET_FRAME` | `Item, JewelryBlankItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `cut_gem` | `CUT_GEM` | `Item, CutGemItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `design_sketch` | `DESIGN_SKETCH` | `Item, DesignSketchItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `diamond_lap` | `DIAMOND_LAP` | `Item, LapItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `emery_lap` | `EMERY_LAP` | `Item, LapItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `fine_pliers` | `FINE_PLIERS` | `Item, PliersItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `gem_dust` | `GEM_DUST` | `Item, Item` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `jewelers_bench` | `JEWELERS_BENCH` | `Item, Item` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `jewelers_handbook` | `JEWELERS_HANDBOOK` | `Item, HandbookItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `jewelers_pliers` | `JEWELERS_PLIERS` | `Item, PliersItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `lapidary_wheel` | `LAPIDARY_WHEEL` | `Item, Item` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `polishing_compound` | `POLISHING_COMPOUND` | `Item, Item` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `ring` | `RING` | `Item, JewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `ring_blank` | `RING_BLANK` | `Item, JewelryBlankItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `rough_gem` | `ROUGH_GEM` | `Item, RoughGemItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
+| `unfinished_jewelry` | `UNFINISHED_JEWELRY` | `Item, UnfinishedJewelryItem` | src/main/java/com/otectus/immersivejewelry/registry/ModItems.java |
 
 ### Block entities (2)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `jewelers_bench` | `JEWELERS_BENCH` | `BlockEntityType<JewelersBenchBlockEntity>` | src/main/java/com/otectus/immersivejewelry/registry/ModBlockEntities.java |
-| `lapidary_wheel` | `LAPIDARY_WHEEL` | `BlockEntityType<LapidaryWheelBlockEntity>` | src/main/java/com/otectus/immersivejewelry/registry/ModBlockEntities.java |
+| `jewelers_bench` | `JEWELERS_BENCH` | `BlockEntityType<?>, BlockEntityType<Jewel...` | src/main/java/com/otectus/immersivejewelry/registry/ModBlockEntities.java |
+| `lapidary_wheel` | `LAPIDARY_WHEEL` | `BlockEntityType<?>, BlockEntityType<Lapid...` | src/main/java/com/otectus/immersivejewelry/registry/ModBlockEntities.java |
 
 ### Menus / GUIs (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `jewelry_slots` | `JEWELRY_SLOTS` | `MenuType<JewelrySlotsMenu>` | src/main/java/com/otectus/immersivejewelry/registry/ModMenus.java |
+| `jewelry_slots` | `JEWELRY_SLOTS` | `MenuType<?>, MenuType<JewelrySlotsMenu>` | src/main/java/com/otectus/immersivejewelry/registry/ModMenus.java |
 
 ### Creative tabs (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `main` | `MAIN` | `CreativeModeTab` | src/main/java/com/otectus/immersivejewelry/registry/ModCreativeTabs.java |
-
-### Sounds (28)
-
-| id | field | type | declared in |
-|---|---|---|---|
-| `block.jewelers_bench.bend` | `BENCH_BEND` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.brush` | `BENCH_BRUSH` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.burnish` | `BENCH_BURNISH` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.cloth` | `BENCH_CLOTH` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.finish` | `BENCH_FINISH` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.place` | `BENCH_PLACE` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.polish` | `BENCH_POLISH` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.prong` | `BENCH_PRONG` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.repair` | `BENCH_REPAIR` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.seat` | `BENCH_SEAT` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.jewelers_bench.squeeze` | `BENCH_SQUEEZE` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.lapidary_wheel.chip` | `WHEEL_CHIP` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.lapidary_wheel.dip` | `WHEEL_DIP` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.lapidary_wheel.facet` | `WHEEL_FACET` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.lapidary_wheel.finish` | `WHEEL_FINISH` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.lapidary_wheel.grind` | `WHEEL_GRIND` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.lapidary_wheel.hum` | `WHEEL_HUM` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.lapidary_wheel.lap` | `WHEEL_LAP` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.lapidary_wheel.mount` | `WHEEL_MOUNT` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `block.lapidary_wheel.spin` | `WHEEL_SPIN` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `entity.villager.work_jeweler` | `VILLAGER_WORK_JEWELER` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `item.design_sketch.learn` | `SKETCH_LEARN` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `item.jewelry.equip` | `JEWELRY_EQUIP` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `jewelry.effect.sense` | `EFFECT_SENSE` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `jewelry.effect.trigger` | `EFFECT_TRIGGER` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `jewelry.effect.ward` | `EFFECT_WARD` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `ui.cue` | `UI_CUE` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
-| `ui.fail` | `ACTION_FAIL` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
+| `main` | `MAIN` | `CreativeModeTab, CreativeModeTab` | src/main/java/com/otectus/immersivejewelry/registry/ModCreativeTabs.java |
 
 ### Particles (4)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `gem_dust` | `GEM_DUST` | `ParticleType<GemParticleOptions>` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
-| `gem_sparkle` | `GEM_SPARKLE` | `ParticleType<GemParticleOptions>` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
-| `metal_spark` | `METAL_SPARK` | `SimpleParticleType` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
-| `water_mist` | `WATER_MIST` | `SimpleParticleType` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
+| `gem_dust` | `GEM_DUST` | `ParticleType<?>, ParticleType<GemParticle...` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
+| `gem_sparkle` | `GEM_SPARKLE` | `ParticleType<?>, ParticleType<GemParticle...` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
+| `metal_spark` | `METAL_SPARK` | `ParticleType<?>, SimpleParticleType` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
+| `water_mist` | `WATER_MIST` | `ParticleType<?>, SimpleParticleType` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
 
 ### Recipe types (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `jewelry_design` | `JEWELRY_DESIGN` | `RecipeType<JewelryDesignRecipe>` | src/main/java/com/otectus/immersivejewelry/registry/ModRecipeTypes.java |
+| `jewelry_design` | `JEWELRY_DESIGN` | `RecipeType<?>, RecipeType<JewelryDesignRe...` | src/main/java/com/otectus/immersivejewelry/registry/ModRecipeTypes.java |
 
 ### Recipe serializers (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `jewelry_design` | `JEWELRY_DESIGN` | `RecipeSerializer<JewelryDesignRecipe>` | src/main/java/com/otectus/immersivejewelry/registry/ModRecipeSerializers.java |
+| `jewelry_design` | `JEWELRY_DESIGN` | `RecipeSerializer<?>, RecipeSerializer<Jew...` | src/main/java/com/otectus/immersivejewelry/registry/ModRecipeSerializers.java |
 
 ### Global loot modifiers (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `treasure_gems` | `TREASURE_GEMS` | `Codec<TreasureGemsModifier>` | src/main/java/com/otectus/immersivejewelry/registry/ModLootModifiers.java |
+| `treasure_gems` | `TREASURE_GEMS` | `MapCodec<? extends IGlobalLootModifier>, ...` | src/main/java/com/otectus/immersivejewelry/registry/ModLootModifiers.java |
+
+### Data components (7)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `blank_data` | `BLANK_DATA` | `DataComponentType<?>, DataComponentType<B...` | src/main/java/com/otectus/immersivejewelry/registry/ModDataComponents.java |
+| `cut_work` | `CUT_WORK` | `DataComponentType<?>, DataComponentType<C...` | src/main/java/com/otectus/immersivejewelry/registry/ModDataComponents.java |
+| `design` | `DESIGN` | `DataComponentType<?>, DataComponentType<R...` | src/main/java/com/otectus/immersivejewelry/registry/ModDataComponents.java |
+| `gem_data` | `GEM_DATA` | `DataComponentType<?>, DataComponentType<G...` | src/main/java/com/otectus/immersivejewelry/registry/ModDataComponents.java |
+| `jewelry_data` | `JEWELRY_DATA` | `DataComponentType<?>, DataComponentType<J...` | src/main/java/com/otectus/immersivejewelry/registry/ModDataComponents.java |
+| `legacy_data` | `LEGACY_DATA` | `DataComponentType<?>, DataComponentType<C...` | src/main/java/com/otectus/immersivejewelry/registry/ModDataComponents.java |
+| `unfinished_carrier` | `UNFINISHED_CARRIER` | `DataComponentType<?>, DataComponentType<U...` | src/main/java/com/otectus/immersivejewelry/registry/ModDataComponents.java |
+
+### Data attachments (1)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `jewelry_slots` | `JEWELRY_SLOTS` | `AttachmentType<?>, AttachmentType<Builtin...` | src/main/java/com/otectus/immersivejewelry/registry/ModAttachments.java |
 
 ### Villager Profession (1)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `jeweler` | `JEWELER` | `VillagerProfession` | src/main/java/com/otectus/immersivejewelry/registry/ModVillagers.java |
+| `jeweler` | `JEWELER` | `VillagerProfession, VillagerProfession` | src/main/java/com/otectus/immersivejewelry/registry/ModVillagers.java |
 
-### Poi Type (1)
+### Condition Codecs (2)
 
 | id | field | type | declared in |
 |---|---|---|---|
-| `jewelers_bench` | `JEWELERS_BENCH` | `PoiType` | src/main/java/com/otectus/immersivejewelry/registry/ModVillagers.java |
+| `fallback_blanks` | `FALLBACK_BLANKS_CODEC` | `MapCodec<? extends ICondition>, MapCodec<...` | src/main/java/com/otectus/immersivejewelry/recipe/ModConditions.java |
+| `smithing_blanks` | `SMITHING_BLANKS_CODEC` | `MapCodec<? extends ICondition>, MapCodec<...` | src/main/java/com/otectus/immersivejewelry/recipe/ModConditions.java |
+
+### Point Of Interest Type (1)
+
+| id | field | type | declared in |
+|---|---|---|---|
+| `jewelers_bench` | `JEWELERS_BENCH` | `PoiType, PoiType` | src/main/java/com/otectus/immersivejewelry/registry/ModVillagers.java |
 
 ## Data generation
 
@@ -235,113 +226,19 @@ Run `check_mod.py` for a full consistency check (missing models, lang keys, text
 
 <!-- MODMAP:AUTO:END — everything below is hand-maintained and preserved -->
 
-
-
-
-
-
-## Item model sub-models
-
-`check_mod.py` notes 26 item models with no registered item: `ring_*`, `amulet_*`, `bracelet_*`, `circlet_*` and
-`cut_gem_*` for each of the four cuts (the gem-shape sub-models that the item property `immersive_jewelry:cut` selects,
-overrides in `ring.json`, `cut_gem.json`, ..., written by `tools/generate_resources.py`), `jewelers_pliers_held` and
-`fine_pliers_held` (the in-hand pliers), and `unfinished_jewelry_<form>` (the carrier's form, chosen by the item property
-`immersive_jewelry:form`). Expected; not leftovers.
-
 ## Current focus
 
-1.4.1 shares its station tiles, rig exports, redrawn 16×16 jewelry/gem/tool masks, `ItemPixels`, articulated `FoldingLoupe` kinematics, zero-arm workstation painters, and walnut/parchment/baize-felt/brass UI between Forge 1.20.1 and NeoForge 1.21.1. See `docs/ASSET_MANIFEST.md` and `docs/WORKSTATION_VALIDATION.md`.
-
-1.4.0 introduced the Workshop Visual Overhaul with every station block model, GeckoLib rig, UV-mapped sprite sheet, procedural
-painter (`GemRenderer`, `FrameRenderer`, `WheelPainter`, `BenchPainter`), particle (`water_mist` added), item sprite,
-worn Curios/built-in jewelry clearance, jeweler villager overlay, mod logo, walnut/parchment/brass HUD/overlay/JEI style,
-and Patchouli handbook theme now share one unified palette (`JewelryPalette`) enforced in CI/Gradle `check` via
-`tools/lint_art.py`. Before that, 1.3.2 removed Diegesis: the stations run on the mod's own focus engine
-(`client/workstation/scene`; server opening in the blocks' use, `BenchStorage` for the jars and drawer, `StagingDrawer` poses,
-protocol 7). Earlier, 1.2.2 added the four presentation libraries around the stations: the Jeweler's Handbook is a Patchouli
-book with live cards (`client/guide`), the demonstrations are Ponder lessons played on the stations' own simulations
-(`client/compat/ponder`), the stations' mechanisms and the bench tools are GeckoLib rigs posed from synced state
-(`client/presentation/geo`), the jeweler's body moves on playerAnimator (`client/presentation/anim`), and worn jewelry is
-drawn on players (`client/presentation/worn`, protocol 4). Asset and dependency inventory: `docs/ASSET_MANIFEST.md`. Next is
-the live two-client session, shader/optimisation stacks and audio checks the automated runs cannot cover
-(`docs/WORKSTATION_VALIDATION.md`, 1.2.2 section).
+_What you are working on right now. One or two lines._
 
 ## Roadmap
 
-- [ ] Playtest the stations with players: grinding pace per stone and lap, heat, prong feel, finishing, the
-  keyboard frontend. Reference bots (`src/testShared`: `FacetBot`, `SettingBot`, `SurfaceBot`) give the baseline in
-  `WorkstationSimTest`.
-- [ ] Two real clients at one station (observer view, lease refusal) and Embeddium/Oculus with shaders.
-- [ ] Pack test with real gem and metal mods: tag auto-detection, Smithing families, modded nuggets for repair.
-- [ ] Dedicated server boot through `runServer` (needs `run/eula.txt`, which is the user's to accept). The GameTest
-  server already runs the GameTests on the dedicated-server dist.
-- [x] Jade overlays for the wheel and bench (`integration/jade`).
-- [x] 1.2.2: Patchouli handbook, Ponder lessons, GeckoLib rigs, playerAnimator poses, worn jewelry.
-- [ ] Two real clients on a dedicated server: watcher poses, worn-jewelry snapshot, handoff, help return token.
+- [ ] …
 
 ## Decisions
 
-- Stationary parts use generated integral block faces. The native scene, previews and observers share moving parts and station anchors. Preserve the server placement plane convention and keep both loader exports synchronized.
-
-- Progression hooks are consulted at one authoritative point each: `IJewelryCraftGate` in `BenchOperations.commit`
-  (the first closure, before any stone or material is used), `IJewelryWearGate` in `WearerState.refresh` and
-  `JewelrySlotsMenu.mayPlace` (both sides, so the gate takes a `Player`), `IJewelryAssistSource` in
-  `WheelOperations.planCut`, `BenchOperations.commit` and `BenchOperations.begin` (rework); the eased parameters travel
-  in the synced work. `GemCutEvent` is posted
-  before `wheel.setStone` and is settable (`setCutQuality`, `addExtraDust`).
-- Deviations from the spec, with reasons, are in `docs/ARCHITECTURE.md` (Deviations summary). Do not re-litigate them.
-- Station work is deterministic: fixed 20 ms `WorkSample` steps, simulations (`workstation/sim`) on `float` and
-  `StrictMath`, stepped by the server under an operator lease (`WorkSessionManager`: token, sequence, a real-time step
-  budget, heartbeat) and predicted/replayed by the operator's client. Clients send only per-step controls
-  (`WorkInputPacket`) and discrete commands (`WorkCommandPacket`). Never add a packet that carries a score or an item.
-- Work persists as data, not sessions: `CutWork` in the stone's NBT, `BenchWork` in the bench or an
-  `unfinished_jewelry` carrier. Leases are transient and never saved. Every item move goes through
-  `WheelOperations`/`BenchOperations`; the bench's supply jars and staging drawer also take container gestures as station
-  commands (`SLOT`, `STAGE_AT`, `STAGE_POSE`, protocol 7) checked by `BenchStorage` (lease, reach, item, drawer open).
-  Discrete commands carry a per-lease sequence and may name a position's generation (`Gen`).
-- The stations are the mod's own since 1.3.2 (`client/workstation/scene`): `ClientStations` keeps a `StationView` per
-  nearby station, `FocusController` places the camera through Forge events plus an access transformer (`Camera#setPosition`,
-  `Camera#detached`; no mixins), `FocusScreen`/`FocusInput`/`InventoryStrip` own the pointer, keys and the strip,
-  `SceneDefinition` reads `assets/<ns>/workstations/<station>.json`. The server opens a station in the block's use (one
-  decision: put a held item down when the station takes it now, sneak-empty takes, else open) and the lease is the client's
-  only signal; `WorkClosePacket` ends it from the client. Placement nodes (`takes_items`) answer their hints with
-  `WheelOperations.placement` / `BenchOperations.accepts` (GameTests keep them equal to custody). Keys reach a station only
-  while its own screen is shown (child screens such as JEI's page can cover it); the station takes a key first and only a key
-  it did not use looks up. The block entity renderers are the only renderers of a station.
-- Test seams: `WorkstationClient.focusedView()` / `behaviourAt(pos)` let the smoke-test agent hand scene events to the
-  station's own behaviour; keys go through `KeyboardHandler.keyPress`. GameTests drive the real lease and input path
-  with a `FakePlayer` and their own clock (`TestSupport.Operator`), and the real opening path with a joined player whose
-  packets they read (`TestSupport.LivePlayer`).
-- Definitions are parsed from JSON on both sides; the server syncs the resolved JSON and each side keeps its own
-  snapshot (`JewelryDefinitions.server()` / `client()`).
-- Ingredient emptiness always goes through `Inventories.items` / `Inventories.isEmpty`: Forge stands a named Barrier
-  in for an empty tag, and `Ingredient#isEmpty` is false for every tag ingredient.
-- JEI subtypes: stones by gem (and cut), blanks by metal, sketches by design, finished pieces by metal and stone in the
-  ingredient list but not for recipe lookup, so any ring finds every ring design.
-- Run `python3 tools/validate_visuals.py` for generated station tiles, geometry, masks, poses, handbook and loader parity.
-  Sounds are generated from `art/jewelry_audio.py` via `tools/generate_sounds.py`,
-  and playerAnimator body clips from `art/jewelry_poses.py` via `tools/generate_poses.py`. `tools/generate_resources.py`
-  writes the repetitive JSON (item models, blockstates, fallback and Smithing recipes, Smithing forge and anvil patterns,
-  Curios slots, tags, loot, advancements, particles, sounds.json); definitions, designs, crafting recipes and lang are authored separately. Each tool has `--check`.
-- Jade joins the dev runtime only for `-PsmokeTest`: see Known issues.
-- Library ownership (1.2.2; the stations' own engine since 1.3.2): the engine owns focus, camera, picking and scene
-  lifecycle; GeckoLib owns articulated meshes only
-  (posed every render by `RigClip` at a phase named by synced state, never on GeckoLib's model-wide clock); playerAnimator
-  owns the third-person body (first person stays with the scene's own hands); Patchouli owns reading; Ponder owns
-  demonstrations, which run the real simulations in its own level only. Common code never imports Patchouli, Ponder or
-  playerAnimator (`LibraryResourcesTest` checks it); GeckoLib is common because the station block entities are its
-  animatables.
-- Generated assets of 1.2.2+: `tools/generate_poses.py` (playerAnimator body clips from `art/jewelry_poses.py`),
-  `tools/generate_book.py` (the book's structure; its text is lang keys, and `--check` verifies every locale has every key),
-  `tools/generate_ponder.py` (the lesson structures).
+_Choices that should not be re-litigated every session (why a system was built a
+certain way, APIs deliberately avoided, balance rules, naming rules)._
 
 ## Known issues
 
-- Immersive Smithing 1.0.0 does not put `ISmithingRecipeProvider` recipes into the recipe manager
-  (`SmithingData.rebuild` step 6 builds the new list from the existing recipes plus the automatic ones only). Provider
-  blank recipes still work at the forge, but they do not sync to clients or show in JEI. Workaround here: datapack
-  Smithing recipes for every metal with a jewelry metal definition; the provider skips ids that already exist. The fix
-  belongs in Immersive Smithing: add the validated provider recipes to `next` before `replaceRecipes`.
-- Immersive Smithing 1.0.0 ships no `config.jade.plugin_immersive_smithing.*` translations. In a dev environment Jade
-  throws on the title screen when any are missing (production is unaffected). The smoke-test source set supplies them
-  (`src/smokeTest/resources/assets/immersive_smithing/lang/en_us.json`), and Jade is added to the runtime only there.
+_Bugs you know about but have not fixed, with the symptom and any lead._

@@ -1,6 +1,6 @@
 {
   "ingredient": {
-    "tag": "forge:gems/emerald"
+    "tag": "c:gems/emerald"
   },
   "hardness": 7.5,
   "brittleness": 0.55,

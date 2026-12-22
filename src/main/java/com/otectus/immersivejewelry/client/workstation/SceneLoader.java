@@ -44,7 +44,7 @@ public final class SceneLoader extends SimplePreparableReloadListener<Map<Resour
     protected Map<ResourceLocation, Source> prepare(ResourceManager manager, ProfilerFiller profiler) {
         Map<ResourceLocation, Source> out = new HashMap<>();
         for (ResourceLocation station : STATIONS) {
-            ResourceLocation file = new ResourceLocation(station.getNamespace(), DIR + station.getPath() + ".json");
+            ResourceLocation file = ResourceLocation.fromNamespaceAndPath(station.getNamespace(), DIR + station.getPath() + ".json");
             var resource = manager.getResource(file);
             if (resource.isEmpty()) {
                 ImmersiveJewelry.LOGGER.warn("Missing workstation scene {}", file);

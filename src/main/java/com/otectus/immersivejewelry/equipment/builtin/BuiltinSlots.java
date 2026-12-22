@@ -5,46 +5,57 @@ import com.otectus.immersivejewelry.api.integration.IJewelryEquipmentProvider;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.data.form.FormDefinition;
 import com.otectus.immersivejewelry.effect.JewelryWearers;
+import com.otectus.immersivejewelry.equipment.JewelryEquipment;
 import com.otectus.immersivejewelry.item.JewelryItem;
+import com.otectus.immersivejewelry.registry.ModAttachments;
 import com.otectus.immersivejewelry.registry.ModSounds;
-import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.CapabilityManager;
-import net.minecraftforge.common.capabilities.CapabilityToken;
-import net.minecraftforge.common.capabilities.ICapabilitySerializable;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
+
 /**
- * The built-in jewelry slots, a player capability used when Curios is not the equipment system. Five slots
- * ({@link SlotType}); a stack is accepted by a slot whose type matches its form's {@code slot}. Contents persist
- * with the player and drop on death unless {@code keepInventory} is on.
+ * The built-in jewelry slots, stored as a NeoForge Data Attachment ({@link ModAttachments#JEWELRY_SLOTS}) when
+ * Curios is not the equipment system. Five slots ({@link SlotType}); a stack is accepted by a slot whose type matches
+ * its form's {@code slot}. Contents persist with the player and drop on death unless {@code keepInventory} is on.
  */
 public final class BuiltinSlots extends ItemStackHandler {
-    public static final Capability<BuiltinSlots> CAPABILITY = CapabilityManager.get(new CapabilityToken<>() {});
-    public static final net.minecraft.resources.ResourceLocation KEY = ImmersiveJewelry.id("jewelry_slots");
+    public static final ResourceLocation KEY = ImmersiveJewelry.id("jewelry_slots");
 
     public static final IJewelryEquipmentProvider PROVIDER = (player, out) -> get(player).ifPresent(slots -> {
         for (int i = 0; i < slots.getSlots(); i++) out.accept("builtin:" + i, slots.getStackInSlot(i));
     });
 
     @Nullable
-    private final Player owner;
+    private Player owner;
 
     public BuiltinSlots(@Nullable Player owner) {
         super(SlotType.TOTAL);
         this.owner = owner;
     }
 
-    public static LazyOptional<BuiltinSlots> get(Player player) {
-        return player.getCapability(CAPABILITY);
+    public static Optional<BuiltinSlots> get(Player player) {
+        if (!JewelryEquipment.builtinActive()) return Optional.empty();
+        BuiltinSlots slots = player.getData(ModAttachments.JEWELRY_SLOTS.get());
+        if (slots.owner == null) slots.owner = player;
+        return Optional.of(slots);
+    }
+
+    public void loadFrom(HolderLookup.Provider provider, CompoundTag tag) {
+        deserializeNBT(provider, tag);
+        if (getSlots() != SlotType.TOTAL) {
+            CompoundTag copy = tag.copy();
+            copy.putInt("Size", Math.max(SlotType.TOTAL, getSlots()));
+            deserializeNBT(provider, copy);
+        }
     }
 
     public static boolean accepts(int slot, ItemStack stack) {
@@ -88,41 +99,5 @@ public final class BuiltinSlots extends ItemStackHandler {
             }
         }
         return false;
-    }
-
-    /** Serializable capability provider attached to every player while the built-in slots are active. */
-    public static final class Provider implements ICapabilitySerializable<CompoundTag> {
-        private final BuiltinSlots slots;
-        private final LazyOptional<BuiltinSlots> optional;
-
-        public Provider(Player player) {
-            this.slots = new BuiltinSlots(player);
-            this.optional = LazyOptional.of(() -> slots);
-        }
-
-        @Override
-        public @NotNull <T> LazyOptional<T> getCapability(@NotNull Capability<T> cap, @Nullable Direction side) {
-            return cap == CAPABILITY ? optional.cast() : LazyOptional.empty();
-        }
-
-        @Override
-        public CompoundTag serializeNBT() {
-            return slots.serializeNBT();
-        }
-
-        @Override
-        public void deserializeNBT(CompoundTag tag) {
-            slots.deserializeNBT(tag);
-            if (slots.getSlots() != SlotType.TOTAL) {
-                // Older layout: keep every stack, growing the handler if needed so nothing is lost.
-                CompoundTag copy = tag.copy();
-                copy.putInt("Size", Math.max(SlotType.TOTAL, slots.getSlots()));
-                slots.deserializeNBT(copy);
-            }
-        }
-
-        public void invalidate() {
-            optional.invalidate();
-        }
     }
 }

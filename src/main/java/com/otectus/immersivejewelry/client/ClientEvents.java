@@ -17,18 +17,18 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RenderTooltipEvent;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.event.entity.player.ItemTooltipEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.bus.api.SubscribeEvent;
 
-/** Client-only Forge-bus handlers: stone hints, workshop tooltip framing, jewelry-slots button & key, and logout cleanup. */
+/** Client-only Forge-bus handlers: stone hints in tooltips, the jewelry-slots button and key, and logout cleanup. */
 public final class ClientEvents {
 
     @SubscribeEvent
@@ -44,7 +44,7 @@ public final class ClientEvents {
     public static void onTooltipColor(RenderTooltipEvent.Color event) {
         ItemStack stack = event.getItemStack();
         if (stack.isEmpty()) return;
-        ResourceLocation key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (key != null && ImmersiveJewelry.MOD_ID.equals(key.getNamespace())) {
             event.setBackground(JewelryPalette.UI_TOOLTIP_BG);
             event.setBorderStart(JewelryPalette.UI_TOOLTIP_BORDER_TOP);
@@ -63,7 +63,7 @@ public final class ClientEvents {
     public static void onKey(InputEvent.Key event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null || !JewelryEquipment.builtinActive()) return;
-        while (ClientSetup.OPEN_SLOTS.consumeClick()) ModNetwork.CHANNEL.sendToServer(new OpenJewelrySlotsPacket());
+        while (ClientSetup.OPEN_SLOTS.consumeClick()) ModNetwork.sendToServer(new OpenJewelrySlotsPacket());
     }
 
     @SubscribeEvent
@@ -73,13 +73,13 @@ public final class ClientEvents {
         JewelryColors.clearSamples();
     }
 
-    /** Crisp pixel-art workshop ring button beside the player preview, following the recipe book's shift. */
+    /** A small vanilla button with a ring on it beside the player preview, following the recipe book's shift. */
     private static final class SlotsButton extends Button {
         private final InventoryScreen screen;
 
         SlotsButton(InventoryScreen screen) {
             super(screen.getGuiLeft() + 64, screen.getGuiTop() + 8, 10, 10, Component.translatable("key.immersive_jewelry.jewelry_slots"),
-                    b -> ModNetwork.CHANNEL.sendToServer(new OpenJewelrySlotsPacket()), DEFAULT_NARRATION);
+                    b -> ModNetwork.sendToServer(new OpenJewelrySlotsPacket()), DEFAULT_NARRATION);
             this.screen = screen;
             setTooltip(Tooltip.create(getMessage()));
         }

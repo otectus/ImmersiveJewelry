@@ -35,7 +35,7 @@ public class PolicyCard extends GuideCard {
                 top = fact(g, context, "slots_amulet", Component.literal(String.valueOf(ServerConfig.get(ServerConfig.MAX_AMULET_SLOTS))), top);
                 top = fact(g, context, "slots_bracelet", Component.literal(String.valueOf(ServerConfig.get(ServerConfig.MAX_BRACELET_SLOTS))), top);
                 top = fact(g, context, "slots_circlet", Component.literal(String.valueOf(ServerConfig.get(ServerConfig.MAX_CIRCLET_SLOTS))), top);
-                top = fact(g, context, "curios", yes(net.minecraftforge.fml.ModList.get().isLoaded("curios")), top);
+                top = fact(g, context, "curios", yes(net.neoforged.fml.ModList.get().isLoaded("curios")), top);
             }
             case "care" -> {
                 top = fact(g, context, "wear", yes(ServerConfig.get(ServerConfig.ENABLE_WEAR)), top);

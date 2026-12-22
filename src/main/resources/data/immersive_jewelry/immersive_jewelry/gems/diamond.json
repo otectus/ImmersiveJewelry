@@ -1,6 +1,6 @@
 {
   "ingredient": {
-    "tag": "forge:gems/diamond"
+    "tag": "c:gems/diamond"
   },
   "hardness": 10,
   "brittleness": 0.35,

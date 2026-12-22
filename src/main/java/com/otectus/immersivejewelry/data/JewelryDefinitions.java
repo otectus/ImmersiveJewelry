@@ -11,12 +11,12 @@ import com.otectus.immersivejewelry.data.metal.MetalDefinition;
 import com.otectus.immersivejewelry.data.trait.TraitDefinition;
 import com.otectus.immersivejewelry.data.work.WorkProfile;
 import com.otectus.immersivejewelry.util.Inventories;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraftforge.fml.util.thread.EffectiveSide;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.fml.util.thread.EffectiveSide;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -32,9 +32,7 @@ import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
 
 /**
- * An immutable snapshot of every jewelry definition. The server builds one after each datapack load (file definitions
- * plus auto-detected gems) and sends its JSON to clients, which parse their own copy. The two copies are kept apart
- * because an integrated server shares this class with its client.
+ * An immutable snapshot of every jewelry definition.
  */
 public final class JewelryDefinitions {
     public static final JewelryDefinitions EMPTY = new JewelryDefinitions(new EnumMap<>(DefinitionKind.class), s -> {});
@@ -79,8 +77,8 @@ public final class JewelryDefinitions {
         gems = checked;
         workProfiles = parse(json, DefinitionKind.WORK_PROFILES, WorkProfile::parse, w -> 0, errors);
         for (FormDefinition form : forms.values()) {
-            Item item = ForgeRegistries.ITEMS.getValue(form.item());
-            Item blank = ForgeRegistries.ITEMS.getValue(form.blank());
+            Item item = BuiltInRegistries.ITEM.getOptional(form.item()).orElse(null);
+            Item blank = BuiltInRegistries.ITEM.getOptional(form.blank()).orElse(null);
             if (item == null || item == net.minecraft.world.item.Items.AIR) errors.accept("Form " + form.id() + " names unknown item " + form.item());
             else formsByItem.put(item, form);
             if (blank == null || blank == net.minecraft.world.item.Items.AIR) errors.accept("Form " + form.id() + " names unknown blank " + form.blank());
@@ -92,25 +90,11 @@ public final class JewelryDefinitions {
         return new JewelryDefinitions(json, errors);
     }
 
-    // ------------------------------------------------------------------------------------------------ access
+    public static JewelryDefinitions server() { return server; }
+    public static JewelryDefinitions client() { return client; }
+    public static void setServer(JewelryDefinitions definitions) { server = definitions; }
+    public static void setClient(JewelryDefinitions definitions) { client = definitions; }
 
-    public static JewelryDefinitions server() {
-        return server;
-    }
-
-    public static JewelryDefinitions client() {
-        return client;
-    }
-
-    public static void setServer(JewelryDefinitions definitions) {
-        server = definitions;
-    }
-
-    public static void setClient(JewelryDefinitions definitions) {
-        client = definitions;
-    }
-
-    /** The copy for the side the calling thread belongs to. */
     public static JewelryDefinitions current() {
         return EffectiveSide.get().isClient() ? client : server;
     }
@@ -120,13 +104,8 @@ public final class JewelryDefinitions {
         return level.isClientSide ? client : server;
     }
 
-    public Map<DefinitionKind, Map<ResourceLocation, String>> raw() {
-        return raw;
-    }
-
-    public boolean isEmpty() {
-        return gems.isEmpty() && forms.isEmpty();
-    }
+    public Map<DefinitionKind, Map<ResourceLocation, String>> raw() { return raw; }
+    public boolean isEmpty() { return gems.isEmpty() && forms.isEmpty(); }
 
     public Collection<FormDefinition> forms() { return forms.values(); }
     public Collection<CutDefinition> cuts() { return cuts.values(); }
@@ -138,10 +117,6 @@ public final class JewelryDefinitions {
     @Nullable public FormDefinition form(@Nullable ResourceLocation id) { return id == null ? null : forms.get(id); }
     public Collection<WorkProfile> workProfiles() { return workProfiles.values(); }
 
-    /**
-     * The tuning for an interaction: the named profile if it exists and is for that interaction, else
-     * {@code immersive_jewelry:defaults/<interaction>}, else null (the built-in numbers apply).
-     */
     @Nullable
     public WorkProfile workProfile(@Nullable ResourceLocation named, WorkProfile.Interaction interaction) {
         WorkProfile profile = named == null ? null : workProfiles.get(named);
@@ -149,42 +124,41 @@ public final class JewelryDefinitions {
         WorkProfile fallback = workProfiles.get(WorkProfile.defaultId(interaction));
         return fallback != null && fallback.interaction() == interaction ? fallback : null;
     }
+
     @Nullable public CutDefinition cut(@Nullable ResourceLocation id) { return id == null ? null : cuts.get(id); }
     @Nullable public FinishDefinition finish(@Nullable ResourceLocation id) { return id == null ? null : finishes.get(id); }
     @Nullable public TraitDefinition trait(@Nullable ResourceLocation id) { return id == null ? null : traits.get(id); }
     @Nullable public GemDefinition gem(@Nullable ResourceLocation id) { return id == null ? null : gems.get(id); }
-    /** The gem's definition, or a neutral generic profile for an id no definition covers (a removed datapack gem). */
+
     public GemDefinition gemOrGeneric(ResourceLocation id) {
         GemDefinition gem = gems.get(id);
         return gem != null ? gem : GemDefinition.generic(id);
     }
 
-    @Nullable public MetalDefinition metalDefinition(@Nullable ResourceLocation id) { return id == null ? null : metals.get(id); }
+    @Nullable
+    public MetalDefinition metalDefinition(@Nullable ResourceLocation id) {
+        if (id == null) return null;
+        MetalDefinition direct = metals.get(id);
+        if (direct != null) return direct;
+        if ("forge".equals(id.getNamespace())) return metals.get(ResourceLocation.fromNamespaceAndPath("c", id.getPath()));
+        if ("c".equals(id.getNamespace())) return metals.get(ResourceLocation.fromNamespaceAndPath("forge", id.getPath()));
+        return null;
+    }
 
-    /** The metal's definition, or a generic profile named and tinted from the reference. */
     public MetalDefinition metal(MetalRef ref) {
-        MetalDefinition def = metals.get(ref.id());
+        MetalDefinition def = metalDefinition(ref.id());
         return def != null ? def : MetalDefinition.generic(ref);
     }
 
-    @Nullable
-    public FormDefinition formForItem(Item item) {
-        return formsByItem.get(item);
-    }
+    @Nullable public FormDefinition formForItem(Item item) { return formsByItem.get(item); }
+    @Nullable public FormDefinition formForBlank(Item item) { return formsByBlank.get(item); }
 
-    @Nullable
-    public FormDefinition formForBlank(Item item) {
-        return formsByBlank.get(item);
-    }
-
-    /** The generic trait for gems whose own trait is missing. */
     @Nullable
     public TraitDefinition traitFor(GemDefinition gem) {
         TraitDefinition trait = traits.get(gem.trait());
         return trait != null ? trait : traits.get(GemDefinition.GENERIC_TRAIT);
     }
 
-    /** The gem a raw item (a diamond, a modded ruby) is a rough stone of, or null. */
     @Nullable
     public GemDefinition gemForSource(ItemStack stack) {
         if (stack.isEmpty()) return null;
@@ -199,7 +173,6 @@ public final class JewelryDefinitions {
         return map.get(stack.getItem());
     }
 
-    /** Tags changed: the source lookup is rebuilt on next use. */
     public void invalidateSources() {
         gemsBySource = null;
     }

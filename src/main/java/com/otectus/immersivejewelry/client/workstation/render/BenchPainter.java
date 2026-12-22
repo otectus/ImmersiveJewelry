@@ -354,7 +354,7 @@ public final class BenchPainter {
     }
 
     static boolean isFine(ItemStack pliers) {
-        return net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(pliers.getItem()).getPath().startsWith("fine");
+        return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(pliers.getItem()).getPath().startsWith("fine");
     }
 
     private static void rack(Geo geo, State s) {

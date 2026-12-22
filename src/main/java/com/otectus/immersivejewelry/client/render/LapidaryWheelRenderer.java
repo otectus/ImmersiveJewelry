@@ -59,4 +59,9 @@ public class LapidaryWheelRenderer implements BlockEntityRenderer<LapidaryWheelB
     public int getViewDistance() {
         return 48;
     }
+
+    @Override
+    public net.minecraft.world.phys.AABB getRenderBoundingBox(LapidaryWheelBlockEntity wheel) {
+        return wheel.renderBounds();
+    }
 }

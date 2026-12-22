@@ -17,7 +17,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashSet;
@@ -88,8 +88,8 @@ public final class JewelerPoses {
     /** The clip's asset (the reduced twin when asked, the full clip if a pack removed the twin), or null. */
     @Nullable
     public static KeyframeAnimation animation(JewelerClip clip, boolean reduced) {
-        KeyframeAnimation animation = PlayerAnimationRegistry.getAnimation(clip.id(reduced));
-        if (animation == null && reduced) animation = PlayerAnimationRegistry.getAnimation(clip.id(false));
+        KeyframeAnimation animation = PlayerAnimationRegistry.getAnimation(clip.id(reduced)) instanceof KeyframeAnimation kf ? kf : null;
+        if (animation == null && reduced) animation = PlayerAnimationRegistry.getAnimation(clip.id(false)) instanceof KeyframeAnimation kf ? kf : null;
         if (animation == null && MISSING.add(clip.id(false))) {
             ImmersiveJewelry.LOGGER.error("Jeweler body clip {} is missing (assets/immersive_jewelry/player_animation/); that pose is skipped",
                     clip.id(false));
@@ -120,8 +120,7 @@ public final class JewelerPoses {
         applier.updatePart("leftArm", m.leftArm);
     }
 
-    public static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || !registered || failed) return;

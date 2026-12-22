@@ -63,8 +63,8 @@ public class EffectCard extends GuideCard {
         ResourceLocation cut = cuts.stream().map(CutDefinition::id).filter(id -> id.getPath().equals("round")).findFirst()
                 .orElse(cuts.isEmpty() ? null : cuts.get(0).id());
         GemData stone = new GemData(gem.id(), 1F, 1.25F, 0.6F, 0.2F, cut, 0.75F, GemDamage.NONE, 1F);
-        JewelryData piece = new JewelryData(form.id(), MetalRef.of(new ResourceLocation("minecraft", "gold")), List.of(stone), null,
-                new ResourceLocation("immersive_jewelry", "polished"), 0.7F, 0.75F, 0.72F, 1F, 0, Set.of(), null, false, null);
+        JewelryData piece = new JewelryData(form.id(), MetalRef.of(ResourceLocation.fromNamespaceAndPath("minecraft", "gold")), List.of(stone), null,
+                ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "polished"), 0.7F, 0.75F, 0.72F, 1F, 0, Set.of(), null, false, null);
         int top = header(g, context, Component.translatable("book.immersive_jewelry.card.effect_of", gem.name(), form.name()), y);
         List<Component> lines = new ArrayList<>();
         ResolvedJewelry resolved = JewelryResolver.resolve(piece, defs);

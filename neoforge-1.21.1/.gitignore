@@ -1,9 +1,0 @@
-.gradle/
-build/
-run/
-run-server/
-run-gametest/
-*.iml
-.idea/
-.vscode/
-__pycache__/

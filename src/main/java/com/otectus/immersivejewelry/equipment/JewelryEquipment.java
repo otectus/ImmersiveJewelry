@@ -10,7 +10,7 @@ import com.otectus.immersivejewelry.item.JewelryItem;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
 
 import java.util.LinkedHashMap;
 import java.util.Map;

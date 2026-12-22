@@ -5,18 +5,18 @@ import com.otectus.immersivejewelry.api.effect.EffectDescription;
 import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
+import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 
 import java.util.List;
 import java.util.Set;
 
 /** Purity and clarity (diamond and sapphire circlets): the listed status effects cannot take hold of the wearer. */
 final class EffectImmunityEffect extends JewelryEffect {
-    private final List<MobEffect> effects;
+    private final List<Holder<MobEffect>> effects;
 
-    private EffectImmunityEffect(List<MobEffect> effects) {
+    private EffectImmunityEffect(List<Holder<MobEffect>> effects) {
         this.effects = effects;
     }
 
@@ -31,12 +31,14 @@ final class EffectImmunityEffect extends JewelryEffect {
 
     @Override
     public void onEquip(JewelryContext ctx) {
-        for (MobEffect e : effects) ctx.player().removeEffect(e);
+        for (Holder<MobEffect> e : effects) ctx.player().removeEffect(e);
     }
 
     @Override
     public void onEffectApplicable(JewelryContext ctx, MobEffectEvent.Applicable event) {
-        if (effects.contains(event.getEffectInstance().getEffect())) event.setResult(Event.Result.DENY);
+        if (effects.contains(event.getEffectInstance().getEffect())) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        }
     }
 
     @Override

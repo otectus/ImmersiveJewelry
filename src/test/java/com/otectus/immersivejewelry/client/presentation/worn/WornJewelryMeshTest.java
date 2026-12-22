@@ -73,21 +73,18 @@ class WornJewelryMeshTest {
             vertices++;
         }
 
-        @Override public VertexConsumer vertex(double x, double y, double z) {
-            point((float) x,(float) y,(float) z);
+        @Override public VertexConsumer addVertex(float x, float y, float z) {
+            point(x,y,z);
             return this;
         }
-        @Override public VertexConsumer color(int red, int green, int blue, int alpha) { assertEquals(255, alpha); return this; }
-        @Override public VertexConsumer uv(float u, float v) { assertTrue(u >= 0 && u <= 1 && v >= 0 && v <= 1); return this; }
-        @Override public VertexConsumer overlayCoords(int u, int v) { assertEquals(OverlayTexture.NO_OVERLAY, u | v << 16); calls++; return this; }
-        @Override public VertexConsumer uv2(int u, int v) { assertEquals(LIGHT, u | v << 16); calls++; return this; }
-        @Override public VertexConsumer normal(float x, float y, float z) {
+        @Override public VertexConsumer setColor(int red, int green, int blue, int alpha) { assertEquals(255, alpha); return this; }
+        @Override public VertexConsumer setUv(float u, float v) { assertTrue(u >= 0 && u <= 1 && v >= 0 && v <= 1); return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { assertEquals(OverlayTexture.NO_OVERLAY, u | v << 16); calls++; return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { assertEquals(LIGHT, u | v << 16); calls++; return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) {
             assertEquals(1, x*x + y*y + z*z, .0001F);
             calls++;
             return this;
         }
-        @Override public void endVertex() {}
-        @Override public void defaultColor(int red, int green, int blue, int alpha) {}
-        @Override public void unsetDefaultColor() {}
     }
 }

@@ -6,6 +6,7 @@ import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
+import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -17,9 +18,9 @@ import java.util.Set;
 /** Warding (amethyst amulet, "Warding Geode"): every so often, the longest harmful effect on the wearer is lifted. */
 final class CleanseEffect extends JewelryEffect {
     private final int cooldown;
-    private final List<MobEffect> ignored;
+    private final List<Holder<MobEffect>> ignored;
 
-    private CleanseEffect(int cooldown, List<MobEffect> ignored) {
+    private CleanseEffect(int cooldown, List<Holder<MobEffect>> ignored) {
         this.cooldown = cooldown;
         this.ignored = ignored;
     }
@@ -39,7 +40,7 @@ final class CleanseEffect extends JewelryEffect {
         ServerPlayer player = ctx.player();
         MobEffectInstance worst = null;
         for (MobEffectInstance e : player.getActiveEffects()) {
-            if (e.getEffect().getCategory() != MobEffectCategory.HARMFUL || ignored.contains(e.getEffect())) continue;
+            if (e.getEffect().value().getCategory() != MobEffectCategory.HARMFUL || ignored.contains(e.getEffect())) continue;
             if (worst == null || e.getDuration() > worst.getDuration()) worst = e;
         }
         if (worst == null) return;

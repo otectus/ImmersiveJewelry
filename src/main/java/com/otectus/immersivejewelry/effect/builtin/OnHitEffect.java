@@ -6,7 +6,7 @@ import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.List;
 import java.util.Set;
@@ -31,7 +31,7 @@ final class OnHitEffect extends JewelryEffect {
     }
 
     @Override
-    public void onOutgoingDamage(JewelryContext ctx, LivingHurtEvent event) {
+    public void onOutgoingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {
         if (event.getSource().getDirectEntity() != ctx.player() || (cooldown > 0 && !ctx.ready("hit"))) return;
         Params.grant(ctx, event.getEntity(), grants);
         if (cooldown > 0) ctx.startCooldown("hit", cooldown);

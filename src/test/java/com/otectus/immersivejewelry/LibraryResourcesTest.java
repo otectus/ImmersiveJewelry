@@ -261,15 +261,15 @@ class LibraryResourcesTest {
 
     @Test
     void theLibrariesAreDeclaredWithTheirSides() throws IOException {
-        String toml = Files.readString(Path.of("src/main/resources/META-INF/mods.toml"), StandardCharsets.UTF_8);
+        String toml = Files.readString(Path.of("src/main/resources/META-INF/neoforge.mods.toml"), StandardCharsets.UTF_8);
         for (String both : List.of("patchouli", "geckolib")) {
-            assertTrue(Pattern.compile("modId=\"" + both + "\"\\s+mandatory=true[\\s\\S]*?side=\"BOTH\"").matcher(toml).find(), both);
+            assertTrue(Pattern.compile("modId=\"" + both + "\"\\s+type=\"required\"[\\s\\S]*?side=\"BOTH\"").matcher(toml).find(), both);
         }
         // Since 1.3.2 the stations are Jewelry's own: Diegesis is no dependency of any kind.
-        assertFalse(toml.contains("diegesis"), "mods.toml names Diegesis");
+        assertFalse(toml.contains("diegesis"), "neoforge.mods.toml names Diegesis");
         // Optional since 1.3.0: the game runs without them (OptionalLibraries), and with them only the tested ranges.
         for (String client : List.of("ponder", "flywheel", "playeranimator")) {
-            assertTrue(Pattern.compile("modId=\"" + client + "\"\\s+mandatory=false[\\s\\S]*?side=\"CLIENT\"").matcher(toml).find(), client);
+            assertTrue(Pattern.compile("modId=\"" + client + "\"\\s+type=\"optional\"[\\s\\S]*?side=\"CLIENT\"").matcher(toml).find(), client);
         }
         // Common code never reaches the client-only libraries.
         try (var files = Files.walk(Path.of("src/main/java/com/otectus/immersivejewelry"))) {

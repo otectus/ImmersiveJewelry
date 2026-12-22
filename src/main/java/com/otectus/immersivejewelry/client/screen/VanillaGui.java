@@ -33,9 +33,9 @@ public final class VanillaGui {
     public static final int HUD_TEX_SIZE = 128;
     public static final ResourceLocation PANEL = HUD;
     public static final ResourceLocation SCROLLER = HUD;
-    public static final ResourceLocation BOOK = new ResourceLocation("textures/gui/book.png");
+    public static final ResourceLocation BOOK = ResourceLocation.withDefaultNamespace("textures/gui/book.png");
 
-    private static final ResourceLocation DEFAULT_GOLD = new ResourceLocation("minecraft", "gold");
+    private static final ResourceLocation DEFAULT_GOLD = ResourceLocation.withDefaultNamespace("gold");
     private static final String[] SIGNATURE_GEMS = {"ruby", "sapphire", "emerald", "diamond", "amethyst", "topaz", "lapis", "onyx"};
 
     /** Container titles and labels (Line ink on parchment: >14:1 contrast). */

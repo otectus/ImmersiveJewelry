@@ -1,7 +1,9 @@
 package com.otectus.immersivejewelry.blockentity;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -12,48 +14,37 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
-import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
-import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 import java.util.UUID;
 
 /**
- * Shared plumbing of the two workstations: the canonical contents and work live in the subclasses; this class keeps
- * who operates the station now (transient: an operator lease never survives a restart or a chunk unload) and sends the
- * public state to the players tracking the chunk, at most ten times a second while work is going on.
- *
- * <p>Each station is also its own GeckoLib animatable (one rig instance per station; a demonstration's station in a Ponder
- * level is a separate instance). No controllers are registered: the rigs are posed on every render from the station's
- * synced state ({@code client/presentation/geo}), so nothing animates on GeckoLib's model-wide clock and nothing here
- * runs on a server.</p>
+ * Shared plumbing of the two workstations.
  */
 public abstract class StationBlockEntity extends BlockEntity implements GeoBlockEntity {
-    /** Ticks between two state updates while the station keeps changing (10 per second). */
     private static final int SYNC_INTERVAL = 2;
     private final AABB renderBounds;
     @Nullable
     private UUID operator;
     @Nullable
     private String operatorName;
-    /** The next input step the server expects from the operator (prediction rebases on it). Transient. */
     private int ackStep;
     private boolean syncPending;
     private long lastSync;
-    /** Client: counts the server states received, so behaviours notice a new authoritative state. */
     private int clientVersion;
     private final AnimatableInstanceCache rigCache = GeckoLibUtil.createInstanceCache(this);
 
     protected StationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
-        // Tools and the work reach a little past the block; one bounded box, never the whole neighbourhood.
         renderBounds = new AABB(pos).inflate(3D / 16D).expandTowards(0, 0.5, 0);
     }
 
-    @Override
-    public AABB getRenderBoundingBox() { return renderBounds; }
+    public AABB renderBounds() {
+        return renderBounds;
+    }
 
-    /** No controllers: the rigs are posed from synced state on every render (see the class comment). */
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {}
 
@@ -76,7 +67,6 @@ public abstract class StationBlockEntity extends BlockEntity implements GeoBlock
         return operator != null;
     }
 
-    /** Someone other than {@code player} operates the station. */
     public boolean isOperatedByOther(UUID player) {
         return operator != null && !operator.equals(player);
     }
@@ -95,15 +85,14 @@ public abstract class StationBlockEntity extends BlockEntity implements GeoBlock
         ackStep = step;
     }
 
-    /** Whether someone works at the station: drives idle animation on clients. */
     public boolean isWorking() {
         return operator != null;
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        CompoundTag tag = super.getUpdateTag();
-        saveAdditional(tag);
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = super.getUpdateTag(registries);
+        saveAdditional(tag, registries);
         writeTransient(tag);
         return tag;
     }
@@ -116,7 +105,6 @@ public abstract class StationBlockEntity extends BlockEntity implements GeoBlock
         tag.putInt("AckStep", ackStep);
     }
 
-    /** Client: the subclass's transient part of an update ({@link #writeTransient}), before behaviours see the new state. */
     protected void readTransient(CompoundTag tag) {}
 
     @Override
@@ -125,8 +113,8 @@ public abstract class StationBlockEntity extends BlockEntity implements GeoBlock
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag tag) {
-        load(tag);
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries) {
+        loadAdditional(tag, registries);
         operator = tag.hasUUID("Operator") ? tag.getUUID("Operator") : null;
         operatorName = tag.contains("OperatorName") ? tag.getString("OperatorName") : null;
         ackStep = tag.getInt("AckStep");
@@ -136,20 +124,17 @@ public abstract class StationBlockEntity extends BlockEntity implements GeoBlock
     }
 
     @Override
-    public void onDataPacket(net.minecraft.network.Connection net, ClientboundBlockEntityDataPacket packet) {
+    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries) {
         CompoundTag tag = packet.getTag();
-        if (tag != null) handleUpdateTag(tag);
+        if (tag != null) handleUpdateTag(tag, registries);
     }
 
-    /** Client: how many server states arrived so far. */
     public int clientVersion() {
         return clientVersion;
     }
 
-    /** Client: the server's state just arrived. */
     protected void onClientUpdate() {}
 
-    /** Saves and sends the state now (discrete changes: an item moved, a stage changed). */
     protected void sync() {
         setChanged();
         syncPending = false;
@@ -159,13 +144,11 @@ public abstract class StationBlockEntity extends BlockEntity implements GeoBlock
         }
     }
 
-    /** Saves now and sends the state with the next throttled update (continuous work). */
     public void syncSoon() {
         setChanged();
         syncPending = true;
     }
 
-    /** Server tick: flushes a pending update at most every {@link #SYNC_INTERVAL} ticks. */
     protected void flushSync() {
         if (!syncPending || level == null || level.isClientSide) return;
         if (level.getGameTime() - lastSync < SYNC_INTERVAL) return;

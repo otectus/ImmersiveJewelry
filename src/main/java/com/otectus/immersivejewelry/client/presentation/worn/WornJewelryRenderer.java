@@ -20,12 +20,12 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The one way a worn piece is drawn on a player, for both bridges (the built-in slots' layer and Curios' renderer): the
- * piece's compact posed mesh, attached to the already posed model part (so vanilla and playerAnimator
- * poses carry it): rings at the hand end, an amulet on the chest, a bracelet at the wrist, a circlet on the head. Drawing
+ * piece's own posed, tinted mesh, small and attached to the already posed model part (so vanilla and playerAnimator
+ * poses carry it): rings on the fingers, an amulet on the chest, a bracelet at the wrist, a circlet on the head. Drawing
  * never touches effects or equipment. Circlets give way to a helmet and amulets to a chestplate, as hair and collars do.
  */
 public final class WornJewelryRenderer {
-    private static final ResourceLocation MATERIAL = new ResourceLocation("immersive_jewelry", "textures/entity/jewelry/worn.png");
+    private static final ResourceLocation MATERIAL = ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "textures/entity/jewelry/worn.png");
     public enum Place { RING_RIGHT, RING_LEFT, NECKLACE, BRACELET, HEAD }
 
     public static boolean visible(Place place) {
@@ -50,7 +50,7 @@ public final class WornJewelryRenderer {
 
     public static void render(LivingEntity wearer, HumanoidModel<?> model, Place place, ItemStack stack, PoseStack pose, MultiBufferSource buffers,
                               int light) {
-        boolean slim = wearer instanceof net.minecraft.client.player.AbstractClientPlayer player && "slim".equals(player.getModelName());
+        boolean slim = wearer instanceof net.minecraft.client.player.AbstractClientPlayer player && player.getSkin().model() == net.minecraft.client.resources.PlayerSkin.Model.SLIM;
         renderFitted(wearer, model, place, stack, pose, buffers, light, slim);
     }
 

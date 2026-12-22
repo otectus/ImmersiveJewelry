@@ -1,37 +1,50 @@
 package com.otectus.immersivejewelry.api.jewelry;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
+
 /**
  * The metal of a frame: an Immersive Smithing material family id (for example {@code minecraft:gold} or
- * {@code forge:silver}), plus the family's display name and tint as they were when the metal was worked. The stored
+ * {@code c:silver}), plus the family's display name and tint as they were when the metal was worked. The stored
  * name and tint make a piece render and read correctly even where no jewelry metal definition exists.
- *
- * @param id       material family id
- * @param nameJson display name as component JSON, or null
- * @param color    RGB tint, or -1 when unknown
  */
 public record MetalRef(ResourceLocation id, @Nullable String nameJson, int color) {
-    public static final MetalRef UNKNOWN = new MetalRef(new ResourceLocation("minecraft", "iron"), null, -1);
+    public static final MetalRef UNKNOWN = new MetalRef(ResourceLocation.fromNamespaceAndPath("minecraft", "iron"), null, -1);
+
+    public static final Codec<MetalRef> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+            ResourceLocation.CODEC.fieldOf("id").forGetter(MetalRef::id),
+            Codec.STRING.optionalFieldOf("name_json").forGetter(m -> Optional.ofNullable(m.nameJson)),
+            Codec.INT.optionalFieldOf("color", -1).forGetter(MetalRef::color)
+    ).apply(inst, (id, nameJson, color) -> new MetalRef(id, nameJson.orElse(null), color >= 0 ? color & 0xFFFFFF : -1)));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, MetalRef> STREAM_CODEC = StreamCodec.of(
+            (buf, ref) -> ref.write(buf),
+            MetalRef::read);
 
     public static MetalRef of(ResourceLocation id) {
         return new MetalRef(id, null, -1);
     }
 
     public static MetalRef of(ResourceLocation id, @Nullable Component name, int color) {
-        return new MetalRef(id, name == null ? null : Component.Serializer.toJson(name), color);
+        return new MetalRef(id, name == null ? null : Component.Serializer.toJson(name, RegistryAccess.EMPTY), color);
     }
 
     @Nullable
     public Component storedName() {
         if (nameJson == null) return null;
         try {
-            return Component.Serializer.fromJson(nameJson);
+            return Component.Serializer.fromJson(nameJson, RegistryAccess.EMPTY);
         } catch (RuntimeException e) {
             return null;
         }

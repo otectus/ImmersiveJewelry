@@ -1,29 +1,31 @@
 package com.otectus.immersivejewelry.network.packet;
 
+import com.otectus.immersivejewelry.ImmersiveJewelry;
 import com.otectus.immersivejewelry.workstation.WorkCommand;
 import com.otectus.immersivejewelry.workstation.WorkInputService;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
-
-import java.util.function.Supplier;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * One discrete action at a station the player operates: pick a plan, move a real stack, seat a stone, finish, pack. The
- * arguments are a small compound (at most {@value #MAX_ARGS_BYTES} bytes) that the server validates field by field for
- * the action; nothing in it is ever trusted as an outcome. {@code seq} numbers the lease's commands from 1 (protocol 5): the
- * server drops a repeated or older one, and paces them.
+ * One discrete action at a station the player operates: pick a plan, move a real stack, seat a stone, finish, pack.
  */
-public record WorkCommandPacket(BlockPos pos, int token, int seq, long workId, WorkCommand command, CompoundTag args) {
-    /**
-     * The arguments' budget in {@code CompoundTag.sizeInBytes} terms (which charges about 80 bytes per entry). 1024 since
-     * protocol 5: a seat with its generation and a preparation naming 36 preferred slots fit with room to spare
-     * ({@code StorageProtocolTest}); the decoder's accounter allows four times this, as before.
-     */
+public record WorkCommandPacket(BlockPos pos, int token, int seq, long workId, WorkCommand command, CompoundTag args) implements CustomPacketPayload {
+    public static final Type<WorkCommandPacket> TYPE = new Type<>(ImmersiveJewelry.id("work_command"));
     public static final int MAX_ARGS_BYTES = 1024;
+    public static final StreamCodec<RegistryFriendlyByteBuf, WorkCommandPacket> STREAM_CODEC =
+            StreamCodec.of((buf, p) -> p.encode(buf), WorkCommandPacket::decode);
+
+    @Override
+    public Type<WorkCommandPacket> type() {
+        return TYPE;
+    }
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeBlockPos(pos);
@@ -40,16 +42,13 @@ public record WorkCommandPacket(BlockPos pos, int token, int seq, long workId, W
         int seq = buf.readVarInt();
         long work = buf.readLong();
         WorkCommand command = buf.readEnum(WorkCommand.class);
-        CompoundTag args = buf.readNbt(new NbtAccounter(MAX_ARGS_BYTES * 4L));
+        CompoundTag args = (CompoundTag) buf.readNbt(NbtAccounter.create(MAX_ARGS_BYTES * 4L));
         return new WorkCommandPacket(pos, token, seq, work, command, args == null ? new CompoundTag() : args);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context context = ctx.get();
-        ServerPlayer player = context.getSender();
+    public void handle(IPayloadContext context) {
         context.enqueueWork(() -> {
-            if (player != null) WorkInputService.command(player, this);
+            if (context.player() instanceof ServerPlayer player) WorkInputService.command(player, this);
         });
-        context.setPacketHandled(true);
     }
 }

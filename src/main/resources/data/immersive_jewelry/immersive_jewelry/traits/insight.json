@@ -24,7 +24,7 @@
         "category": "mobility",
         "modifiers": [
           {
-            "attribute": "forge:swim_speed",
+            "attribute": "neoforge:swim_speed",
             "amount": 0.25,
             "operation": "multiply_base"
           }

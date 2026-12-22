@@ -16,9 +16,9 @@ import net.minecraft.util.GsonHelper;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,7 +65,7 @@ final class DamageReductionEffect extends JewelryEffect {
         if (presets.contains("explosion") && source.is(DamageTypeTags.IS_EXPLOSION)) return true;
         if (presets.contains("magic") && (source.is(DamageTypes.MAGIC) || source.is(DamageTypes.INDIRECT_MAGIC)
                 || source.is(DamageTypes.WITHER) || source.is(DamageTypes.DRAGON_BREATH))) return true;
-        return presets.contains("undead") && source.getEntity() instanceof LivingEntity attacker && attacker.getMobType() == MobType.UNDEAD;
+        return presets.contains("undead") && source.getEntity() instanceof LivingEntity attacker && attacker.getType().is(EntityTypeTags.UNDEAD);
     }
 
     private float share(float power) {
@@ -78,8 +78,8 @@ final class DamageReductionEffect extends JewelryEffect {
     }
 
     @Override
-    public void onIncomingDamage(JewelryContext ctx, LivingHurtEvent event) {
-        if (matches(event.getSource())) event.setAmount(event.getAmount() * (1F - share(ctx.power())));
+    public void onIncomingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {
+        if (matches(event.getSource())) event.setNewDamage(event.getNewDamage() * (1F - share(ctx.power())));
     }
 
     @Override

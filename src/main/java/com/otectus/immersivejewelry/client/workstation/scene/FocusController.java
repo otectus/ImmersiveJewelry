@@ -16,18 +16,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.MovementInputUpdateEvent;
-import net.minecraftforge.client.event.RenderGuiOverlayEvent;
-import net.minecraftforge.client.event.RenderHandEvent;
-import net.minecraftforge.client.event.RenderHighlightEvent;
-import net.minecraftforge.client.event.RenderLevelStageEvent;
-import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector2f;
@@ -53,7 +51,6 @@ import java.util.Set;
  * in the field-of-view event, the HUD moved or hidden per overlay, the hand, the outline and movement through their events.</p>
  */
 public final class FocusController {
-    public static final String OWNER_ID = "immersive_jewelry";
     private static final FocusController INSTANCE = new FocusController();
 
     private enum Phase { IDLE, ENTERING, FOCUSED, EXITING }
@@ -84,7 +81,6 @@ public final class FocusController {
     private final Matrix4f inverse = new Matrix4f();
     private Vec3 cameraPos = Vec3.ZERO;
     private boolean matrices;
-    private boolean coordinatorHeld;
     private String lastOutcome = "idle";
     private int visits;
 
@@ -93,21 +89,15 @@ public final class FocusController {
     }
 
     public static void init() {
-        MinecraftForge.EVENT_BUS.addListener((TickEvent.RenderTickEvent e) -> {
-            if (e.phase == TickEvent.Phase.START) INSTANCE.frame();
-        });
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, INSTANCE::onFov);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOW, INSTANCE::onCamera);
-        MinecraftForge.EVENT_BUS.addListener(INSTANCE::onHand);
-        MinecraftForge.EVENT_BUS.addListener(INSTANCE::onHighlight);
-        MinecraftForge.EVENT_BUS.addListener(INSTANCE::onMovement);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, INSTANCE::onOverlayPre);
-        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, INSTANCE::onOverlayPost);
-        MinecraftForge.EVENT_BUS.addListener(INSTANCE::onStage);
-        MinecraftForge.EVENT_BUS.addListener((LevelEvent.Unload e) -> {
-            if (e.getLevel().isClientSide()) INSTANCE.reset();
-        });
-        MinecraftForge.EVENT_BUS.addListener((ClientPlayerNetworkEvent.Clone e) -> INSTANCE.reset());
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> INSTANCE.frame());
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, INSTANCE::onFov);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOW, INSTANCE::onCamera);
+        NeoForge.EVENT_BUS.addListener(INSTANCE::onHand);
+        NeoForge.EVENT_BUS.addListener(INSTANCE::onHighlight);
+        NeoForge.EVENT_BUS.addListener(INSTANCE::onMovement);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, INSTANCE::onOverlayPre);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, INSTANCE::onOverlayPost);
+        NeoForge.EVENT_BUS.addListener(INSTANCE::onStage);
     }
 
     // ------------------------------------------------------------------------------------------------ state
@@ -156,8 +146,6 @@ public final class FocusController {
             return;
         }
         if (phase == Phase.EXITING && station == view) {
-            FocusCoordinatorBridge.acquire(OWNER_ID, this::forceAbortFocus);
-            coordinatorHeld = true;
             // Back to the station it is still flying away from: the flight turns round where it is.
             float at = blend();
             progress = CameraMath.flightInverse(at);
@@ -165,9 +153,7 @@ public final class FocusController {
             startPitch = eyePitch;
             exitFrom = null;
         } else {
-            if (phase != Phase.IDLE) resetInternal(false);
-            FocusCoordinatorBridge.acquire(OWNER_ID, this::forceAbortFocus);
-            coordinatorHeld = true;
+            if (phase != Phase.IDLE) reset();
             station = view;
             progress = 0F;
             lastPose = exitFrom = null;
@@ -217,11 +203,11 @@ public final class FocusController {
         StationBehavior behavior = view.behavior();
         // The behaviour still holds the lease here, so its last samples go out before the close.
         if (behavior != null) view.run("onClose", () -> behavior.onClose(view));
-        if (tellServer && token != 0 && mc.getConnection() != null) ModNetwork.CHANNEL.sendToServer(new WorkClosePacket(view.pos(), token));
+        if (tellServer && token != 0 && mc.getConnection() != null) ModNetwork.sendToServer(new WorkClosePacket(view.pos(), token));
         token = 0;
+        glanceBack();
         FocusInput.cancel();
         FocusScreen.showOverlay(view, null);
-        glanceBack();
         exitFrom = lastPose;
         exitFromFov = lastFov;
         if (phase == Phase.ENTERING) progress = 1F - CameraMath.flightInverse(1F - blend());
@@ -235,24 +221,14 @@ public final class FocusController {
 
     /** Ends everything at once (leaving the world, a new level): no flight back. */
     public void reset() {
-        resetInternal(true);
-    }
-
-    /** Immediately aborts active focus, exit glide, and HUD slide when preempted by another focus owner. */
-    public void forceAbortFocus() {
-        resetInternal(false);
-    }
-
-    private void resetInternal(boolean releaseCoordinator) {
-        Minecraft mc = Minecraft.getInstance();
         if (engaged() && station != null) {
             StationView view = station;
             StationBehavior behavior = view.behavior();
             if (behavior != null) view.run("onClose", () -> behavior.onClose(view));
-            if (token != 0 && mc.getConnection() != null) ModNetwork.CHANNEL.sendToServer(new WorkClosePacket(view.pos(), token));
+            Minecraft mc = Minecraft.getInstance();
+            if (token != 0 && mc.getConnection() != null) ModNetwork.sendToServer(new WorkClosePacket(view.pos(), token));
+            if (mc.screen instanceof FocusScreen) mc.setScreen(null);
         }
-        if (station != null) FocusScreen.showOverlay(station, null);
-        if (mc != null && mc.screen instanceof FocusScreen) mc.setScreen(null);
         FocusInput.cancel();
         phase = Phase.IDLE;
         station = null;
@@ -261,8 +237,6 @@ public final class FocusController {
         hud = hudTarget = 0F;
         slid.clear();
         matrices = false;
-        coordinatorHeld = false;
-        if (releaseCoordinator) FocusCoordinatorBridge.release(OWNER_ID);
     }
 
     private static void lookAtStation(LocalPlayer player, StationView view) {
@@ -280,13 +254,7 @@ public final class FocusController {
         lastFrame = now;
         float step = dt / Math.max(hudSeconds, 0.01F);
         hud = hud < hudTarget ? Math.min(hudTarget, hud + step) : Math.max(hudTarget, hud - step);
-        if (phase == Phase.IDLE) {
-            if (coordinatorHeld && hud <= 0F) {
-                coordinatorHeld = false;
-                FocusCoordinatorBridge.release(OWNER_ID);
-            }
-            return;
-        }
+        if (phase == Phase.IDLE) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || station == null || station.level() != mc.level) {
             reset();
@@ -303,18 +271,14 @@ public final class FocusController {
                 phase = Phase.IDLE;
                 station = null;
                 lastPose = exitFrom = null;
-                if (coordinatorHeld && hud <= 0F) {
-                    coordinatorHeld = false;
-                    FocusCoordinatorBridge.release(OWNER_ID);
-                }
                 return;
             }
         }
         if (engaged()) {
-            // Another screen took over (not one that opens over a station, such as a recipe viewer's page), the player died,
-            // took damage, or the station is gone: leave it.
+            // Another screen took over (not one that opens over a station, such as a recipe viewer's page), the player died, or
+            // the station is gone: leave it.
             if (!(mc.screen instanceof FocusScreen) && !ClientStations.get().isChildScreen(mc.screen)) requestExit();
-            else if (!mc.player.isAlive() || mc.player.hurtTime > 0 || station.blockEntity() == null) requestExit();
+            else if (!mc.player.isAlive() || station.blockEntity() == null) requestExit();
         }
     }
 
@@ -437,21 +401,20 @@ public final class FocusController {
     }
 
     private void onCamera(ViewportEvent.ComputeCameraAngles event) {
-        if (FocusCoordinatorBridge.hasOtherOwner(OWNER_ID) || phase == Phase.IDLE || station == null) return;
-        Camera camera = event.getCamera();
+        if (phase == Phase.IDLE || station == null) return;
+        // NeoForge posts this before Camera.setup writes the eye position and applies third-person reversal.
+        // Store the unmodified look direction for exit and apply the complete pose after setup.
         eyeYaw = event.getYaw();
         eyePitch = event.getPitch();
-        Pose pose = cameraPose(camera.getPosition());
-        event.setYaw(pose.yaw());
-        event.setPitch(pose.pitch());
-        event.setRoll(0F);
-        camera.setPosition(pose.position());
-        // The player's own body stays out of the shot (as in first person), whatever the camera mode.
-        if (station.scene().ui().hidePlayer()) camera.detached = false;
     }
 
     private void onFov(ViewportEvent.ComputeFov event) {
-        if (FocusCoordinatorBridge.hasOtherOwner(OWNER_ID) || phase == Phase.IDLE || station == null || !event.usedConfiguredFov()) return;
+        if (phase == Phase.IDLE || station == null || !event.usedConfiguredFov()) return;
+        Camera view = event.getCamera();
+        Pose pose = cameraPose(view.getPosition());
+        view.setRotation(pose.yaw(), pose.pitch(), 0F);
+        view.setPosition(pose.position());
+        if (station.scene().ui().hidePlayer()) view.detached = false;
         double original = event.getFOV();
         SceneDefinition.Camera camera = station.scene().camera();
         float fov = camera.fov();
@@ -467,18 +430,16 @@ public final class FocusController {
     }
 
     private void onHand(RenderHandEvent event) {
-        if (FocusCoordinatorBridge.hasOtherOwner(OWNER_ID)) return;
         if (phase == Phase.FOCUSED || phase != Phase.IDLE && blend() > 0.05F) event.setCanceled(true);
     }
 
     private void onHighlight(RenderHighlightEvent.Block event) {
-        if (FocusCoordinatorBridge.hasOtherOwner(OWNER_ID)) return;
         if (phase != Phase.IDLE) event.setCanceled(true);
     }
 
     /** The player stands still while working (not while the camera flies back: they may walk off at once). */
     private void onMovement(MovementInputUpdateEvent event) {
-        if (FocusCoordinatorBridge.hasOtherOwner(OWNER_ID) || !engaged()) return;
+        if (!engaged()) return;
         Input input = event.getInput();
         input.up = input.down = input.left = input.right = input.jumping = input.shiftKeyDown = false;
         input.forwardImpulse = input.leftImpulse = 0F;
@@ -491,20 +452,17 @@ public final class FocusController {
     private static final Map<ResourceLocation, Edge> EDGES = new HashMap<>();
 
     static {
-        for (VanillaGuiOverlay o : new VanillaGuiOverlay[]{VanillaGuiOverlay.VIGNETTE, VanillaGuiOverlay.SPYGLASS, VanillaGuiOverlay.HELMET,
-                VanillaGuiOverlay.FROSTBITE, VanillaGuiOverlay.PORTAL, VanillaGuiOverlay.SLEEP_FADE, VanillaGuiOverlay.DEBUG_TEXT,
-                VanillaGuiOverlay.FPS_GRAPH, VanillaGuiOverlay.SUBTITLES, VanillaGuiOverlay.RECORD_OVERLAY}) EDGES.put(o.id(), Edge.KEEP);
-        for (VanillaGuiOverlay o : new VanillaGuiOverlay[]{VanillaGuiOverlay.HOTBAR, VanillaGuiOverlay.PLAYER_HEALTH, VanillaGuiOverlay.ARMOR_LEVEL,
-                VanillaGuiOverlay.FOOD_LEVEL, VanillaGuiOverlay.AIR_LEVEL, VanillaGuiOverlay.MOUNT_HEALTH, VanillaGuiOverlay.JUMP_BAR,
-                VanillaGuiOverlay.EXPERIENCE_BAR, VanillaGuiOverlay.ITEM_NAME}) EDGES.put(o.id(), Edge.DOWN);
-        EDGES.put(VanillaGuiOverlay.CROSSHAIR.id(), Edge.HIDE);
-        EDGES.put(VanillaGuiOverlay.BOSS_EVENT_PROGRESS.id(), Edge.UP);
-        EDGES.put(VanillaGuiOverlay.PLAYER_LIST.id(), Edge.UP);
-        EDGES.put(VanillaGuiOverlay.POTION_ICONS.id(), Edge.RIGHT);
-        EDGES.put(VanillaGuiOverlay.SCOREBOARD.id(), Edge.RIGHT);
-        EDGES.put(VanillaGuiOverlay.CHAT_PANEL.id(), Edge.LEFT);
-        // Messages stay readable while working (the mod's own notices, and the action bar for players who turned those off):
-        // refusals and interruptions must be seen at the station too. Subtitles stay for accessibility, F3 for its readers.
+        for (ResourceLocation id : new ResourceLocation[]{VanillaGuiLayers.CAMERA_OVERLAYS, VanillaGuiLayers.SLEEP_OVERLAY,
+                VanillaGuiLayers.DEBUG_OVERLAY, VanillaGuiLayers.SUBTITLE_OVERLAY, VanillaGuiLayers.OVERLAY_MESSAGE}) EDGES.put(id, Edge.KEEP);
+        for (ResourceLocation id : new ResourceLocation[]{VanillaGuiLayers.HOTBAR, VanillaGuiLayers.PLAYER_HEALTH, VanillaGuiLayers.ARMOR_LEVEL,
+                VanillaGuiLayers.FOOD_LEVEL, VanillaGuiLayers.AIR_LEVEL, VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.JUMP_METER,
+                VanillaGuiLayers.EXPERIENCE_BAR, VanillaGuiLayers.EXPERIENCE_LEVEL, VanillaGuiLayers.SELECTED_ITEM_NAME}) EDGES.put(id, Edge.DOWN);
+        EDGES.put(VanillaGuiLayers.CROSSHAIR, Edge.HIDE);
+        EDGES.put(VanillaGuiLayers.BOSS_OVERLAY, Edge.UP);
+        EDGES.put(VanillaGuiLayers.TAB_LIST, Edge.UP);
+        EDGES.put(VanillaGuiLayers.EFFECTS, Edge.RIGHT);
+        EDGES.put(VanillaGuiLayers.SCOREBOARD_SIDEBAR, Edge.RIGHT);
+        EDGES.put(VanillaGuiLayers.CHAT, Edge.LEFT);
         EDGES.put(ImmersiveJewelry.id("station_notices"), Edge.KEEP);
     }
 
@@ -513,9 +471,9 @@ public final class FocusController {
         return hud;
     }
 
-    private void onOverlayPre(RenderGuiOverlayEvent.Pre event) {
-        if (FocusCoordinatorBridge.hasOtherOwner(OWNER_ID) || hud <= 0F) return;
-        ResourceLocation id = event.getOverlay().id();
+    private void onOverlayPre(RenderGuiLayerEvent.Pre event) {
+        if (hud <= 0F) return;
+        ResourceLocation id = event.getName();
         Edge edge = EDGES.getOrDefault(id, Edge.UNKNOWN);
         if (edge == Edge.KEEP) return;
         if (edge == Edge.LEFT && station != null && !station.scene().ui().hideChat()) return;
@@ -541,8 +499,8 @@ public final class FocusController {
         slid.add(id);
     }
 
-    private void onOverlayPost(RenderGuiOverlayEvent.Post event) {
-        if (slid.remove(event.getOverlay().id())) event.getGuiGraphics().pose().popPose();
+    private void onOverlayPost(RenderGuiLayerEvent.Post event) {
+        if (slid.remove(event.getName())) event.getGuiGraphics().pose().popPose();
     }
 
     // ------------------------------------------------------------------------------------------------ the pointer's rays

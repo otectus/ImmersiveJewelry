@@ -8,6 +8,7 @@ import com.otectus.immersivejewelry.client.workstation.WorkstationClient;
 import com.otectus.immersivejewelry.client.workstation.scene.FocusScreen;
 import com.otectus.immersivejewelry.config.ClientConfig;
 import net.minecraft.Util;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,13 +16,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -33,7 +33,7 @@ import java.util.Set;
  * Compact walnut-and-brass station notices that show results once and never duplicate an active station cue or open
  * inspection readout.
  */
-@Mod.EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID, value = Dist.CLIENT)
 public final class StationNotices {
     private static final int MAX_NOTICES = 3;
     private static final int MAX_LINES = 2;
@@ -72,12 +72,10 @@ public final class StationNotices {
         NOTICES.clear();
     }
 
-    /** Notices currently kept (expired ones are dropped when drawn). For the client smoke test. */
     public static int count() {
         return NOTICES.size();
     }
 
-    /** Whether a notice with this translation key is kept now. For the client smoke test. */
     public static boolean showing(String key) {
         for (Notice notice : NOTICES) {
             if (notice.text().getContents() instanceof TranslatableContents t && t.getKey().equals(key)) return true;
@@ -85,23 +83,25 @@ public final class StationNotices {
         return false;
     }
 
-    static void register(RegisterGuiOverlaysEvent event) {
-        event.registerAbove(VanillaGuiOverlay.RECORD_OVERLAY.id(), "station_notices", StationNotices::render);
+    static void register(RegisterGuiLayersEvent event) {
+        event.registerAbove(VanillaGuiLayers.OVERLAY_MESSAGE, ImmersiveJewelry.id("station_notices"), StationNotices::render);
     }
 
-    private static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
+    private static void render(GuiGraphics g, DeltaTracker deltaTracker) {
         if (NOTICES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         long now = Util.getMillis();
         long lifetime = ClientConfig.get(ClientConfig.NOTICE_SECONDS) * 1000L;
         NOTICES.removeIf(n -> now - n.shownMs() > lifetime);
         if (NOTICES.isEmpty() || mc.options.hideGui) return;
+        int width = g.guiWidth();
+        int height = g.guiHeight();
         Font font = mc.font;
         boolean onStation = mc.screen instanceof FocusScreen;
         boolean covered = onStation && FocusScreen.covered();
         boolean corner = onStation && WorkstationClient.focusedView().map(view -> !view.scene().captions().top()).orElse(false);
         int wrap = Math.max(80, Math.min(corner ? width / 2 - 20 : width - 24, 300));
-        int bottom = height - Math.max(84, Math.max(gui.leftHeight, gui.rightHeight) + 24);
+        int bottom = height - Math.max(84, Math.max(mc.gui.leftHeight, mc.gui.rightHeight) + 24);
         List<Notice> newestFirst = new ArrayList<>(NOTICES);
         java.util.Collections.reverse(newestFirst);
         int ceiling = height / 2 + 12;

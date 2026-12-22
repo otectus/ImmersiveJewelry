@@ -9,7 +9,7 @@
     "defense": 0.95
   },
   "repair": {
-    "tag": "forge:nuggets/gold"
+    "tag": "c:nuggets/gold"
   },
   "piglin_neutral": true
 }

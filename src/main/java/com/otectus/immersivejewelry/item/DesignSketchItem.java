@@ -4,6 +4,7 @@ import com.otectus.immersivejewelry.advancement.ModAdvancements;
 import com.otectus.immersivejewelry.api.jewelry.JewelryNbt;
 import com.otectus.immersivejewelry.recipe.DesignKnowledge;
 import com.otectus.immersivejewelry.recipe.JewelryDesignRecipe;
+import com.otectus.immersivejewelry.registry.ModDataComponents;
 import com.otectus.immersivejewelry.registry.ModItems;
 import com.otectus.immersivejewelry.registry.ModSounds;
 import com.otectus.immersivejewelry.util.Feedback;
@@ -33,15 +34,15 @@ public class DesignSketchItem extends Item {
 
     public static ItemStack create(ResourceLocation design) {
         ItemStack stack = new ItemStack(ModItems.DESIGN_SKETCH.get());
-        CompoundTag root = new CompoundTag();
-        root.putString("Design", design.toString());
-        JewelryNbt.write(stack, root);
+        stack.set(ModDataComponents.DESIGN.get(), design);
         return stack;
     }
 
     @Nullable
     public static ResourceLocation design(ItemStack stack) {
-        CompoundTag root = JewelryNbt.root(stack);
+        ResourceLocation direct = stack.get(ModDataComponents.DESIGN.get());
+        if (direct != null) return direct;
+        CompoundTag root = JewelryNbt.legacyRoot(stack);
         return root == null ? null : ResourceLocation.tryParse(root.getString("Design"));
     }
 
@@ -49,8 +50,7 @@ public class DesignSketchItem extends Item {
     private static JewelryDesignRecipe recipe(@Nullable Level level, ItemStack stack) {
         ResourceLocation id = design(stack);
         if (level == null || id == null) return null;
-        return level.getRecipeManager().byKey(id).filter(r -> r instanceof JewelryDesignRecipe)
-                .map(r -> (JewelryDesignRecipe) r).orElse(null);
+        return JewelryDesignRecipe.byId(level.getRecipeManager(), id).orElse(null);
     }
 
     @Override
@@ -82,8 +82,8 @@ public class DesignSketchItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
-        JewelryDesignRecipe design = recipe(level, stack);
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+        JewelryDesignRecipe design = recipe(context.level(), stack);
         if (design != null) {
             lines.add(Component.translatable("tooltip.immersive_jewelry.sketch_design", design.stones(),
                     Component.translatable("setting_style.immersive_jewelry." + design.style().id())).withStyle(ChatFormatting.GRAY));

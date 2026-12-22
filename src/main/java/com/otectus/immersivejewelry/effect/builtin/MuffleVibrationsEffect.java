@@ -6,8 +6,9 @@ import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
+import net.minecraft.core.Holder;
 import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraftforge.event.VanillaGameEvent;
+import net.neoforged.neoforge.event.VanillaGameEvent;
 
 import java.util.Set;
 
@@ -16,7 +17,7 @@ import java.util.Set;
  * sensors, shriekers and wardens do not hear them. With {@code sneaking_only} it works only while sneaking.
  */
 final class MuffleVibrationsEffect extends JewelryEffect {
-    private static final Set<GameEvent> MUFFLED = Set.of(GameEvent.STEP, GameEvent.HIT_GROUND, GameEvent.SWIM, GameEvent.SPLASH,
+    private static final Set<Holder<GameEvent>> MUFFLED = Set.of(GameEvent.STEP, GameEvent.HIT_GROUND, GameEvent.SWIM, GameEvent.SPLASH,
             GameEvent.FLAP, GameEvent.ELYTRA_GLIDE);
 
     private final boolean sneakingOnly;

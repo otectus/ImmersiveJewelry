@@ -13,9 +13,9 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -138,13 +138,14 @@ public final class StationEntryGameTests {
             owner.hold(ItemStack.EMPTY, ItemStack.EMPTY);
             owner.use(h);
             h.assertTrue(owner.lease(h) != null, "the owner works here");
-            var before = bench.saveWithoutMetadata();
+            var reg = h.getLevel().registryAccess();
+            var before = bench.saveWithoutMetadata(reg);
             guest.hold(ItemStack.EMPTY, ItemStack.EMPTY);
             guest.clear();
             guest.use(h);
             h.assertTrue(guest.lease(h) == null && owner.lease(h) != null, "one operator; the owner keeps working");
             h.assertTrue(guest.notices().equals(List.of("message.immersive_jewelry.station_in_use")), "once, and why: " + guest.notices());
-            h.assertTrue(before.equals(bench.saveWithoutMetadata()), "a refusal moves nothing");
+            h.assertTrue(before.equals(bench.saveWithoutMetadata(reg)), "a refusal moves nothing");
             WorkSessionManager.release(owner.player.getUUID(), owner.player.server, null);
             // Too far away (the block can still be clicked from a little further than the station can be worked).
             BlockPos pos = bench.getBlockPos();

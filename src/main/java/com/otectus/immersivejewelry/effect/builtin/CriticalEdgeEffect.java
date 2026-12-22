@@ -6,8 +6,7 @@ import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.eventbus.api.Event;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 
 import java.util.Set;
 
@@ -30,8 +29,7 @@ final class CriticalEdgeEffect extends JewelryEffect {
 
     @Override
     public void onCriticalHit(JewelryContext ctx, CriticalHitEvent event) {
-        boolean critical = event.getResult() == Event.Result.ALLOW || (event.getResult() == Event.Result.DEFAULT && event.isVanillaCritical());
-        if (critical) event.setDamageModifier(event.getDamageModifier() + bonus * ctx.power());
+        if (event.isCriticalHit()) event.setDamageMultiplier(event.getDamageMultiplier() + bonus * ctx.power());
     }
 
     @Override

@@ -6,7 +6,6 @@ import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.api.event.JewelryEquipEvent;
 import com.otectus.immersivejewelry.api.integration.IJewelryEffectContributor;
 import com.otectus.immersivejewelry.api.jewelry.JewelryData;
-import com.otectus.immersivejewelry.api.jewelry.JewelryNbt;
 import com.otectus.immersivejewelry.config.ServerConfig;
 import com.otectus.immersivejewelry.data.ExpressionDefinition;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
@@ -16,12 +15,13 @@ import com.otectus.immersivejewelry.jewelry.JewelryResolver;
 import com.otectus.immersivejewelry.jewelry.ResolvedJewelry;
 import com.otectus.immersivejewelry.network.ModNetwork;
 import com.otectus.immersivejewelry.network.packet.SyncProfilePacket;
-import net.minecraft.nbt.CompoundTag;
+import com.otectus.immersivejewelry.registry.ModDataComponents;
+import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,13 +30,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * The active jewelry of one player (spec 31-32). Rebuilt only when something changed: an equipment event, a
- * datapack reload, respawn, or (as a safety net every 40 ticks) a changed signature of the worn stacks. Pieces whose
- * slot and composition are unchanged keep their cooldowns and state; effects are re-applied only when power moved.
+ * The active jewelry of one player (spec 31-32). Rebuilt only when something changed.
  */
 final class WearerState {
     private static final int SIGNATURE_INTERVAL = 40;
@@ -81,7 +80,6 @@ final class WearerState {
         for (Map.Entry<String, ItemStack> e : worn.entrySet()) {
             JewelryData data = JewelryData.get(e.getValue()).orElse(null);
             if (data == null) continue;
-            // A piece a wear gate refuses stays worn and inert, like a broken one, and does not use up a form slot.
             if (!ImmersiveJewelryAPI.mayWear(player, e.getValue(), data)) continue;
             int count = counts.merge(data.form(), 1, Integer::sum);
             if (count > maxActive(data.form())) continue;
@@ -91,7 +89,6 @@ final class WearerState {
             next.add(new ActivePiece(e.getKey(), key(e.getValue(), data), snapshot, data, resolved, contributions(e.getValue(), data)));
         }
 
-        // Amplification: pieces lend power to the others (never to themselves).
         float total = 0F;
         float[] own = new float[next.size()];
         for (int i = 0; i < next.size(); i++) {
@@ -112,7 +109,6 @@ final class WearerState {
                 previous.remove(now.slot);
                 now.inherit(before);
                 if (Arrays.equals(before.powers(), now.powers())) {
-                    // Same piece, same numbers: keep the old instance and its applied effects.
                     next.set(i, before);
                     before.effects.forEach(a -> a.player = player);
                     continue;
@@ -134,7 +130,6 @@ final class WearerState {
         updateProfile(player);
     }
 
-    /** Removes every effect (logout, server stop). With {@code callbacks} false the player entity is already gone. */
     void clear(ServerPlayer player, boolean callbacks) {
         if (callbacks) for (ActivePiece p : pieces) unequip(player, p, false);
         pieces = List.of();
@@ -161,7 +156,7 @@ final class WearerState {
             a.player = player;
             run(a, () -> a.effect.onEquip(a));
         }
-        if (event) MinecraftForge.EVENT_BUS.post(new JewelryEquipEvent.Equipped(player, piece.snapshot.copy(), piece.data, piece.slot));
+        if (event) NeoForge.EVENT_BUS.post(new JewelryEquipEvent.Equipped(player, piece.snapshot.copy(), piece.data, piece.slot));
     }
 
     private void unequip(ServerPlayer player, ActivePiece piece, boolean event) {
@@ -169,7 +164,7 @@ final class WearerState {
             a.player = player;
             run(a, () -> a.effect.onUnequip(a));
         }
-        if (event) MinecraftForge.EVENT_BUS.post(new JewelryEquipEvent.Unequipped(player, piece.snapshot.copy(), piece.data, piece.slot));
+        if (event) NeoForge.EVENT_BUS.post(new JewelryEquipEvent.Unequipped(player, piece.snapshot.copy(), piece.data, piece.slot));
     }
 
     private void updateProfile(ServerPlayer player) {
@@ -180,7 +175,7 @@ final class WearerState {
         Map<String, Float> next = Map.copyOf(sums);
         if (!next.equals(profile)) {
             profile = next;
-            ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SyncProfilePacket(next));
+            ModNetwork.sendToPlayer(player, new SyncProfilePacket(next));
         }
     }
 
@@ -202,17 +197,24 @@ final class WearerState {
 
     /**
      * Identity of a piece for state carry-over: its item and composition, ignoring Integrity (which wears). With effect
-     * contributors registered, NBT outside the jewelry compound counts too, because contributions are read from it.
+     * contributors registered, components outside Immersive Jewelry's own count too.
      */
     static int key(ItemStack stack, JewelryData data) {
         int key = Objects.hash(stack.getItem(), data.withIntegrity(1F));
-        if (ImmersiveJewelryAPI.effectContributors().isEmpty() || stack.getTag() == null) return key;
-        CompoundTag foreign = stack.getTag().copy();
-        foreign.remove(JewelryNbt.ROOT);
-        return 31 * key + foreign.hashCode();
+        if (ImmersiveJewelryAPI.effectContributors().isEmpty()) return key;
+        DataComponentPatch patch = stack.getComponentsPatch();
+        if (patch.isEmpty()) return key;
+        Set<DataComponentType<?>> own = ModDataComponents.ownTypes();
+        int foreignHash = 1;
+        for (var entry : patch.entrySet()) {
+            if (!own.contains(entry.getKey())) {
+                foreignHash = 31 * foreignHash + Objects.hashCode(entry.getKey());
+                foreignHash = 31 * foreignHash + Objects.hashCode(entry.getValue());
+            }
+        }
+        return 31 * key + foreignHash;
     }
 
-    /** Effects other mods add to an active piece. A contributor that throws is skipped for this piece and logged. */
     private static List<ResolvedJewelry.Expression> contributions(ItemStack stack, JewelryData data) {
         List<IJewelryEffectContributor> contributors = ImmersiveJewelryAPI.effectContributors();
         if (contributors.isEmpty()) return List.of();
@@ -233,8 +235,7 @@ final class WearerState {
         int h = 1;
         for (Map.Entry<String, ItemStack> e : worn.entrySet()) {
             h = 31 * h + e.getKey().hashCode();
-            h = 31 * h + e.getValue().getItem().hashCode();
-            h = 31 * h + Objects.hashCode(e.getValue().getTag());
+            h = 31 * h + ItemStack.hashItemAndComponents(e.getValue());
         }
         return h;
     }

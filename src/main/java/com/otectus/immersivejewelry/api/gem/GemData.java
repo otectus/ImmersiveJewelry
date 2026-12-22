@@ -1,8 +1,12 @@
 package com.otectus.immersivejewelry.api.gem;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -11,22 +15,29 @@ import java.util.Optional;
 
 /**
  * One gemstone instance: which gem it is, how large, its natural character, and (once cut) its cut and cut quality.
- * Immutable; every value is clamped on construction, so data read from NBT or the network is always in range.
- *
- * @param gem            gem definition id
- * @param size           current size in carats
- * @param originalSize   size when first appraised (never below {@code size})
- * @param naturalQuality the stone's natural luster, 0..1
- * @param inclusions     how included the stone is, 0 (clean) to 1
- * @param cut            gem cut id, or null while rough
- * @param cutQuality     quality of the cut, 0..1 (0 while rough)
- * @param damage         physical damage state
- * @param qualityCap     the best cut quality this stone can still reach, lowered by fractures
+ * Immutable; every value is clamped on construction, so data read from Data Components, NBT or the network is always in range.
  */
 public record GemData(ResourceLocation gem, float size, float originalSize, float naturalQuality, float inclusions,
                       @Nullable ResourceLocation cut, float cutQuality, GemDamage damage, float qualityCap) {
     public static final float MIN_SIZE = 0.05F;
     public static final float MAX_SIZE = 5.0F;
+
+    public static final Codec<GemData> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+            ResourceLocation.CODEC.fieldOf("gem").forGetter(GemData::gem),
+            Codec.FLOAT.optionalFieldOf("size", 1F).forGetter(GemData::size),
+            Codec.FLOAT.optionalFieldOf("original_size").forGetter(d -> Optional.of(d.originalSize)),
+            Codec.FLOAT.optionalFieldOf("natural", 0.5F).forGetter(GemData::naturalQuality),
+            Codec.FLOAT.optionalFieldOf("inclusions", 0F).forGetter(GemData::inclusions),
+            ResourceLocation.CODEC.optionalFieldOf("cut").forGetter(d -> Optional.ofNullable(d.cut)),
+            Codec.FLOAT.optionalFieldOf("cut_quality", 0F).forGetter(GemData::cutQuality),
+            Codec.STRING.optionalFieldOf("damage", GemDamage.NONE.id()).forGetter(d -> d.damage.id()),
+            Codec.FLOAT.optionalFieldOf("cap", 1F).forGetter(GemData::qualityCap)
+    ).apply(inst, (gem, size, origSize, natural, inclusions, cut, cutQ, dmg, cap) ->
+            new GemData(gem, size, origSize.orElse(size), natural, inclusions, cut.orElse(null), cutQ, GemDamage.byId(dmg), cap)));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, GemData> STREAM_CODEC = StreamCodec.of(
+            (buf, data) -> data.write(buf),
+            GemData::read);
 
     public GemData {
         size = clampSize(size);

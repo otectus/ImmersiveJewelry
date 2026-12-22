@@ -1,6 +1,6 @@
 {
   "ingredient": {
-    "tag": "forge:gems/amethyst"
+    "tag": "c:gems/amethyst"
   },
   "hardness": 7,
   "brittleness": 0.4,

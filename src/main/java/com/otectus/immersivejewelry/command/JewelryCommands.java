@@ -38,7 +38,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -58,7 +57,7 @@ public final class JewelryCommands {
     private static final SuggestionProvider<CommandSourceStack> METALS = (c, b) ->
             SharedSuggestionProvider.suggestResource(JewelryDefinitions.server().metals().stream().map(m -> m.id()), b);
     private static final SuggestionProvider<CommandSourceStack> DESIGNS = (c, b) -> SharedSuggestionProvider.suggestResource(
-            c.getSource().getServer().getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get()).stream().map(JewelryDesignRecipe::getId), b);
+            JewelryDesignRecipe.all(c.getSource().getServer().getRecipeManager()).stream().map(JewelryDesignRecipe::getId), b);
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context) {
         dispatcher.register(Commands.literal("immersivejewelry").requires(s -> s.hasPermission(2))
@@ -107,7 +106,7 @@ public final class JewelryCommands {
         if (gem == null) return fail(c, "unknown_gem", id(c, "gem"));
         CutDefinition cut = cutId != null ? defs.cut(cutId) : JewelryFactory.preferredCut(defs, gem);
         if (cut == null) return fail(c, "unknown_cut", String.valueOf(cutId));
-        ResourceLocation finish = finishId != null ? finishId : new ResourceLocation("immersive_jewelry", "polished");
+        ResourceLocation finish = finishId != null ? finishId : ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "polished");
         ItemStack stack = JewelryFactory.jewelry(id(c, "form"), JewelryFactory.metal(defs, id(c, "metal")),
                 List.of(JewelryFactory.sampleCut(gem, cut, quality)), null, finish, quality, quality, c.getSource().getTextName());
         if (stack.isEmpty()) return fail(c, "unknown_form", id(c, "form"));
@@ -241,7 +240,7 @@ public final class JewelryCommands {
     private static int reloadDebug(CommandContext<CommandSourceStack> c) {
         DefinitionEvents.rebuildServer();
         JewelryWearers.invalidateAll();
-        ModNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), SyncDefinitionsPacket.of(JewelryDefinitions.server()));
+        ModNetwork.sendToAll(SyncDefinitionsPacket.of(JewelryDefinitions.server()));
         JewelryDefinitions d = JewelryDefinitions.server();
         c.getSource().sendSuccess(() -> Component.translatable("command.immersive_jewelry.reloaded", d.gems().size(), d.cuts().size(),
                 d.finishes().size(), d.forms().size(), d.traits().size(), d.metals().size()), true);
@@ -282,7 +281,7 @@ public final class JewelryCommands {
 
     private static int learn(CommandContext<CommandSourceStack> c, ResourceLocation design) throws CommandSyntaxException {
         Collection<ServerPlayer> targets = EntityArgument.getPlayers(c, "targets");
-        List<JewelryDesignRecipe> all = c.getSource().getServer().getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get());
+        List<JewelryDesignRecipe> all = JewelryDesignRecipe.all(c.getSource().getServer().getRecipeManager());
         int count = 0;
         for (ServerPlayer p : targets) {
             for (JewelryDesignRecipe r : all) {

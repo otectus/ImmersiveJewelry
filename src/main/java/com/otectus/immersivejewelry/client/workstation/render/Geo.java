@@ -17,9 +17,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * Immediate-mode geometry writer for the workstations' moving parts, in pixels. Everything goes through the block
- * atlas with the entity cutout (or translucent) render type: plain coloured surfaces sample the white swatch in
- * {@code jewelry_common}, while textured parts sample 1:1 sub-regions of their station or common sheets.
+ * Immediate-mode geometry writer for the workstations' moving parts, in pixels.
  */
 public final class Geo {
     public static final ResourceLocation COMMON = ImmersiveJewelry.id("block/jewelry_common");
@@ -50,7 +48,6 @@ public final class Geo {
         return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(id);
     }
 
-    /** Plain colour from here on (opaque white tint swatch on {@code jewelry_common}). */
     public Geo plain() {
         sheet(COMMON, 32, 32);
         uvRect(28.5F, 28.5F, 31.5F, 31.5F);
@@ -58,7 +55,6 @@ public final class Geo {
         return this;
     }
 
-    /** A block texture from here on (full 0..1 sprite). */
     public Geo texture(ResourceLocation id) {
         sprite = sprite(id);
         see = false;
@@ -68,7 +64,6 @@ public final class Geo {
         return this;
     }
 
-    /** A station or prop sprite sheet with explicit texel dimensions. */
     public Geo sheet(ResourceLocation id, int texW, int texH) {
         sprite = sprite(id);
         see = false;
@@ -78,21 +73,18 @@ public final class Geo {
         return this;
     }
 
-    /** A textured surface whose alpha blends with the work behind it (water, glass). */
     public Geo translucentTexture(ResourceLocation id) {
         texture(id);
         see = true;
         return this;
     }
 
-    /** A translucent station or prop sprite sheet with explicit texel dimensions. */
     public Geo translucentSheet(ResourceLocation id, int texW, int texH) {
         sheet(id, texW, texH);
         see = true;
         return this;
     }
 
-    /** Restrict subsequent UV 0..1 calls to the given texel sub-rect on the active sheet. */
     public Geo uvRect(float tx0, float ty0, float tx1, float ty1) {
         ru0 = tx0 / sheetW;
         rv0 = ty0 / sheetH;
@@ -111,7 +103,6 @@ public final class Geo {
         return this;
     }
 
-    /** See-through plain colour from here on (gems when translucency is enabled, ghost guides). */
     public Geo glass() {
         sheet(COMMON, 32, 32);
         uvRect(28.5F, 28.5F, 31.5F, 31.5F);
@@ -119,7 +110,6 @@ public final class Geo {
         return this;
     }
 
-    /** Soft ground contact shadow projected slightly above {@code y} in scene pixels. */
     public void shadow(float cx, float y, float cz, float radius, float alpha) {
         int a = Mth.clamp(Math.round(alpha * 255F), 0, 255);
         if (a <= 2 || radius <= 0.01F) return;
@@ -148,8 +138,6 @@ public final class Geo {
     }
 
     private VertexConsumer out() {
-        // BufferSource can end its shared builder on a render-type change. Reacquire for every primitive, including
-        // when our own glass/solid surfaces alternate; a cached consumer may belong to an already finished batch.
         return buffers.getBuffer(see ? RenderType.entityTranslucentCull(TextureAtlas.LOCATION_BLOCKS)
                 : RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
     }
@@ -176,7 +164,6 @@ public final class Geo {
         }
     }
 
-    /** One quad, corners counter-clockwise seen from outside, with a face normal and texture-space UVs 0..1. */
     public void quad(Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f normal, int argb, float u0, float v0, float u1, float v1) {
         Matrix4f m = pose.last().pose();
         Matrix3f n = pose.last().normal();
@@ -188,7 +175,6 @@ public final class Geo {
         vertex(vc, m, d, nn, argb, u(u0), v(v0));
     }
 
-    /** One quad with its own normal per corner (smooth shading). */
     public void quadSmooth(Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f na, Vector3f nb, Vector3f nc, Vector3f nd, int argb) {
         quadSmooth(a, b, c, d, na, nb, nc, nd, argb, 0.5F, 0.5F, 0.5F, 0.5F);
     }
@@ -204,7 +190,6 @@ public final class Geo {
         vertex(vc, m, d, n.transform(new Vector3f(nd)).normalize(), argb, u(u1), v(v0));
     }
 
-    /** One continuous top-down texture across a circular surface, rather than one stretched copy per wedge. */
     private void discQuad(Vector3f a, Vector3f b, Vector3f c, Vector3f d, Vector3f normal,
                           int argb, float cx, float cz, float radius) {
         Matrix4f m = pose.last().pose();
@@ -216,7 +201,6 @@ public final class Geo {
         }
     }
 
-    /** A flat quad of one colour: the normal follows the winding. */
     public void face(Vector3f a, Vector3f b, Vector3f c, Vector3f d, int argb) {
         Vector3f normal = new Vector3f(b).sub(a).cross(new Vector3f(c).sub(a));
         if (normal.lengthSquared() < 1.0E-10F) normal = new Vector3f(d).sub(a).cross(new Vector3f(c).sub(a));
@@ -230,12 +214,12 @@ public final class Geo {
 
     private float u(float t) {
         float mapped = hasSubRect ? Mth.lerp(t, ru0, ru1) : t;
-        return sprite.getU(mapped * 16F);
+        return sprite.getU(mapped);
     }
 
     private float v(float t) {
         float mapped = hasSubRect ? Mth.lerp(t, rv0, rv1) : t;
-        return sprite.getV(mapped * 16F);
+        return sprite.getV(mapped);
     }
 
     // The full vertex overload lets BufferBuilder write a complete entity vertex in one pass.
@@ -244,25 +228,21 @@ public final class Geo {
 
     private void vertex(VertexConsumer vc, Matrix4f m, Vector3f p, Vector3f n, int argb, float u, float v) {
         m.transformPosition(p, position);
-        vc.vertex(position.x, position.y, position.z, ((argb >> 16) & 255) / 255F, ((argb >> 8) & 255) / 255F,
-                (argb & 255) / 255F, (argb >>> 24) / 255F, u, v, OverlayTexture.NO_OVERLAY, light, n.x, n.y, n.z);
+        vc.addVertex(position.x, position.y, position.z, argb, u, v, OverlayTexture.NO_OVERLAY, light, n.x, n.y, n.z);
     }
 
-    // ------------------------------------------------------------------------------------------------ solids
-
-    /** An axis-aligned box from (x0,y0,z0) to (x1,y1,z1), every face textured with the current sprite/sub-rect. */
     public void box(float x0, float y0, float z0, float x1, float y1, float z1, int argb) {
         Vector3f p000 = new Vector3f(x0, y0, z0), p100 = new Vector3f(x1, y0, z0), p110 = new Vector3f(x1, y1, z0), p010 = new Vector3f(x0, y1, z0);
         Vector3f p001 = new Vector3f(x0, y0, z1), p101 = new Vector3f(x1, y0, z1), p111 = new Vector3f(x1, y1, z1), p011 = new Vector3f(x0, y1, z1);
         float du = hasSubRect ? 1F : Math.min(1F, Math.abs(x1 - x0) / 16F);
         float dv = hasSubRect ? 1F : Math.min(1F, Math.abs(y1 - y0) / 16F);
         float dw = hasSubRect ? 1F : Math.min(1F, Math.abs(z1 - z0) / 16F);
-        quad(p100, p000, p010, p110, new Vector3f(0, 0, -1), argb, 0, 0, du, dv);   // north (-z)
-        quad(p001, p101, p111, p011, new Vector3f(0, 0, 1), argb, 0, 0, du, dv);    // south (+z)
-        quad(p000, p001, p011, p010, new Vector3f(-1, 0, 0), argb, 0, 0, dw, dv);   // west (-x)
-        quad(p101, p100, p110, p111, new Vector3f(1, 0, 0), argb, 0, 0, dw, dv);    // east (+x)
-        quad(p010, p011, p111, p110, new Vector3f(0, 1, 0), argb, 0, 0, du, dw);    // up
-        quad(p001, p000, p100, p101, new Vector3f(0, -1, 0), argb, 0, 0, du, dw);   // down
+        quad(p100, p000, p010, p110, new Vector3f(0, 0, -1), argb, 0, 0, du, dv);
+        quad(p001, p101, p111, p011, new Vector3f(0, 0, 1), argb, 0, 0, du, dv);
+        quad(p000, p001, p011, p010, new Vector3f(-1, 0, 0), argb, 0, 0, dw, dv);
+        quad(p101, p100, p110, p111, new Vector3f(1, 0, 0), argb, 0, 0, dw, dv);
+        quad(p010, p011, p111, p110, new Vector3f(0, 1, 0), argb, 0, 0, du, dw);
+        quad(p001, p000, p100, p101, new Vector3f(0, -1, 0), argb, 0, 0, du, dw);
     }
 
     /** Tile coordinates follow the fixed block faces, including the north and east reversals. */
@@ -280,20 +260,14 @@ public final class Geo {
         plain();
     }
 
-    /** A box centred on (cx,cy,cz) with half sizes. */
     public void centred(float cx, float cy, float cz, float hx, float hy, float hz, int argb) {
         box(cx - hx, cy - hy, cz - hz, cx + hx, cy + hy, cz + hz, argb);
     }
 
-    /** A cylinder along local +y from y0 to y1, with caps. */
     public void cylinder(float cx, float cz, float radius, float y0, float y1, int segments, int argb) {
         ring(cx, cz, radius, radius, y0, y1, segments, argb, true);
     }
 
-    /**
-     * A tube or cylinder along +y: {@code r0} at the bottom, {@code r1} at the top (a cone when they differ); with
-     * {@code caps} the ends are closed.
-     */
     public void ring(float cx, float cz, float r0, float r1, float y0, float y1, int segments, int argb, boolean caps) {
         float slope = (r0 - r1) / Math.max(1.0E-4F, y1 - y0);
         float vMax = hasSubRect ? 1F : Math.min(1F, (y1 - y0) / 16F);
@@ -312,7 +286,6 @@ public final class Geo {
         }
     }
 
-    /** A flat annulus in the xz plane at height {@code y}, facing up. */
     public void annulus(float cx, float cz, float inner, float outer, float y, int segments, int argb) {
         for (int i = 0; i < segments; i++) {
             float a0 = Mth.TWO_PI * i / segments, a1 = Mth.TWO_PI * (i + 1) / segments;
@@ -324,7 +297,6 @@ public final class Geo {
         }
     }
 
-    /** A thin rod from {@code a} to {@code b} with a square cross-section of {@code thickness}. */
     public void rod(Vector3f a, Vector3f b, float thickness, int argb) {
         Vector3f dir = new Vector3f(b).sub(a);
         float length = dir.length();
@@ -354,8 +326,6 @@ public final class Geo {
         quad(corners[3], corners[2], corners[1], corners[0], new Vector3f(dir).negate(), argb, cu0, cu0, cu1, cu1);
         quad(corners[4], corners[5], corners[6], corners[7], dir, argb, cu0, cu0, cu1, cu1);
     }
-
-    // ------------------------------------------------------------------------------------------------ colour
 
     public static int argb(int alpha, int rgb) {
         return ((alpha & 255) << 24) | (rgb & JewelryPalette.RGB_MASK);

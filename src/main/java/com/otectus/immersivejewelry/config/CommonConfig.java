@@ -1,6 +1,6 @@
 package com.otectus.immersivejewelry.config;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 import java.util.List;
 
@@ -11,24 +11,24 @@ import java.util.List;
 public final class CommonConfig {
     public enum EquipmentSystem { AUTO, CURIOS, BUILTIN }
 
-    public static final ForgeConfigSpec SPEC;
+    public static final ModConfigSpec SPEC;
 
-    public static final ForgeConfigSpec.BooleanValue ENABLE_SMITHING_INTEGRATION;
-    public static final ForgeConfigSpec.BooleanValue REQUIRE_SMITHING;
-    public static final ForgeConfigSpec.BooleanValue ENABLE_FALLBACK_BLANK_RECIPES;
-    public static final ForgeConfigSpec.DoubleValue FALLBACK_SMITHING_QUALITY;
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> SMITHING_METAL_BLACKLIST;
+    public static final ModConfigSpec.BooleanValue ENABLE_SMITHING_INTEGRATION;
+    public static final ModConfigSpec.BooleanValue REQUIRE_SMITHING;
+    public static final ModConfigSpec.BooleanValue ENABLE_FALLBACK_BLANK_RECIPES;
+    public static final ModConfigSpec.DoubleValue FALLBACK_SMITHING_QUALITY;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> SMITHING_METAL_BLACKLIST;
 
-    public static final ForgeConfigSpec.EnumValue<EquipmentSystem> EQUIPMENT_SYSTEM;
+    public static final ModConfigSpec.EnumValue<EquipmentSystem> EQUIPMENT_SYSTEM;
 
-    public static final ForgeConfigSpec.BooleanValue AUTO_DETECT_GEM_TAGS;
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> AUTO_GEM_EXCLUSIONS;
+    public static final ModConfigSpec.BooleanValue AUTO_DETECT_GEM_TAGS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> AUTO_GEM_EXCLUSIONS;
 
-    public static final ForgeConfigSpec.BooleanValue ENABLE_LEGACY_CONVERSION;
-    public static final ForgeConfigSpec.BooleanValue DEBUG_LOGGING;
+    public static final ModConfigSpec.BooleanValue ENABLE_LEGACY_CONVERSION;
+    public static final ModConfigSpec.BooleanValue DEBUG_LOGGING;
 
     static {
-        ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
 
         b.comment("Immersive Smithing. With it installed, jewelry blanks are forged at the Smith's Forge and shaped on the Smith's Anvil,",
                 "and metal quality carries into the finished jewelry.").push("immersiveSmithing");
@@ -40,8 +40,8 @@ public final class CommonConfig {
                 .define("enableFallbackBlankRecipes", true);
         FALLBACK_SMITHING_QUALITY = b.comment("Metalwork quality of a crafted (not smithed) blank, 0..1.")
                 .defineInRange("fallbackSmithingQuality", 0.45, 0.0, 1.0);
-        SMITHING_METAL_BLACKLIST = b.comment("Immersive Smithing material families (for example \"forge:lead\") that never become jewelry blanks.")
-                .defineListAllowEmpty("metalBlacklist", List.of("forge:lead", "forge:uranium"), o -> o instanceof String);
+        SMITHING_METAL_BLACKLIST = b.comment("Immersive Smithing material families (for example \"c:lead\") that never become jewelry blanks.")
+                .defineListAllowEmpty("metalBlacklist", List.of("c:lead", "c:uranium", "forge:lead", "forge:uranium"), o -> o instanceof String);
         b.pop();
 
         b.comment("Where jewelry is worn").push("equipment");
@@ -51,9 +51,9 @@ public final class CommonConfig {
         b.pop();
 
         b.comment("Gemstones").push("gems");
-        AUTO_DETECT_GEM_TAGS = b.comment("Every forge:gems/<name> tag without a gem definition becomes a generic, cuttable gem.")
+        AUTO_DETECT_GEM_TAGS = b.comment("Every c:gems/<name> (or legacy forge:gems/<name>) tag without a gem definition becomes a generic, cuttable gem.")
                 .define("autoDetectGemTags", true);
-        AUTO_GEM_EXCLUSIONS = b.comment("forge:gems/<name> names that are never treated as gemstones.")
+        AUTO_GEM_EXCLUSIONS = b.comment("c:gems/<name> names that are never treated as gemstones.")
                 .defineListAllowEmpty("autoDetectExclusions", List.of("prismarine", "coal", "charcoal", "redstone", "glowstone", "experience"),
                         o -> o instanceof String);
         b.pop();
@@ -71,11 +71,11 @@ public final class CommonConfig {
         SPEC = b.build();
     }
 
-    public static boolean get(ForgeConfigSpec.BooleanValue value) {
+    public static boolean get(ModConfigSpec.BooleanValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 
-    public static double get(ForgeConfigSpec.DoubleValue value) {
+    public static double get(ModConfigSpec.DoubleValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
     }
 
@@ -84,7 +84,7 @@ public final class CommonConfig {
     }
 
     @SuppressWarnings("unchecked")
-    public static List<String> list(ForgeConfigSpec.ConfigValue<List<? extends String>> value) {
+    public static List<String> list(ModConfigSpec.ConfigValue<List<? extends String>> value) {
         return (List<String>) (SPEC.isLoaded() ? value.get() : value.getDefault());
     }
 

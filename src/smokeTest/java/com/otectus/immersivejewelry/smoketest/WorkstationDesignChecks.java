@@ -60,8 +60,7 @@ final class WorkstationDesignChecks {
     private static void stage(Minecraft mc, String name, int index) {
         ResourceLocation designId = ImmersiveJewelry.id("designs/" + name);
         ClientSmokeTest.server(mc, (server, player) -> {
-            JewelryDesignRecipe design = server.overworld().getRecipeManager().byKey(designId)
-                    .filter(JewelryDesignRecipe.class::isInstance).map(JewelryDesignRecipe.class::cast).orElseThrow();
+            JewelryDesignRecipe design = JewelryDesignRecipe.byId(server.overworld().getRecipeManager(), designId).orElseThrow();
             JewelryDefinitions defs = JewelryDefinitions.server();
             var gem = defs.gem(ImmersiveJewelry.id(GEMS.get(index % GEMS.size())));
             ResourceLocation cutId = design.allowedCuts().isEmpty() ? ImmersiveJewelry.id("round") : design.allowedCuts().get(0);
@@ -76,8 +75,7 @@ final class WorkstationDesignChecks {
     }
 
     private static JewelryDesignRecipe design(Minecraft mc, ResourceLocation id) {
-        return mc.level == null ? null : mc.level.getRecipeManager().byKey(id)
-                .filter(JewelryDesignRecipe.class::isInstance).map(JewelryDesignRecipe.class::cast).orElse(null);
+        return mc.level == null ? null : JewelryDesignRecipe.byId(mc.level.getRecipeManager(), id).orElse(null);
     }
 
     private static JewelersBenchBlockEntity bench(Minecraft mc) {

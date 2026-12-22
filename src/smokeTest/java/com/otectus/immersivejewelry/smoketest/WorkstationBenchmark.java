@@ -19,10 +19,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.common.Mod;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -36,7 +37,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Opt-in, test-only fixed-seed scene benchmark: IJ_WORKSTATION_BENCHMARK=baseline runClient -PsmokeTest. */
-@Mod.EventBusSubscriber(modid = SmokeTestAgent.MOD_ID, value = Dist.CLIENT)
+@EventBusSubscriber(modid = SmokeTestAgent.MOD_ID, value = Dist.CLIENT)
 public final class WorkstationBenchmark {
     private static final String LABEL = System.getenv("IJ_WORKSTATION_BENCHMARK");
     private static final boolean ROWS = System.getenv("IJ_BENCHMARK_ROWS") != null;
@@ -112,24 +113,26 @@ public final class WorkstationBenchmark {
     }
 
     @SubscribeEvent
-    public static void render(TickEvent.RenderTickEvent event) {
+    public static void renderPre(RenderFrameEvent.Pre event) {
         if (!enabled() || finished || !sampling) return;
-        if (event.phase == TickEvent.Phase.START) {
-            renderStart = System.nanoTime();
-            if (previousFrame != 0) frames.add((renderStart - previousFrame) / 1e6);
-            previousFrame = renderStart;
-            if (pendingQuery && GL15.glGetQueryObjecti(queryEnd, GL15.GL_QUERY_RESULT_AVAILABLE) != 0) {
-                gpu.add((GL33.glGetQueryObjecti64(queryEnd, GL15.GL_QUERY_RESULT) - GL33.glGetQueryObjecti64(queryStart, GL15.GL_QUERY_RESULT)) / 1e6);
-                pendingQuery = false;
-            }
-            recordingQuery = queryStart != 0 && !pendingQuery && ++frame % 16 == 0;
-            if (recordingQuery) GL33.glQueryCounter(queryStart, GL33.GL_TIMESTAMP);
-        } else {
-            cpu.add((System.nanoTime() - renderStart) / 1e6);
-            if (recordingQuery) {
-                GL33.glQueryCounter(queryEnd, GL33.GL_TIMESTAMP);
-                pendingQuery = true;
-            }
+        renderStart = System.nanoTime();
+        if (previousFrame != 0) frames.add((renderStart - previousFrame) / 1e6);
+        previousFrame = renderStart;
+        if (pendingQuery && GL15.glGetQueryObjecti(queryEnd, GL15.GL_QUERY_RESULT_AVAILABLE) != 0) {
+            gpu.add((GL33.glGetQueryObjecti64(queryEnd, GL15.GL_QUERY_RESULT) - GL33.glGetQueryObjecti64(queryStart, GL15.GL_QUERY_RESULT)) / 1e6);
+            pendingQuery = false;
+        }
+        recordingQuery = queryStart != 0 && !pendingQuery && ++frame % 16 == 0;
+        if (recordingQuery) GL33.glQueryCounter(queryStart, GL33.GL_TIMESTAMP);
+    }
+
+    @SubscribeEvent
+    public static void renderPost(RenderFrameEvent.Post event) {
+        if (!enabled() || finished || !sampling) return;
+        cpu.add((System.nanoTime() - renderStart) / 1e6);
+        if (recordingQuery) {
+            GL33.glQueryCounter(queryEnd, GL33.GL_TIMESTAMP);
+            pendingQuery = true;
         }
     }
 
@@ -176,7 +179,7 @@ public final class WorkstationBenchmark {
                     if (working) w.setOperator(player.getUUID(), player.getGameProfile().getName());
                 }
                 if (level.getBlockEntity(pos) instanceof JewelersBenchBlockEntity b) {
-                    if (occupied) b.setClamp(ClientSmokeTest.piece(defs, "ring", "ruby", "brilliant", new ResourceLocation("minecraft", "gold"), "polished", .9F));
+                    if (occupied) b.setClamp(ClientSmokeTest.piece(defs, "ring", "ruby", "brilliant", ResourceLocation.fromNamespaceAndPath("minecraft", "gold"), "polished", .9F));
                     if (working) b.setOperator(player.getUUID(), player.getGameProfile().getName());
                 }
             }

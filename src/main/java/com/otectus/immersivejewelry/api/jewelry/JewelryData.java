@@ -1,10 +1,16 @@
 package com.otectus.immersivejewelry.api.jewelry;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.otectus.immersivejewelry.api.gem.GemData;
+import com.otectus.immersivejewelry.registry.ModDataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -20,27 +26,83 @@ import java.util.Set;
 /**
  * The full composition of a finished piece: form, metal, set stones, design, finish and craftsmanship. Immutable and
  * clamped. Workmanship is stored as computed when the piece was made, so later config changes never rewrite history.
- *
- * @param form             jewelry form id
- * @param metal            frame metal
- * @param gems             the set stones, principal stone first (all of the same gem)
- * @param design           the design it was made to, or null (converted or commanded pieces)
- * @param finish           finish id, or null
- * @param smithingQuality  metalwork quality, 0..1
- * @param settingQuality   stone-setting quality, 0..1
- * @param workmanship      overall workmanship, 0..1
- * @param integrity        structural condition, 0..1 (0 = broken and inert)
- * @param reworks          how many times stones were removed from this frame
- * @param defects          setting defects left by the setter
- * @param maker            the jeweler's name, or null
- * @param legacyConverted  converted from Jewelcraft Reforged
- * @param smithing         copy of Immersive Smithing's quality compound from the blank, or null
  */
 public record JewelryData(ResourceLocation form, MetalRef metal, List<GemData> gems, @Nullable ResourceLocation design,
                           @Nullable ResourceLocation finish, float smithingQuality, float settingQuality, float workmanship,
                           float integrity, int reworks, Set<SettingDefect> defects, @Nullable String maker,
                           boolean legacyConverted, @Nullable CompoundTag smithing) {
     public static final int MAX_GEMS = 8;
+
+    private static final Codec<Set<SettingDefect>> DEFECTS_CODEC = Codec.STRING.listOf().xmap(
+            list -> {
+                EnumSet<SettingDefect> set = EnumSet.noneOf(SettingDefect.class);
+                for (String s : list) {
+                    SettingDefect d = SettingDefect.byId(s);
+                    if (d != null) set.add(d);
+                }
+                return set.isEmpty() ? Set.of() : Collections.unmodifiableSet(set);
+            },
+            set -> set.stream().map(SettingDefect::id).toList());
+
+    public static final Codec<JewelryData> CODEC = RecordCodecBuilder.create(inst -> inst.group(
+            ResourceLocation.CODEC.fieldOf("form").forGetter(JewelryData::form),
+            MetalRef.CODEC.fieldOf("metal").forGetter(JewelryData::metal),
+            GemData.CODEC.listOf().optionalFieldOf("gems", List.of()).forGetter(JewelryData::gems),
+            ResourceLocation.CODEC.optionalFieldOf("design").forGetter(d -> Optional.ofNullable(d.design)),
+            ResourceLocation.CODEC.optionalFieldOf("finish").forGetter(d -> Optional.ofNullable(d.finish)),
+            Codec.FLOAT.optionalFieldOf("smithing_quality", 0.5F).forGetter(JewelryData::smithingQuality),
+            Codec.FLOAT.optionalFieldOf("setting_quality", 0.5F).forGetter(JewelryData::settingQuality),
+            Codec.FLOAT.optionalFieldOf("workmanship", 0.5F).forGetter(JewelryData::workmanship),
+            Codec.FLOAT.optionalFieldOf("integrity", 1F).forGetter(JewelryData::integrity),
+            Codec.INT.optionalFieldOf("reworks", 0).forGetter(JewelryData::reworks),
+            DEFECTS_CODEC.optionalFieldOf("defects", Set.of()).forGetter(JewelryData::defects),
+            Codec.STRING.optionalFieldOf("maker").forGetter(d -> Optional.ofNullable(d.maker)),
+            Codec.BOOL.optionalFieldOf("legacy_converted", false).forGetter(JewelryData::legacyConverted),
+            CompoundTag.CODEC.optionalFieldOf("smithing").forGetter(d -> Optional.ofNullable(d.smithing))
+    ).apply(inst, (form, metal, gems, design, finish, sq, setQ, work, integ, reworks, defects, maker, legacy, smithing) ->
+            new JewelryData(form, metal, gems, design.orElse(null), finish.orElse(null), sq, setQ, work, integ, reworks,
+                    defects, maker.orElse(null), legacy, smithing.map(CompoundTag::copy).orElse(null))));
+
+    public static final StreamCodec<RegistryFriendlyByteBuf, JewelryData> STREAM_CODEC = StreamCodec.of(
+            (buf, d) -> {
+                buf.writeResourceLocation(d.form);
+                d.metal.write(buf);
+                buf.writeVarInt(d.gems.size());
+                for (GemData g : d.gems) g.write(buf);
+                buf.writeNullable(d.design, FriendlyByteBuf::writeResourceLocation);
+                buf.writeNullable(d.finish, FriendlyByteBuf::writeResourceLocation);
+                buf.writeFloat(d.smithingQuality);
+                buf.writeFloat(d.settingQuality);
+                buf.writeFloat(d.workmanship);
+                buf.writeFloat(d.integrity);
+                buf.writeVarInt(d.reworks);
+                buf.writeVarInt(d.defects.size());
+                for (SettingDefect def : d.defects) buf.writeEnum(def);
+                buf.writeNullable(d.maker, (b, s) -> b.writeUtf(s, 64));
+                buf.writeBoolean(d.legacyConverted);
+                buf.writeNullable(d.smithing, (b, t) -> b.writeNbt(t));
+            },
+            buf -> {
+                ResourceLocation form = buf.readResourceLocation();
+                MetalRef metal = MetalRef.read(buf);
+                int gc = buf.readVarInt();
+                List<GemData> gems = new ArrayList<>(gc);
+                for (int i = 0; i < gc; i++) gems.add(GemData.read(buf));
+                ResourceLocation design = buf.readNullable(FriendlyByteBuf::readResourceLocation);
+                ResourceLocation finish = buf.readNullable(FriendlyByteBuf::readResourceLocation);
+                float sq = buf.readFloat();
+                float setQ = buf.readFloat();
+                float work = buf.readFloat();
+                float integ = buf.readFloat();
+                int reworks = buf.readVarInt();
+                int dc = buf.readVarInt();
+                EnumSet<SettingDefect> defects = EnumSet.noneOf(SettingDefect.class);
+                for (int i = 0; i < dc; i++) defects.add(buf.readEnum(SettingDefect.class));
+                String maker = buf.readNullable(b -> b.readUtf(64));
+                boolean legacy = buf.readBoolean();
+                CompoundTag smithing = buf.readNullable(b -> b.readNbt());
+                return new JewelryData(form, metal, gems, design, finish, sq, setQ, work, integ, reworks, defects, maker, legacy, smithing);
+            });
 
     public JewelryData {
         if (metal == null) metal = MetalRef.UNKNOWN;
@@ -52,6 +114,7 @@ public record JewelryData(ResourceLocation form, MetalRef metal, List<GemData> g
         reworks = Mth.clamp(reworks, 0, 1000);
         defects = defects == null || defects.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(defects));
         if (maker != null && maker.length() > 64) maker = maker.substring(0, 64);
+        if (smithing != null) smithing = smithing.copy();
     }
 
     public boolean hasGem() {
@@ -101,7 +164,10 @@ public record JewelryData(ResourceLocation form, MetalRef metal, List<GemData> g
     }
 
     public static Optional<JewelryData> get(ItemStack stack) {
-        CompoundTag root = JewelryNbt.root(stack);
+        if (stack.isEmpty()) return Optional.empty();
+        JewelryData direct = stack.get(ModDataComponents.JEWELRY_DATA.get());
+        if (direct != null) return Optional.of(direct);
+        CompoundTag root = JewelryNbt.legacyRoot(stack);
         if (root == null || !root.contains("Form", Tag.TAG_STRING)) return Optional.empty();
         return load(root);
     }
@@ -135,7 +201,7 @@ public record JewelryData(ResourceLocation form, MetalRef metal, List<GemData> g
         if (design != null) root.putString("Design", design.toString());
         if (finish != null) root.putString("Finish", finish.toString());
         root.putFloat("SmithingQuality", smithingQuality);
-        root.putFloat("CutQuality", cutQuality()); // informational: always recomputed from the stones
+        root.putFloat("CutQuality", cutQuality());
         root.putFloat("SettingQuality", settingQuality);
         root.putFloat("Workmanship", workmanship);
         root.putFloat("Integrity", integrity);
@@ -152,11 +218,8 @@ public record JewelryData(ResourceLocation form, MetalRef metal, List<GemData> g
     }
 
     public void apply(ItemStack stack) {
-        CompoundTag previous = JewelryNbt.root(stack);
-        CompoundTag root = save();
-        // Keep bookkeeping that is not part of the composition (the legacy source compound).
-        if (previous != null && previous.contains("Legacy", Tag.TAG_COMPOUND)) root.put("Legacy", previous.getCompound("Legacy"));
-        JewelryNbt.write(stack, root);
+        stack.set(ModDataComponents.JEWELRY_DATA.get(), this);
+        JewelryNbt.clearLegacyRoot(stack);
     }
 
     @Nullable

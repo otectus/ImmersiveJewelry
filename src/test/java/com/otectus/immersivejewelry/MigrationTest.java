@@ -17,10 +17,10 @@ class MigrationTest {
         CompoundTag legacy = new CompoundTag();
         legacy.putString("metal", "gold");
         legacy.putString("gem", "diamond");
-        JewelryData d = LegacyJewelcraft.convert(new ResourceLocation("immersive_jewelry", "ring"), legacy);
-        assertEquals(new ResourceLocation("minecraft", "gold"), d.metal().id());
-        assertEquals(new ResourceLocation("immersive_jewelry", "diamond"), d.principal().gem());
-        assertEquals(new ResourceLocation("immersive_jewelry", "round"), d.principal().cut());
+        JewelryData d = LegacyJewelcraft.convert(ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "ring"), legacy);
+        assertEquals(ResourceLocation.fromNamespaceAndPath("minecraft", "gold"), d.metal().id());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "diamond"), d.principal().gem());
+        assertEquals(ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "round"), d.principal().cut());
         assertEquals(LegacyJewelcraft.DEFAULT_QUALITY, d.smithingQuality(), 1e-6);
         assertEquals(LegacyJewelcraft.DEFAULT_QUALITY, d.settingQuality(), 1e-6);
         assertEquals(LegacyJewelcraft.DEFAULT_QUALITY, d.workmanship(), 1e-4);
@@ -30,10 +30,10 @@ class MigrationTest {
 
     @Test
     void legacyMetalsMapToSmithingFamilies() {
-        assertEquals(new ResourceLocation("minecraft", "netherite"), LegacyJewelcraft.metalId("netherite"));
-        assertEquals(new ResourceLocation("cataclysm", "ignitium"), LegacyJewelcraft.metalId("ignitium"));
-        assertEquals(new ResourceLocation("forge", "manasteel"), LegacyJewelcraft.metalId("manasteel"));
-        assertEquals(new ResourceLocation("forge", "rose_gold"), LegacyJewelcraft.metalId("rose_gold"));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("minecraft", "netherite"), LegacyJewelcraft.metalId("netherite"));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("cataclysm", "ignitium"), LegacyJewelcraft.metalId("ignitium"));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("c", "manasteel"), LegacyJewelcraft.metalId("manasteel"));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("c", "rose_gold"), LegacyJewelcraft.metalId("rose_gold"));
     }
 
     @Test
@@ -41,6 +41,6 @@ class MigrationTest {
         CompoundTag legacy = new CompoundTag();
         legacy.putString("metal", "iron");
         legacy.putString("gem", "void_crystal");
-        assertEquals(new ResourceLocation("forge", "void_crystal"), LegacyJewelcraft.gemId(legacy));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("c", "void_crystal"), LegacyJewelcraft.gemId(legacy));
     }
 }

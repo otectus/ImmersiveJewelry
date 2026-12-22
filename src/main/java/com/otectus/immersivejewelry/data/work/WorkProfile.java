@@ -54,7 +54,7 @@ public record WorkProfile(ResourceLocation id, Interaction interaction, float ta
     }
 
     public static ResourceLocation defaultId(Interaction interaction) {
-        return new ResourceLocation("immersive_jewelry", "defaults/" + interaction.id());
+        return ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "defaults/" + interaction.id());
     }
 
     public static WorkProfile parse(ResourceLocation id, JsonObject o) {

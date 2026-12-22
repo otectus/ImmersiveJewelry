@@ -13,13 +13,14 @@ import com.otectus.immersivejewelry.workstation.sim.SimIO;
 import com.otectus.immersivejewelry.workstation.sim.WorkSample;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
@@ -85,8 +86,9 @@ public final class PerformanceGameTests {
         }
         double perTickMs = nanos / 1e6 / MEASURED;
         LapidaryWheelBlockEntity first = stations.get(0).wheel();
-        int tagBytes = nbtBytes(first);
-        int packetBytes = packetBytes(stations.get(0));
+        RegistryAccess reg = h.getLevel().registryAccess();
+        int tagBytes = nbtBytes(first, reg);
+        int packetBytes = packetBytes(stations.get(0), reg);
         // The station syncs at most every second tick while worked: ten updates a second to each watching player.
         ImmersiveJewelry.LOGGER.info("PERF eight operators: {} ms per server tick over {} ticks ({} samples applied); "
                         + "a worked wheel's update tag {} bytes (~{} B/s to each watcher); one input batch {} bytes (~{} B/s per operator)",
@@ -102,9 +104,9 @@ public final class PerformanceGameTests {
         h.succeed();
     }
 
-    private static int nbtBytes(LapidaryWheelBlockEntity wheel) {
+    private static int nbtBytes(LapidaryWheelBlockEntity wheel, RegistryAccess reg) {
         try (ByteArrayOutputStream out = new ByteArrayOutputStream(); DataOutputStream data = new DataOutputStream(out)) {
-            NbtIo.write(wheel.getUpdateTag(), data);
+            NbtIo.write(wheel.getUpdateTag(reg), data);
             data.flush();
             return out.size();
         } catch (IOException e) {
@@ -112,10 +114,10 @@ public final class PerformanceGameTests {
         }
     }
 
-    private static int packetBytes(Station s) {
+    private static int packetBytes(Station s, RegistryAccess reg) {
         List<WorkSample> five = new ArrayList<>();
         for (int i = 0; i < 5; i++) five.add(new WorkSample(2048, SimIO.toUnit12(0.25F), 0, 0, WorkSample.TRIM_BIAS, 0));
-        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), reg);
         new WorkInputPacket(s.op().pos, s.op().lease.token, 1L, 1, 0, five).encode(buf);
         return buf.readableBytes() + 1; // plus the channel's packet discriminator
     }

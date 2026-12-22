@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates the repetitive resources of Immersive Jewelry from the small tables below.
+"""Generates the repetitive resources of Immersive Jewelry (NeoForge 1.21.1) from the small tables below.
 
   python3 tools/generate_resources.py            # --check (default): report files that differ, write nothing
   python3 tools/generate_resources.py --write    # write every generated file
@@ -60,12 +60,27 @@ LOOT = [  # (name, tables, gem chance, max gems, sketch chance, minimum rarity)
     ('deep', ['chests/ancient_city', 'chests/bastion_treasure', 'chests/end_city_treasure'], 0.5, 2, 0.2, 2),
 ]
 
-ICON_RING = ('{immersive_jewelry:{Version:1,Form:"immersive_jewelry:ring",Metal:"minecraft:gold",MetalColor:15910209,'
-             'Gems:[{Gem:"immersive_jewelry:ruby",Size:1.0f,OriginalSize:1.2f,Natural:0.8f,Inclusions:0.1f,'
-             'Cut:"immersive_jewelry:brilliant",CutQuality:0.9f}],Finish:"immersive_jewelry:polished",SmithingQuality:0.9f,'
-             'SettingQuality:0.9f,Workmanship:0.9f,Integrity:1.0f}}')
-ICON_CUT = ('{immersive_jewelry:{Version:1,Gem:"immersive_jewelry:sapphire",Size:0.8f,OriginalSize:1.0f,Natural:0.7f,'
-            'Inclusions:0.1f,Cut:"immersive_jewelry:brilliant",CutQuality:0.95f}}')
+ICON_RING_COMPONENTS = {
+    f'{MOD}:jewelry_data': {
+        'form': f'{MOD}:ring',
+        'metal': {'id': 'minecraft:gold', 'color': 15910209},
+        'gems': [{
+            'gem': f'{MOD}:ruby', 'size': 1.0, 'original_size': 1.2, 'natural': 0.8, 'inclusions': 0.1,
+            'cut': f'{MOD}:brilliant', 'cut_quality': 0.9
+        }],
+        'finish': f'{MOD}:polished',
+        'smithing_quality': 0.9,
+        'setting_quality': 0.9,
+        'workmanship': 0.9,
+        'integrity': 1.0,
+    }
+}
+ICON_CUT_COMPONENTS = {
+    f'{MOD}:gem_data': {
+        'gem': f'{MOD}:sapphire', 'size': 0.8, 'original_size': 1.0, 'natural': 0.7,
+        'inclusions': 0.1, 'cut': f'{MOD}:brilliant', 'cut_quality': 0.95
+    }
+}
 
 
 def files():
@@ -76,7 +91,6 @@ def files():
 
     # ---------------------------------------------------------------------------------------- item models
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'art'))
-    sys.path.append(str(Path(__file__).resolve().parents[1] / 'tools'))
     from jewelry_art import export
     _, masks = export()
     for model, layers in masks.items():
@@ -106,12 +120,10 @@ def files():
             'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{MOD}:item/design_sketch_{name}'}})
     for item in ['jewelers_pliers', 'fine_pliers']:
         put(ASSETS / f'models/item/{item}.json', {
-            'loader': 'forge:separate_transforms', 'gui_light': 'front',
+            'loader': 'neoforge:separate_transforms', 'gui_light': 'front',
             'textures': {'particle': f'{MOD}:item/{item}'},
             'base': {'parent': f'{MOD}:item/{item}_held'},
             'perspectives': {'gui': {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{MOD}:item/{item}'}}}})
-    # The inventory wheel shows the static machine with its live parts (lap, quill) at rest, composed here so an edit to
-    # either model cannot leave a stale block-item silhouette. In the world the live parts are drawn by the station.
     # Inventory icons are complete parked station models.  Keep the authored base and
     # movable/parked parts separate for the world renderer, but compose both station
     # IDs here.  A duplicate texture key is only safe when it resolves identically.
@@ -125,9 +137,7 @@ def files():
             base_textures[key] = value
         base.setdefault('elements', []).extend(parts.get('elements', []))
         put(ASSETS / f'models/block/{block}_full.json', base)
-    # Unfinished jewelry: its frame's blank with a work tag, by form.
     for block in ['lapidary_wheel', 'jewelers_bench']:
-        # The wheel's lap and quill move in the world (drawn by the station); the item shows them at rest.
         put(ASSETS / f'models/item/{block}.json', {'parent': f'{MOD}:block/{block}_full'})
         put(ASSETS / f'blockstates/{block}.json', {'variants': {
             f'facing={d}': ({'model': f'{MOD}:block/{block}'} | ({'y': y} if y else {}))
@@ -143,37 +153,62 @@ def files():
     def fallback(metal, blank, pattern, keys, count, unit_condition):
         key = {}
         for ch, kind in keys.items():
-            key[ch] = {'tag': f'forge:{kind}s/{metal}'}
-        family = FAMILY.get(metal, f'forge:{metal}')
+            key[ch] = {'tag': f'c:{kind}s/{metal}'}
+        family = FAMILY.get(metal, f'c:{metal}')
         conditions = [{'type': f'{MOD}:fallback_blanks'}, unit_condition]
-        return {'type': 'minecraft:crafting_shaped', 'conditions': conditions, 'category': 'misc', 'pattern': pattern, 'key': key,
-                'result': {'item': f'{MOD}:{blank}', 'count': count, 'nbt': f'{{{MOD}:{{Metal:"{family}",Fallback:1b}}}}'}}
+        return {
+            'type': 'minecraft:crafting_shaped',
+            'neoforge:conditions': conditions,
+            'category': 'misc',
+            'pattern': pattern,
+            'key': key,
+            'result': {
+                'id': f'{MOD}:{blank}',
+                'count': count,
+                'components': {
+                    f'{MOD}:blank_data': {
+                        'metal': {'id': family},
+                        'fallback': True,
+                    }
+                }
+            }
+        }
 
     for metal in NUGGET_METALS:
-        cond = {'type': 'forge:not', 'value': {'type': 'forge:tag_empty', 'tag': f'forge:nuggets/{metal}'}}
+        cond = {'type': 'neoforge:not', 'value': {'type': 'neoforge:tag_empty', 'tag': f'c:nuggets/{metal}'}}
         for blank, (pattern, keys, count) in NUGGET_PATTERNS.items():
-            put(DATA / f'{MOD}/recipes/fallback/{blank}_{metal}.json', fallback(metal, blank, pattern, keys, count, cond))
-    cond = {'type': 'forge:not', 'value': {'type': 'forge:tag_empty', 'tag': 'forge:ingots/copper'}}
+            put(DATA / f'{MOD}/recipe/fallback/{blank}_{metal}.json', fallback(metal, blank, pattern, keys, count, cond))
+    cond = {'type': 'neoforge:not', 'value': {'type': 'neoforge:tag_empty', 'tag': 'c:ingots/copper'}}
     for blank, (pattern, keys, count) in INGOT_PATTERNS.items():
-        put(DATA / f'{MOD}/recipes/fallback/{blank}_copper.json', fallback('copper', blank, pattern, keys, count, cond))
+        put(DATA / f'{MOD}/recipe/fallback/{blank}_copper.json', fallback('copper', blank, pattern, keys, count, cond))
 
     # ---------------------------------------------------------------------------------------- Immersive Smithing blank recipes
-    # One per defined metal and form, so they are real recipes (synced, in JEI). Other families come from the Java provider.
     forms = {f.stem: json.loads(f.read_text()) for f in sorted((DATA / MOD / MOD / 'jewelry_forms').glob('*.json'))}
     for ns_dir in sorted(p for p in DATA.iterdir() if (p / MOD / 'metals').is_dir()):
         for metal_file in sorted((ns_dir / MOD / 'metals').glob('*.json')):
             family = f'{ns_dir.name}:{metal_file.stem}'
             metal = json.loads(metal_file.read_text())
             color = int(metal['color'].lstrip('#'), 16)
-            name = json.dumps({'translate': metal['name']}).replace('"', '\\"')
+            name_json = json.dumps({'translate': metal['name']})
             for form_name, form in forms.items():
-                blank = form['blank'].split(':')[1]
                 conditions = [{'type': f'{MOD}:smithing_blanks'},
-                              {'type': 'forge:not', 'value': {'type': 'forge:tag_empty', 'tag': f'forge:ingots/{metal_file.stem}'}}]
-                put(DATA / f'{MOD}/recipes/smithing/{form_name}/{ns_dir.name}/{metal_file.stem}.json', {
-                    'type': 'immersive_smithing:smithing', 'conditions': conditions, 'material': family, 'metal_units': form['metal_units'],
-                    'result': {'item': form['blank'], 'nbt': f'{{{MOD}:{{Metal:"{family}",MetalColor:{color},MetalName:"{name}"}}}}'},
-                    'forge_pattern': f'{MOD}:small_workpiece', 'anvil_pattern': form['anvil_pattern']})
+                              {'type': 'neoforge:not', 'value': {'type': 'neoforge:tag_empty', 'tag': f'c:ingots/{metal_file.stem}'}}]
+                put(DATA / f'{MOD}/recipe/smithing/{form_name}/{ns_dir.name}/{metal_file.stem}.json', {
+                    'type': 'immersive_smithing:smithing',
+                    'neoforge:conditions': conditions,
+                    'material': family,
+                    'metal_units': form['metal_units'],
+                    'result': {
+                        'id': form['blank'],
+                        'components': {
+                            f'{MOD}:blank_data': {
+                                'metal': {'id': family, 'name_json': name_json, 'color': color}
+                            }
+                        }
+                    },
+                    'forge_pattern': f'{MOD}:small_workpiece',
+                    'anvil_pattern': form['anvil_pattern']
+                })
 
     # ---------------------------------------------------------------------------------------- Curios
     for slot, size in SLOTS.items():
@@ -181,35 +216,34 @@ def files():
     put(DATA / f'{MOD}/curios/entities/player.json', {'entities': ['minecraft:player'], 'slots': list(SLOTS), 'replace': False})
     curios = {'ring': ['ring'], 'necklace': ['amulet'], 'charm': ['amulet'], 'bracelet': ['bracelet'], 'head': ['circlet']}
     for slot, items in curios.items():
-        put(DATA / f'curios/tags/items/{slot}.json', {'replace': False, 'values': [f'{MOD}:{i}' for i in items]})
+        put(DATA / f'curios/tags/item/{slot}.json', {'replace': False, 'values': [f'{MOD}:{i}' for i in items]})
 
     # ---------------------------------------------------------------------------------------- tags
-    tags = DATA / f'{MOD}/tags/items'
+    tags = DATA / f'{MOD}/tags/item'
     put(tags / 'pliers.json', {'replace': False, 'values': [f'{MOD}:jewelers_pliers', f'{MOD}:fine_pliers']})
     put(tags / 'laps.json', {'replace': False, 'values': [f'{MOD}:emery_lap', f'{MOD}:diamond_lap']})
-    # Abrasive dusts that make Polishing Compound; other mods' gem dusts (Apotheosis) join through data.
     put(tags / 'polishing_dusts.json', {'replace': False, 'values': [f'{MOD}:gem_dust']})
     put(tags / 'quickdraw.json', {'replace': False, 'values': ['minecraft:bow', 'minecraft:crossbow', 'minecraft:trident']})
     put(tags / 'jewelry.json', {'replace': False, 'values': [f'{MOD}:{f}' for f, _ in FORMS]})
     put(tags / 'blanks.json', {'replace': False, 'values': [f'{MOD}:{b}' for _, b in FORMS]})
     gems = ['diamond', 'emerald', 'amethyst', 'lapis', 'quartz', 'ruby', 'sapphire', 'topaz', 'onyx']
-    put(tags / 'gem_sources.json', {'replace': False, 'values': [f'{MOD}:rough_gem'] + [{'id': f'#forge:gems/{g}', 'required': False} for g in gems]})
-    put(DATA / 'minecraft/tags/blocks/mineable/axe.json', {'replace': False, 'values': [f'{MOD}:lapidary_wheel', f'{MOD}:jewelers_bench']})
+    put(tags / 'gem_sources.json', {'replace': False, 'values': [f'{MOD}:rough_gem'] + [{'id': f'#c:gems/{g}', 'required': False} for g in gems]})
+    put(DATA / 'minecraft/tags/block/mineable/axe.json', {'replace': False, 'values': [f'{MOD}:lapidary_wheel', f'{MOD}:jewelers_bench']})
     put(DATA / 'minecraft/tags/point_of_interest_type/acquirable_job_site.json', {'replace': False, 'values': [f'{MOD}:jewelers_bench']})
 
     # ---------------------------------------------------------------------------------------- loot
     for block in ['lapidary_wheel', 'jewelers_bench']:
-        put(DATA / f'{MOD}/loot_tables/blocks/{block}.json', {'type': 'minecraft:block', 'pools': [{
+        put(DATA / f'{MOD}/loot_table/blocks/{block}.json', {'type': 'minecraft:block', 'pools': [{
             'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': f'{MOD}:{block}'}],
             'conditions': [{'condition': 'minecraft:survives_explosion'}]}], 'random_sequence': f'{MOD}:blocks/{block}'})
     entries = []
     for name, tables, chance, count, sketch, rarity in LOOT:
-        terms = [{'condition': 'forge:loot_table_id', 'loot_table_id': f'minecraft:{t}'} for t in tables]
+        terms = [{'condition': 'neoforge:loot_table_id', 'loot_table_id': f'minecraft:{t}'} for t in tables]
         put(DATA / f'{MOD}/loot_modifiers/treasure_gems_{name}.json', {'type': f'{MOD}:treasure_gems',
             'conditions': [{'condition': 'minecraft:any_of', 'terms': terms}], 'gem_chance': chance, 'max_gems': count,
             'sketch_chance': sketch, 'min_rarity': rarity})
         entries.append(f'{MOD}:treasure_gems_{name}')
-    put(DATA / 'forge/loot_modifiers/global_loot_modifiers.json', {'replace': False, 'entries': entries})
+    put(DATA / 'neoforge/loot_modifiers/global_loot_modifiers.json', {'replace': False, 'entries': entries})
 
     # ---------------------------------------------------------------------------------------- Immersive Smithing patterns
     smith = DATA / f'{MOD}/immersive_smithing'
@@ -228,10 +262,11 @@ def files():
                                                     'time_multiplier': 0.9})
 
     # ---------------------------------------------------------------------------------------- advancements
-    adv = DATA / f'{MOD}/advancements'
+    adv = DATA / f'{MOD}/advancement'
 
-    def advancement(name, parent, icon, criteria, frame='task', nbt=None, requirements=None, background=None, hidden=False):
-        display = {'icon': {'item': icon} | ({'nbt': nbt} if nbt else {}), 'title': {'translate': f'advancements.{MOD}.{name}.title'},
+    def advancement(name, parent, icon, criteria, frame='task', components=None, requirements=None, background=None, hidden=False):
+        icon_obj = {'id': icon} | ({'components': components} if components else {})
+        display = {'icon': icon_obj, 'title': {'translate': f'advancements.{MOD}.{name}.title'},
                    'description': {'translate': f'advancements.{MOD}.{name}.description'}, 'frame': frame,
                    'show_toast': True, 'announce_to_chat': frame != 'task', 'hidden': hidden}
         if background:
@@ -244,14 +279,14 @@ def files():
         put(adv / f'{name}.json', obj)
 
     impossible = {'code': {'trigger': 'minecraft:impossible'}}
-    has = lambda **kw: {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [kw]}}
-    advancement('root', None, f'{MOD}:rough_gem', {'gem': has(tag=f'{MOD}:gem_sources')}, background='minecraft:textures/block/amethyst_block.png')
-    advancement('lapidary', 'root', f'{MOD}:lapidary_wheel', {'wheel': has(items=[f'{MOD}:lapidary_wheel'])})
-    advancement('first_facet', 'lapidary', f'{MOD}:cut_gem', impossible, nbt=ICON_CUT)
-    advancement('flawless', 'first_facet', f'{MOD}:cut_gem', impossible, frame='challenge', nbt=ICON_CUT)
-    advancement('forge_blank', 'root', f'{MOD}:ring_blank', {'blank': has(tag=f'{MOD}:blanks')})
-    advancement('bench', 'forge_blank', f'{MOD}:jewelers_bench', {'bench': has(items=[f'{MOD}:jewelers_bench'])})
-    advancement('set_in_stone', 'bench', f'{MOD}:ring', impossible, nbt=ICON_RING)
+    has = lambda items_spec: {'trigger': 'minecraft:inventory_changed', 'conditions': {'items': [{'items': items_spec}]}}
+    advancement('root', None, f'{MOD}:rough_gem', {'gem': has(f'#{MOD}:gem_sources')}, background='minecraft:textures/block/amethyst_block.png')
+    advancement('lapidary', 'root', f'{MOD}:lapidary_wheel', {'wheel': has([f'{MOD}:lapidary_wheel'])})
+    advancement('first_facet', 'lapidary', f'{MOD}:cut_gem', impossible, components=ICON_CUT_COMPONENTS)
+    advancement('flawless', 'first_facet', f'{MOD}:cut_gem', impossible, frame='challenge', components=ICON_CUT_COMPONENTS)
+    advancement('forge_blank', 'root', f'{MOD}:ring_blank', {'blank': has(f'#{MOD}:blanks')})
+    advancement('bench', 'forge_blank', f'{MOD}:jewelers_bench', {'bench': has([f'{MOD}:jewelers_bench'])})
+    advancement('set_in_stone', 'bench', f'{MOD}:ring', impossible, components=ICON_RING_COMPONENTS)
     advancement('fine_jewelry', 'set_in_stone', f'{MOD}:amulet', impossible, frame='goal')
     advancement('masterwork', 'fine_jewelry', f'{MOD}:circlet', impossible, frame='challenge')
     advancement('recovered_stone', 'set_in_stone', f'{MOD}:jewelers_pliers', impossible)

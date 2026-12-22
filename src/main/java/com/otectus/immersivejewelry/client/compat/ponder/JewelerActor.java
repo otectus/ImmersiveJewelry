@@ -34,7 +34,7 @@ import org.jetbrains.annotations.Nullable;
  * replays the scene.
  */
 final class JewelerActor extends AnimatedSceneElementBase {
-    private static final ResourceLocation SKIN = DefaultPlayerSkin.getDefaultSkin();
+    private static final ResourceLocation SKIN = DefaultPlayerSkin.getDefaultTexture();
     @Nullable
     private static PlayerModel<AbstractClientPlayer> model;
 
@@ -107,7 +107,7 @@ final class JewelerActor extends AnimatedSceneElementBase {
         pose.translate(0F, -1.501F, 0F);
         posture(m, now);
         int light = lightCoordsFromFade(fade);
-        m.renderToBuffer(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(SKIN)), light, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
+        m.renderToBuffer(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(SKIN)), light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
         if (!main.isEmpty()) {
             pose.pushPose();
             m.translateToHand(HumanoidArm.RIGHT, pose);

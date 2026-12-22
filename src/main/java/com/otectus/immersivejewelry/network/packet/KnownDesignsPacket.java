@@ -1,29 +1,37 @@
 package com.otectus.immersivejewelry.network.packet;
 
-import com.otectus.immersivejewelry.client.ClientPacketHandler;
-import net.minecraft.network.FriendlyByteBuf;
+import com.otectus.immersivejewelry.ImmersiveJewelry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.List;
-import java.util.function.Supplier;
 
 /**
  * Which sketch designs the player has learned, and whether the server requires sketches at all: the design folio shows
  * every design honestly (known, or where its sketch comes from). The server still checks knowledge on every use.
  */
-public record KnownDesignsPacket(List<ResourceLocation> learned, boolean requireSketches) {
+public record KnownDesignsPacket(List<ResourceLocation> learned, boolean requireSketches) implements CustomPacketPayload {
+    public static final Type<KnownDesignsPacket> TYPE = new Type<>(ImmersiveJewelry.id("known_designs"));
     public static final int MAX = 512;
+    public static final StreamCodec<RegistryFriendlyByteBuf, KnownDesignsPacket> STREAM_CODEC =
+            StreamCodec.of((buf, p) -> p.encode(buf), KnownDesignsPacket::decode);
 
-    public void encode(FriendlyByteBuf buf) {
+    @Override
+    public Type<KnownDesignsPacket> type() {
+        return TYPE;
+    }
+
+    public void encode(RegistryFriendlyByteBuf buf) {
         buf.writeVarInt(Math.min(MAX, learned.size()));
         for (int i = 0; i < learned.size() && i < MAX; i++) buf.writeResourceLocation(learned.get(i));
         buf.writeBoolean(requireSketches);
     }
 
-    public static KnownDesignsPacket decode(FriendlyByteBuf buf) {
+    public static KnownDesignsPacket decode(RegistryFriendlyByteBuf buf) {
         int n = buf.readVarInt();
         if (n < 0 || n > MAX) throw new IllegalArgumentException("Too many designs: " + n);
         List<ResourceLocation> list = new java.util.ArrayList<>(n);
@@ -31,7 +39,15 @@ public record KnownDesignsPacket(List<ResourceLocation> learned, boolean require
         return new KnownDesignsPacket(list, buf.readBoolean());
     }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientPacketHandler.knownDesigns(this));
+    public void handle(IPayloadContext context) {
+        context.enqueueWork(() -> {
+            if (FMLEnvironment.dist.isClient()) ClientDispatch.handle(this);
+        });
+    }
+
+    private static final class ClientDispatch {
+        static void handle(KnownDesignsPacket packet) {
+            com.otectus.immersivejewelry.client.ClientPacketHandler.knownDesigns(packet);
+        }
     }
 }

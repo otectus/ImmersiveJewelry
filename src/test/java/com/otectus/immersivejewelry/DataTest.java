@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Item data serialisation and validation (spec 22, 63): round trips, clamping, no raw keys outside the records. */
 class DataTest {
-    private static final ResourceLocation RUBY = new ResourceLocation("immersive_jewelry", "ruby");
-    private static final ResourceLocation BRILLIANT = new ResourceLocation("immersive_jewelry", "brilliant");
+    private static final ResourceLocation RUBY = ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "ruby");
+    private static final ResourceLocation BRILLIANT = ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "brilliant");
 
     @Test
     void gemDataRoundTripsThroughNbtAndNetwork() {
@@ -59,8 +59,8 @@ class DataTest {
         CompoundTag smithing = new CompoundTag();
         smithing.putInt("ForgeScore", 88);
         GemData stone = GemData.rough(RUBY, 1F, 0.8F, 0.1F).withCut(BRILLIANT, 0.94F, 0.7F, GemDamage.NONE, 1F);
-        JewelryData d = new JewelryData(new ResourceLocation("immersive_jewelry", "ring"), MetalRef.of(new ResourceLocation("minecraft", "gold")),
-                List.of(stone, stone), new ResourceLocation("immersive_jewelry", "trilogy_ring"), new ResourceLocation("immersive_jewelry", "polished"),
+        JewelryData d = new JewelryData(ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "ring"), MetalRef.of(ResourceLocation.fromNamespaceAndPath("minecraft", "gold")),
+                List.of(stone, stone), ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "trilogy_ring"), ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "polished"),
                 0.88F, 0.9F, 0.907F, 0.75F, 2, EnumSet.of(SettingDefect.LOOSE, SettingDefect.CROOKED), "Otectus", false, smithing);
         JewelryData back = JewelryData.load(d.save()).orElseThrow();
         assertEquals(d.form(), back.form());
@@ -75,7 +75,7 @@ class DataTest {
 
     @Test
     void removingStonesLeavesAWornerFrame() {
-        JewelryData d = new JewelryData(new ResourceLocation("immersive_jewelry", "ring"), MetalRef.UNKNOWN, List.of(), null, null,
+        JewelryData d = new JewelryData(ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "ring"), MetalRef.UNKNOWN, List.of(), null, null,
                 0.7F, 0.8F, 0.75F, 0.9F, 1, EnumSet.noneOf(SettingDefect.class), null, false, null);
         BlankData blank = d.toBlank(0.1F);
         assertEquals(0.8F, blank.integrity(), 1e-6);
@@ -86,7 +86,7 @@ class DataTest {
 
     @Test
     void jewelryDataRejectsOutOfRangeValues() {
-        JewelryData d = new JewelryData(new ResourceLocation("immersive_jewelry", "ring"), null, null, null, null,
+        JewelryData d = new JewelryData(ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "ring"), null, null, null, null,
                 9F, -2F, Float.NaN, 3F, -5, null, "x".repeat(300), false, null);
         assertEquals(1F, d.smithingQuality());
         assertEquals(0F, d.settingQuality());

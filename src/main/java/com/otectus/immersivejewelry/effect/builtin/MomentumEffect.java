@@ -7,7 +7,7 @@ import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.Set;
 import java.util.UUID;
@@ -50,7 +50,7 @@ final class MomentumEffect extends JewelryEffect {
     }
 
     @Override
-    public void onOutgoingDamage(JewelryContext ctx, LivingHurtEvent event) {
+    public void onOutgoingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {
         if (event.getSource().getDirectEntity() != ctx.player()) return; // melee only
         LivingEntity target = event.getEntity();
         State s = ctx.state(State::new);
@@ -63,11 +63,11 @@ final class MomentumEffect extends JewelryEffect {
         float bonus = damagePerStack * (s.stacks - 1) * power;
         if (s.stacks >= maxStacks) {
             bonus += payoffDamage * power;
-            if (igniteSeconds > 0) target.setSecondsOnFire(Math.max(1, Math.round(igniteSeconds * ctx.stability())));
+            if (igniteSeconds > 0) target.igniteForSeconds(Math.max(1, Math.round(igniteSeconds * ctx.stability())));
             s.stacks = 0;
             ctx.announce();
         }
-        if (bonus > 0F) event.setAmount(event.getAmount() + bonus);
+        if (bonus > 0F) event.setNewDamage(event.getNewDamage() + bonus);
     }
 
     @Override

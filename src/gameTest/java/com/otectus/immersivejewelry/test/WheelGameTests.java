@@ -26,10 +26,10 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.common.util.FakePlayer;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -95,7 +95,7 @@ public final class WheelGameTests {
         wheel.setOperator(null, null);
         for (int i = 0; i < 200; i++) LapidaryWheelBlockEntity.clientTick(h.getLevel(), wheel.getBlockPos(), wheel.getBlockState(), wheel);
         h.assertTrue(wheel.speed < .002F, "idle wheel coasts down");
-        h.assertTrue(wheel.getRenderBoundingBox().maxY >= wheel.getBlockPos().getY() + 19D / 16D, "the quill stays inside render bounds");
+        h.assertTrue(wheel.renderBounds().maxY >= wheel.getBlockPos().getY() + 19D / 16D, "the quill stays inside render bounds");
         h.succeed();
     }
 
@@ -153,30 +153,31 @@ public final class WheelGameTests {
         TestSupport.Operator op = planned(h, owner, wheel, "round");
         grind(op, wheel, new FacetBot(FacetBot.Style.CAREFUL), 100);
         h.assertTrue(wheel.work().orElseThrow().started(), "the fixture has partial cutting progress");
-        CompoundTag busySnapshot = wheel.saveWithoutMetadata();
+        var reg = h.getLevel().registryAccess();
+        CompoundTag busySnapshot = wheel.saveWithoutMetadata(reg);
 
         TestSupport.NoticePlayer guest = TestSupport.noticePlayer(h);
         guest.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD));
         ItemStack guestStone = guest.getMainHandItem().copy();
         WheelOperations.use(guest, wheel, InteractionHand.MAIN_HAND);
         h.assertTrue("message.immersive_jewelry.station_in_use".equals(guest.noticeKey()), "busy refusal is accurate");
-        h.assertTrue(busySnapshot.equals(wheel.saveWithoutMetadata()) && ItemStack.matches(guestStone, guest.getMainHandItem()),
+        h.assertTrue(busySnapshot.equals(wheel.saveWithoutMetadata(reg)) && ItemStack.matches(guestStone, guest.getMainHandItem()),
                 "busy refusal changes neither partial work nor the guest's item");
         h.assertTrue(WorkSessionManager.leaseFor(owner, wheel.getBlockPos()) != null, "the owner keeps the lease");
 
         WorkSessionManager.release(owner.getUUID(), owner.server, null);
-        CompoundTag releasedSnapshot = wheel.saveWithoutMetadata();
+        CompoundTag releasedSnapshot = wheel.saveWithoutMetadata(reg);
         TestSupport.NoticePlayer automation = TestSupport.noticePlayer(h);
         automation.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         automation.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH, 7));
         WheelOperations.use(automation, wheel, InteractionHand.MAIN_HAND);
         h.assertTrue(WorkSessionManager.leaseAt(h.getLevel(), wheel.getBlockPos()) == null && automation.noticeKey().isEmpty(),
                 "a fake player's empty hand opens nothing and is told nothing");
-        h.assertTrue(releasedSnapshot.equals(wheel.saveWithoutMetadata()) && automation.getOffhandItem().is(Items.TORCH)
+        h.assertTrue(releasedSnapshot.equals(wheel.saveWithoutMetadata(reg)) && automation.getOffhandItem().is(Items.TORCH)
                 && automation.getOffhandItem().getCount() == 7, "the work, lap, stone and offhand are as they were");
         automation.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT, 3));
         WheelOperations.use(automation, wheel, InteractionHand.MAIN_HAND);
-        h.assertTrue(releasedSnapshot.equals(wheel.saveWithoutMetadata()) && automation.getMainHandItem().getCount() == 3,
+        h.assertTrue(releasedSnapshot.equals(wheel.saveWithoutMetadata(reg)) && automation.getMainHandItem().getCount() == 3,
                 "an item the wheel cannot take changes no custody or unfinished work");
         TestSupport.cleanup(automation);
         TestSupport.cleanup(owner);
@@ -191,7 +192,7 @@ public final class WheelGameTests {
         FakePlayer player = TestSupport.player(h);
         AtomicInteger events = new AtomicInteger();
         java.util.function.Consumer<GemCutEvent> listener = e -> events.incrementAndGet();
-        MinecraftForge.EVENT_BUS.addListener(listener);
+        NeoForge.EVENT_BUS.addListener(listener);
         try {
             TestSupport.Operator op = planned(h, player, wheel, "round");
             CutWork work = wheel.work().orElseThrow();
@@ -210,7 +211,7 @@ public final class WheelGameTests {
             h.assertTrue(events.get() == 1, "the cut event fired exactly once (a repeated finish does nothing): " + events.get());
             h.assertTrue(wheel.lap().getDamageValue() == 1, "finishing charges no more wear");
         } finally {
-            MinecraftForge.EVENT_BUS.unregister(listener);
+            NeoForge.EVENT_BUS.unregister(listener);
             TestSupport.cleanup(player);
         }
         h.succeed();
@@ -267,9 +268,13 @@ public final class WheelGameTests {
         LapidaryWheelBlockEntity second = (LapidaryWheelBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(other));
         player.setItemInHand(InteractionHand.MAIN_HAND, stone.split(1));
         player.setPos(h.absolutePos(other).getX() + 0.5, h.absolutePos(other).getY(), h.absolutePos(other).getZ() + 1.5);
-        h.getLevel().getBlockState(h.absolutePos(other)).use(h.getLevel(), player, InteractionHand.MAIN_HAND,
-                new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(h.absolutePos(other)), net.minecraft.core.Direction.SOUTH,
-                        h.absolutePos(other), false));
+        BlockPos otherAbs = h.absolutePos(other);
+        var bhr = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(otherAbs), net.minecraft.core.Direction.SOUTH, otherAbs, false);
+        var otherState = h.getLevel().getBlockState(otherAbs);
+        var useRes = otherState.useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND, bhr);
+        if (useRes == net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION) {
+            otherState.useWithoutItem(h.getLevel(), player, bhr);
+        }
         CutWork resumed = second.work().orElseThrow();
         h.assertTrue(resumed.id() == before.id(), "the same work");
         h.assertTrue(Math.abs(resumed.sim().depth(before.params().order()[0]) - depth) < 1e-6F, "with every bit of progress");
@@ -345,10 +350,11 @@ public final class WheelGameTests {
             TestSupport.Operator op = planned(h, player, wheel, "round");
             grind(op, wheel, new FacetBot(FacetBot.Style.CAREFUL), 150);
             h.assertTrue(wheel.work().orElseThrow().started() && !wheel.lap().isEmpty(), "the wheel holds a partial cut and its lap");
-            CompoundTag stored = wheel.saveWithoutMetadata();
+            var reg = h.getLevel().registryAccess();
+            CompoundTag stored = wheel.saveWithoutMetadata(reg);
             wheel.onChunkUnloaded();
             h.assertTrue(WorkSessionManager.lease(player).isEmpty() && wheel.operator() == null, "the unload hook releases ownership");
-            h.assertTrue(stored.equals(wheel.saveWithoutMetadata()), "all persisted stone, lap and partial-work NBT survives unloading");
+            h.assertTrue(stored.equals(wheel.saveWithoutMetadata(reg)), "all persisted stone, lap and partial-work NBT survives unloading");
         } finally {
             TestSupport.cleanup(player);
         }

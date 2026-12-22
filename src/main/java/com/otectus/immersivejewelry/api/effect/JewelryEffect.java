@@ -1,23 +1,22 @@
 package com.otectus.immersivejewelry.api.effect;
 
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.event.VanillaGameEvent;
-import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LootingLevelEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.event.entity.player.BonemealEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerXpEvent;
-import net.minecraftforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.VanillaGameEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.BonemealEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 
 import java.util.Set;
 
@@ -46,11 +45,11 @@ public abstract class JewelryEffect {
 
     public void onMeleeAttack(JewelryContext ctx, AttackEntityEvent event) {}
 
-    public void onOutgoingDamage(JewelryContext ctx, LivingHurtEvent event) {}
+    public void onOutgoingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {}
 
-    public void onIncomingDamage(JewelryContext ctx, LivingHurtEvent event) {}
+    public void onIncomingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {}
 
-    public void onDamageTaken(JewelryContext ctx, LivingDamageEvent event) {}
+    public void onDamageTaken(JewelryContext ctx, LivingDamageEvent.Post event) {}
 
     public void onKill(JewelryContext ctx, LivingDeathEvent event) {}
 
@@ -64,7 +63,7 @@ public abstract class JewelryEffect {
 
     public void onExperienceDrop(JewelryContext ctx, LivingExperienceDropEvent event) {}
 
-    public void onLooting(JewelryContext ctx, LootingLevelEvent event) {}
+    public void onLooting(JewelryContext ctx, LivingDropsEvent event) {}
 
     public void onBonemeal(JewelryContext ctx, BonemealEvent event) {}
 

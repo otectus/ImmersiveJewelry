@@ -7,11 +7,10 @@ import com.otectus.immersivejewelry.network.packet.WornAppearancePacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.network.PacketDistributor;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -24,7 +23,7 @@ import java.util.WeakHashMap;
  * ({@link WornAppearancePacket}) sent at most once a tick after a change, and to each player who starts tracking them.
  * Nothing is sent while Curios is the equipment system (Curios syncs its own slots).
  */
-@Mod.EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID)
+@EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID)
 public final class WornAppearanceSync {
     private static final Set<Player> DIRTY = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -42,16 +41,16 @@ public final class WornAppearanceSync {
     }
 
     @SubscribeEvent
-    public static void onTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player) || !DIRTY.remove(player)) return;
+    public static void onTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !DIRTY.remove(player)) return;
         if (!JewelryEquipment.builtinActive()) return;
-        ModNetwork.CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), snapshot(player));
+        ModNetwork.sendToTrackingAndSelf(player, snapshot(player));
     }
 
     @SubscribeEvent
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (!JewelryEquipment.builtinActive() || !(event.getTarget() instanceof Player target) || !(event.getEntity() instanceof ServerPlayer viewer)) return;
-        ModNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer), snapshot(target));
+        ModNetwork.sendToPlayer(viewer, snapshot(target));
     }
 
     @SubscribeEvent

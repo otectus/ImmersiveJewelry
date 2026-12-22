@@ -100,36 +100,36 @@ public final class WornSheet extends Screen {
             wearer.setItemSlot(EquipmentSlot.HEAD, page == 2 && i == 2 ? new ItemStack(Items.IRON_HELMET) : ItemStack.EMPTY);
             wearer.setItemSlot(EquipmentSlot.CHEST, page == 2 && i >= 2 ?
                     new ItemStack(i == 2 ? Items.IRON_CHESTPLATE : Items.ELYTRA) : ItemStack.EMPTY);
-            var skin = new ResourceLocation("minecraft", "textures/entity/player/" + (slim ? "slim/alex" : "wide/steve") + ".png");
+            var skin = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/player/" + (slim ? "slim/alex" : "wide/steve") + ".png");
             var pose = g.pose();
             pose.pushPose();
             pose.translate(center, 25 + scale/2, 150);
             // GUI projection flips winding. Match inventory entity depth so culled settings face the camera.
             pose.scale(scale, scale, -scale);
-            // 1.20.1 inventory light 0 faces -Z. Reflect GUI depth for projection only.
-            pose.last().normal().identity();
+            // The reflected GUI depth axis must also be reflected in the preview's normals.
+            pose.last().normal().identity().scale(1F,1F,-1F);
             pose.mulPose(Axis.YP.rotationDegrees(turn ? (page == 4 ? 75 : 148) : 12));
             com.mojang.blaze3d.platform.Lighting.setupForEntityInInventory();
             var buffer = g.bufferSource();
             if (page != 3) model.renderToBuffer(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(skin)), LightTexture.FULL_BRIGHT,
-                    OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
+                    OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             if (page == 2 && i == 2) {
                 var armor = new net.minecraft.client.model.HumanoidModel<AbstractClientPlayer>(
                         minecraft.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM_OUTER_ARMOR));
                 model.copyPropertiesTo(armor);
                 armor.hat.visible = armor.rightLeg.visible = armor.leftLeg.visible = false;
-                var iron = new ResourceLocation("minecraft", "textures/models/armor/iron_layer_1.png");
+                var iron = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/models/armor/iron_layer_1.png");
                 armor.renderToBuffer(pose, buffer.getBuffer(RenderType.armorCutoutNoCull(iron)),
-                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             } else if (page == 2 && i == 3) {
                 var wings = new net.minecraft.client.model.ElytraModel<AbstractClientPlayer>(
                         minecraft.getEntityModels().bakeLayer(ModelLayers.ELYTRA));
                 pose.pushPose();
                 pose.translate(0, 0, .125F);
                 wings.setupAnim(wearer, 0, 0, 0, 0, 0);
-                var elytra = new ResourceLocation("minecraft", "textures/entity/elytra.png");
+                var elytra = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/entity/elytra.png");
                 wings.renderToBuffer(pose, buffer.getBuffer(RenderType.armorCutoutNoCull(elytra)),
-                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1F, 1F, 1F, 1F);
+                        LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
                 pose.popPose();
             }
             for (var place : WornJewelryRenderer.Place.values()) {

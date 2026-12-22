@@ -27,7 +27,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraftforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -54,7 +54,7 @@ final class WorkstationVisualChecks {
     private static CompletableFuture<Void> reload;
     private static List<String> previousPacks;
     private static Object previousWheel;
-    private static net.minecraftforge.client.ChunkRenderTypeSet previousLayers;
+    private static net.neoforged.neoforge.client.ChunkRenderTypeSet previousLayers;
 
     private static final ResourceLocation PROBE = ImmersiveJewelry.id("visual_probe");
     private static int appleColor;
@@ -239,7 +239,7 @@ final class WorkstationVisualChecks {
         } else if (time == 1210) {
             ClientSmokeTest.reopening = true;
             mc.level.disconnect();
-            mc.clearLevel(new net.minecraft.client.gui.screens.TitleScreen());
+            mc.disconnect(new net.minecraft.client.gui.screens.TitleScreen());
         } else if (time > 1280 && (restored(mc, wp, bp) || time >= 1810)) {
             ClientSmokeTest.reopening = false;
             checks.put("station_reconnected", restored(mc, wp, bp));
@@ -347,11 +347,11 @@ final class WorkstationVisualChecks {
             var wheel = (LapidaryWheelBlockEntity) level.getBlockEntity(wp);
             var bench = (JewelersBenchBlockEntity) level.getBlockEntity(bp);
             var defs = JewelryDefinitions.server();
-            ItemStack jewelry = ClientSmokeTest.piece(defs, "ring", "ruby", "brilliant", new ResourceLocation("minecraft", "gold"), "polished", .9F);
+            ItemStack jewelry = ClientSmokeTest.piece(defs, "ring", "ruby", "brilliant", ResourceLocation.fromNamespaceAndPath("minecraft", "gold"), "polished", .9F);
             ItemStack stone = CutGemItem.create(JewelryData.get(jewelry).orElseThrow().principal());
             if (scene % 3 != 0) {
                 wheel.setStone(RoughGemItem.create(GemData.rough(ImmersiveJewelry.id("ruby"), 1F, .8F, .1F)));
-                bench.setClamp(JewelryFactory.blank(ModItems.RING_BLANK.get(), JewelryFactory.metal(defs, new ResourceLocation("minecraft", "gold")), .85F));
+                bench.setClamp(JewelryFactory.blank(ModItems.RING_BLANK.get(), JewelryFactory.metal(defs, ResourceLocation.fromNamespaceAndPath("minecraft", "gold")), .85F));
                 bench.setTray(0, stone);
             }
             if (scene % 3 == 2) {
@@ -367,7 +367,7 @@ final class WorkstationVisualChecks {
     }
 
     private static ItemStack piece(String gem) {
-        return ClientSmokeTest.piece(JewelryDefinitions.client(), "ring", gem, "brilliant", new ResourceLocation("minecraft", "gold"), "polished", .9F);
+        return ClientSmokeTest.piece(JewelryDefinitions.client(), "ring", gem, "brilliant", ResourceLocation.fromNamespaceAndPath("minecraft", "gold"), "polished", .9F);
     }
 
     private static void prepareRenderPack(Minecraft mc) throws IOException {
@@ -379,7 +379,7 @@ final class WorkstationVisualChecks {
         var override = new java.awt.image.BufferedImage(16,16,java.awt.image.BufferedImage.TYPE_INT_ARGB);
         for (int x = 1; x < 15; x++) for (int y = 1; y < 15; y++) override.setRGB(x,y,0xFF267CBA);
         javax.imageio.ImageIO.write(override, "png", apples.resolve("apple.png").toFile());
-        Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"Test-only workstation rendering overrides\"}}");
+        Files.writeString(root.resolve("pack.mcmeta"), "{\"pack\":{\"pack_format\":34,\"description\":\"Test-only workstation rendering overrides\"}}");
         for (String name : List.of("lapidary_wheel", "jewelers_bench")) {
             try (var input = mc.getResourceManager().getResource(ImmersiveJewelry.id("models/block/" + name + ".json"))
                     .orElseThrow(() -> new IOException("Missing model " + name)).open()) {

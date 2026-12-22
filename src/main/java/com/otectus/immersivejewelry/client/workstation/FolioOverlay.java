@@ -146,7 +146,7 @@ final class FolioOverlay implements ScreenOverlay {
     private int baseMetalRgb() {
         JewelryDefinitions defs = JewelryDefinitions.client();
         MetalRef ref = clampMetal();
-        return ref != null ? JewelryColors.metalColor(defs, ref) : JewelryColors.metalColor(defs, JewelryFactory.metal(defs, new ResourceLocation("minecraft", "gold")));
+        return ref != null ? JewelryColors.metalColor(defs, ref) : JewelryColors.metalColor(defs, JewelryFactory.metal(defs, ResourceLocation.withDefaultNamespace("gold")));
     }
 
     private List<JewelryDesignRecipe> designs() {
@@ -310,11 +310,6 @@ final class FolioOverlay implements ScreenOverlay {
     private void drawPanel(GuiGraphics g, int mouseX, int mouseY, float partialTick, float scale) {
         Font font = Minecraft.getInstance().font;
         boolean contrast = ClientConfig.get(ClientConfig.HIGH_CONTRAST_MINIGAMES);
-        long now = Util.getMillis();
-        if (now - lastTick >= 50L) {
-            search.tick();
-            lastTick = now;
-        }
         int screenW = (int) (g.guiWidth() / scale);
         int screenH = (int) (g.guiHeight() / scale);
         int w = computePanelWidth(screenW);
@@ -546,7 +541,7 @@ final class FolioOverlay implements ScreenOverlay {
                 && bench.bench() != null && bench.bench().clamp().getItem() instanceof JewelryBlankItem;
         Item blankItem = JewelryFactory.blankItemFor(design.form());
         ItemStack blankStack = blankItem == null ? ItemStack.EMPTY
-                : JewelryFactory.blank(blankItem, clampMetal() != null ? clampMetal() : JewelryFactory.metal(defs, new ResourceLocation("minecraft", "gold")), 0.85F);
+                : JewelryFactory.blank(blankItem, clampMetal() != null ? clampMetal() : JewelryFactory.metal(defs, ResourceLocation.withDefaultNamespace("gold")), 0.85F);
         drawMiniIcon(g, blankStack, mx, my - 1);
         Component frameLine = JewelryNames.formName(defs, design.form()).copy()
                 .append(Component.literal(frameReady ? " 1/1" : " 0/1"));

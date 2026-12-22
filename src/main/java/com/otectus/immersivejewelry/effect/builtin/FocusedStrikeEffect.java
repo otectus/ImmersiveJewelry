@@ -6,8 +6,8 @@ import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
 import java.util.Set;
 
@@ -44,10 +44,10 @@ final class FocusedStrikeEffect extends JewelryEffect {
     }
 
     @Override
-    public void onOutgoingDamage(JewelryContext ctx, LivingHurtEvent event) {
+    public void onOutgoingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {
         State s = ctx.state(State::new);
         if (event.getSource().getDirectEntity() == ctx.player() && s.chargedTick == ctx.gameTime()) {
-            event.setAmount(event.getAmount() * (1F + bonus * ctx.power()));
+            event.setNewDamage(event.getNewDamage() * (1F + bonus * ctx.power()));
             s.chargedTick = -1;
         }
     }

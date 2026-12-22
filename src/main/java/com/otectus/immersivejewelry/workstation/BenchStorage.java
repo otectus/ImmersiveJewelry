@@ -134,7 +134,7 @@ public final class BenchStorage {
             setCarried(player, carried);
             return true;
         }
-        if (ItemStack.isSameItemSameTags(there, carried)) {
+        if (ItemStack.isSameItemSameComponents(there, carried)) {
             if (!mayPlace(bench, group, carried)) return false;
             int room = there.getMaxStackSize() - there.getCount();
             int n = Math.min(button == 0 ? carried.getCount() : 1, room);
@@ -194,7 +194,7 @@ public final class BenchStorage {
 
     /** Moves what fits of {@code from} onto {@code carried} when it is the same item; pass 0 leaves full stacks for pass 1. */
     private static boolean take(ItemStack from, ItemStack carried, int pass) {
-        if (from.isEmpty() || !ItemStack.isSameItemSameTags(from, carried)) return false;
+        if (from.isEmpty() || !ItemStack.isSameItemSameComponents(from, carried)) return false;
         if (pass == 0 && from.getCount() >= from.getMaxStackSize()) return false;
         int n = Math.min(from.getCount(), carried.getMaxStackSize() - carried.getCount());
         if (n <= 0) return false;
@@ -213,7 +213,7 @@ public final class BenchStorage {
             if (there.isEmpty()) {
                 if (BenchOperations.STAGING.equals(group)) return false;
                 set(bench, group, index, carried.split(1));
-            } else if (ItemStack.isSameItemSameTags(there, carried) && there.getCount() < there.getMaxStackSize()) {
+            } else if (ItemStack.isSameItemSameComponents(there, carried) && there.getCount() < there.getMaxStackSize()) {
                 there.grow(1);
                 carried.shrink(1);
                 set(bench, group, index, there);
@@ -224,7 +224,7 @@ public final class BenchStorage {
             return true;
         }
         if (there.isEmpty() || !mayTake(bench, group)) return false;
-        if (!carried.isEmpty() && (!ItemStack.isSameItemSameTags(there, carried) || carried.getCount() >= carried.getMaxStackSize())) return false;
+        if (!carried.isEmpty() && (!ItemStack.isSameItemSameComponents(there, carried) || carried.getCount() >= carried.getMaxStackSize())) return false;
         ItemStack one = there.split(1);
         if (carried.isEmpty()) carried = one;
         else carried.grow(1);
@@ -244,7 +244,7 @@ public final class BenchStorage {
         for (int index : targets) {
             if (!inRange(group, index) || places.contains(index)) continue;
             ItemStack there = get(bench, group, index);
-            boolean fits = there.isEmpty() ? !BenchOperations.STAGING.equals(group) : ItemStack.isSameItemSameTags(there, carried)
+            boolean fits = there.isEmpty() ? !BenchOperations.STAGING.equals(group) : ItemStack.isSameItemSameComponents(there, carried)
                     && there.getCount() < there.getMaxStackSize();
             if (fits) places.add(index);
         }

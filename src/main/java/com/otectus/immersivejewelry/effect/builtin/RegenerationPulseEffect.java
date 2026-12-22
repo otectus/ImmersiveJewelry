@@ -7,7 +7,7 @@ import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.Set;
 
@@ -44,7 +44,7 @@ final class RegenerationPulseEffect extends JewelryEffect {
     }
 
     @Override
-    public void onIncomingDamage(JewelryContext ctx, LivingHurtEvent event) {
+    public void onIncomingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {
         ctx.state(State::new).lastHurt = ctx.gameTime();
     }
 

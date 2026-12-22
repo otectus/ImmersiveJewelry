@@ -5,41 +5,39 @@ import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.VanillaGameEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
-import net.minecraftforge.event.entity.living.LivingDamageEvent;
-import net.minecraftforge.event.entity.living.LivingDeathEvent;
-import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingExperienceDropEvent;
-import net.minecraftforge.event.entity.living.LivingFallEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.LootingLevelEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.event.entity.player.AttackEntityEvent;
-import net.minecraftforge.event.entity.player.BonemealEvent;
-import net.minecraftforge.event.entity.player.CriticalHitEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.entity.player.PlayerXpEvent;
-import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.VanillaGameEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingExperienceDropEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.BonemealEvent;
+import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
- * Routes game events to the active jewelry effects that hook them. A player without such an effect costs a map
- * lookup and a bitmask test; nothing scans inventories or parses NBT here.
+ * Routes game events to the active jewelry effects that hook them.
  */
-@Mod.EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID)
+@EventBusSubscriber(modid = ImmersiveJewelry.MOD_ID)
 public final class EffectEvents {
 
     // ------------------------------------------------------------------------------------------------ lifecycle
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) JewelryWearers.tick(player);
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) JewelryWearers.tick(player);
     }
 
     @SubscribeEvent
@@ -77,7 +75,7 @@ public final class EffectEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onHurt(LivingHurtEvent event) {
+    public static void onDamagePre(LivingDamageEvent.Pre event) {
         if (event.getEntity() instanceof ServerPlayer target) {
             JewelryWearers.dispatch(target, JewelryHook.INCOMING_DAMAGE, a -> a.effect.onIncomingDamage(a, event));
         }
@@ -88,10 +86,10 @@ public final class EffectEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onDamage(LivingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer target) || event.getAmount() <= 0F) return;
+    public static void onDamagePost(LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer target) || event.getNewDamage() <= 0F) return;
         JewelryWearers.dispatch(target, JewelryHook.DAMAGE_TAKEN, a -> a.effect.onDamageTaken(a, event));
-        JewelryWear.onDamage(target, event.getAmount());
+        JewelryWear.onDamage(target, event.getNewDamage());
     }
 
     @SubscribeEvent
@@ -109,8 +107,8 @@ public final class EffectEvents {
     }
 
     @SubscribeEvent
-    public static void onLooting(LootingLevelEvent event) {
-        if (event.getDamageSource() != null && event.getDamageSource().getEntity() instanceof ServerPlayer player) {
+    public static void onDrops(LivingDropsEvent event) {
+        if (event.getSource() != null && event.getSource().getEntity() instanceof ServerPlayer player && event.getEntity() != player) {
             JewelryWearers.dispatch(player, JewelryHook.LOOTING, a -> a.effect.onLooting(a, event));
         }
     }
@@ -124,7 +122,7 @@ public final class EffectEvents {
 
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent event) {
-        if (event.getNewTarget() instanceof ServerPlayer player) {
+        if (event.getNewAboutToBeSetTarget() instanceof ServerPlayer player) {
             JewelryWearers.dispatch(player, JewelryHook.TARGETED, a -> a.effect.onTargeted(a, event));
         }
     }
@@ -162,7 +160,7 @@ public final class EffectEvents {
 
     @SubscribeEvent
     public static void onBonemeal(BonemealEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+        if (event.getPlayer() instanceof ServerPlayer player) {
             JewelryWearers.dispatch(player, JewelryHook.BONEMEAL, a -> a.effect.onBonemeal(a, event));
         }
     }

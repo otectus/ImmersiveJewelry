@@ -6,7 +6,7 @@ import com.otectus.immersivejewelry.api.effect.JewelryContext;
 import com.otectus.immersivejewelry.api.effect.JewelryEffect;
 import com.otectus.immersivejewelry.api.effect.JewelryHook;
 import com.otectus.immersivejewelry.data.Json;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.Set;
 
@@ -32,9 +32,9 @@ final class SiphonEffect extends JewelryEffect {
     }
 
     @Override
-    public void onOutgoingDamage(JewelryContext ctx, LivingHurtEvent event) {
+    public void onOutgoingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {
         if (event.getSource().getDirectEntity() != ctx.player() || !ctx.ready("siphon")) return;
-        float heal = Math.min(maxHeal, event.getAmount() * share * ctx.power());
+        float heal = Math.min(maxHeal, event.getNewDamage() * share * ctx.power());
         if (heal <= 0F) return;
         ctx.player().heal(heal);
         if (cooldown > 0) ctx.startCooldown("siphon", cooldown);

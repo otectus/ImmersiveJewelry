@@ -1,12 +1,9 @@
 package com.otectus.immersivejewelry.client.workstation;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.otectus.immersivejewelry.client.workstation.scene.FocusScreen;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.settings.IKeyConflictContext;
-import net.minecraftforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
@@ -14,23 +11,10 @@ import java.util.List;
 /**
  * The keyboard frontend of the workstations: every hands-on action can be done without the mouse, through the same
  * server operations. All rebindable; none needs to be held together with a mouse button. They are read only while a
- * Jewelry station is focused (the station screen is open), so they never clash with walking or other GUI screens.
+ * Jewelry station is focused (the station screen is open), so they never clash with walking.
  */
 public final class WorkstationKeys {
     private static final String CATEGORY = "key.categories.immersive_jewelry.workstation";
-
-    /** Active only while a Jewelry workstation FocusScreen is open, preventing conflicts with generic GUI keys. */
-    public static final IKeyConflictContext FOCUS_SCREEN = new IKeyConflictContext() {
-        @Override
-        public boolean isActive() {
-            return Minecraft.getInstance().screen instanceof FocusScreen;
-        }
-
-        @Override
-        public boolean conflicts(IKeyConflictContext other) {
-            return other == this;
-        }
-    };
 
     public static final KeyMapping RAISE = key("raise", GLFW.GLFW_KEY_UP);
     public static final KeyMapping LOWER = key("lower", GLFW.GLFW_KEY_DOWN);
@@ -49,7 +33,7 @@ public final class WorkstationKeys {
     public static final KeyMapping FOLIO = key("folio", GLFW.GLFW_KEY_B);
     public static final KeyMapping TURN = key("turn", GLFW.GLFW_KEY_R);
     /** The bench's staging drawer: its list of the four staged stacks, opening and shutting it (works with the drawer shut too). */
-    public static final KeyMapping DRAWER = key("drawer", GLFW.GLFW_KEY_I);
+    public static final KeyMapping DRAWER = key("drawer", GLFW.GLFW_KEY_N);
 
     public static final List<KeyMapping> ALL = List.of(RAISE, LOWER, LEFT, RIGHT, APPLY, NEXT, PREVIOUS, TRIM_UP, TRIM_DOWN, TOOL, INSPECT,
             COOL, CONFIRM, FOLIO, TURN, DRAWER);
@@ -59,14 +43,14 @@ public final class WorkstationKeys {
      * in an inventory, that item's entry; at a station, help for the step under way (held: its demonstration).
      */
     public static final KeyMapping HANDBOOK = new KeyMapping("key.immersive_jewelry.handbook", KeyConflictContext.UNIVERSAL,
-            InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), "key.categories.immersive_jewelry");
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.immersive_jewelry");
 
     /** The keys the handbook lists, in reading order. */
     public static final List<KeyMapping> HELP_ORDER = List.of(APPLY, RAISE, LOWER, LEFT, RIGHT, NEXT, PREVIOUS, TRIM_UP, TRIM_DOWN, TURN,
             TOOL, INSPECT, COOL, FOLIO, DRAWER, CONFIRM, HANDBOOK);
 
     private static KeyMapping key(String name, int glfw) {
-        return new KeyMapping("key.immersive_jewelry.workstation." + name, FOCUS_SCREEN, InputConstants.Type.KEYSYM, glfw, CATEGORY);
+        return new KeyMapping("key.immersive_jewelry.workstation." + name, KeyConflictContext.GUI, InputConstants.Type.KEYSYM, glfw, CATEGORY);
     }
 
     public static void register(RegisterKeyMappingsEvent event) {

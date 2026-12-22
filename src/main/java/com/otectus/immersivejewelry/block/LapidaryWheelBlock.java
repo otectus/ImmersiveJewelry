@@ -1,16 +1,20 @@
 package com.otectus.immersivejewelry.block;
 
+import com.mojang.serialization.MapCodec;
 import com.otectus.immersivejewelry.blockentity.LapidaryWheelBlockEntity;
+import com.otectus.immersivejewelry.registry.ModBlockEntities;
 import com.otectus.immersivejewelry.workstation.WheelOperations;
 import com.otectus.immersivejewelry.workstation.WorkSessionManager;
-import com.otectus.immersivejewelry.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -21,11 +25,10 @@ import net.minecraft.world.phys.shapes.Shapes;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The Lapidary Wheel: a faceting machine. Walk up with a stone to mount it (a raw one is appraised once), with a lap to
- * install it, sneak-use with an empty hand to take the stone (it keeps any work on it). Using it otherwise opens the
- * station scene, where the stone is ground by hand (see {@code workstation.WheelOperations}).
+ * The Lapidary Wheel: a faceting machine.
  */
 public class LapidaryWheelBlock extends StationBlock {
+    public static final MapCodec<LapidaryWheelBlock> CODEC = simpleCodec(LapidaryWheelBlock::new);
 
     public LapidaryWheelBlock(Properties properties) {
         super(properties, Shapes.or(
@@ -44,6 +47,11 @@ public class LapidaryWheelBlock extends StationBlock {
                 Block.box(4.5, 11, 10.5, 5.5, 17, 14.5)));
     }
 
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
@@ -58,8 +66,7 @@ public class LapidaryWheelBlock extends StationBlock {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (!state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof LapidaryWheelBlockEntity wheel) {
             WorkSessionManager.onStationRemoved(level, pos);
             wheel.dropContents();
@@ -68,27 +75,34 @@ public class LapidaryWheelBlock extends StationBlock {
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (player.isSecondaryUseActive() && player.getItemInHand(hand).getItem() instanceof BlockItem) return InteractionResult.PASS;
-        if (level.isClientSide) return InteractionResult.SUCCESS;
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (player.isSecondaryUseActive() && stack.getItem() instanceof BlockItem) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
         if (level.getBlockEntity(pos) instanceof LapidaryWheelBlockEntity wheel && player instanceof ServerPlayer sp) {
             WheelOperations.use(sp, wheel, hand);
+            return ItemInteractionResult.CONSUME;
+        }
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (level.getBlockEntity(pos) instanceof LapidaryWheelBlockEntity wheel && player instanceof ServerPlayer sp) {
+            WheelOperations.use(sp, wheel, InteractionHand.MAIN_HAND);
             return InteractionResult.CONSUME;
         }
         return InteractionResult.PASS;
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public boolean hasAnalogOutputSignal(BlockState state) {
+    protected boolean hasAnalogOutputSignal(BlockState state) {
         return true;
     }
 
     @Override
-    @SuppressWarnings("deprecation")
-    public int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof LapidaryWheelBlockEntity wheel && wheel.hasStone() ? 15 : 0;
     }
 }

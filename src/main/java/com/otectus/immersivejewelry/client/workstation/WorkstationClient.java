@@ -20,14 +20,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.event.config.ModConfigEvent;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RecipesUpdatedEvent;
+import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -59,22 +63,20 @@ public final class WorkstationClient {
     public static void init(IEventBus modBus) {
         FocusController.init();
         modBus.addListener(WorkstationClient::onClientSetup);
-        MinecraftForge.EVENT_BUS.addListener(WorkstationClient::commands);
+        NeoForge.EVENT_BUS.addListener(WorkstationClient::commands);
         modBus.addListener(WorkstationClient::onReloadListeners);
         modBus.addListener(WorkstationKeys::register);
         modBus.addListener(WorkstationClient::onConfig);
-        MinecraftForge.EVENT_BUS.addListener(WorkstationClient::onKey);
-        MinecraftForge.EVENT_BUS.addListener(WorkstationClient::onKeyReleased);
-        MinecraftForge.EVENT_BUS.addListener(WorkstationClient::onChar);
+        NeoForge.EVENT_BUS.addListener(WorkstationClient::onKey);
+        NeoForge.EVENT_BUS.addListener(WorkstationClient::onKeyReleased);
+        NeoForge.EVENT_BUS.addListener(WorkstationClient::onChar);
         // The folio's catalogue is rebuilt after anything it is made from changes.
-        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RecipesUpdatedEvent e) -> FolioCatalogue.invalidate());
-        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TagsUpdatedEvent e) -> FolioCatalogue.invalidate());
-        MinecraftForge.EVENT_BUS.addListener(WorkstationClient::onClientTick);
-        MinecraftForge.EVENT_BUS.addListener((TickEvent.RenderTickEvent e) -> {
-            if (e.phase == TickEvent.Phase.START) ClientStations.get().frame();
-        });
-        MinecraftForge.EVENT_BUS.addListener(WorkstationClient::onLogin);
-        MinecraftForge.EVENT_BUS.addListener(WorkstationClient::onLogout);
+        NeoForge.EVENT_BUS.addListener((RecipesUpdatedEvent e) -> FolioCatalogue.invalidate());
+        NeoForge.EVENT_BUS.addListener((TagsUpdatedEvent e) -> FolioCatalogue.invalidate());
+        NeoForge.EVENT_BUS.addListener(WorkstationClient::onClientTick);
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> ClientStations.get().frame());
+        NeoForge.EVENT_BUS.addListener(WorkstationClient::onLogin);
+        NeoForge.EVENT_BUS.addListener(WorkstationClient::onLogout);
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
@@ -85,7 +87,7 @@ public final class WorkstationClient {
         });
     }
 
-    private static void commands(net.minecraftforge.client.event.RegisterClientCommandsEvent event) {
+    private static void commands(RegisterClientCommandsEvent event) {
         event.getDispatcher().register(net.minecraft.commands.Commands.literal("jewelryfocus").executes(ctx -> {
             for (var id : SceneLoader.STATIONS) {
                 String problem = SceneLoader.INSTANCE.problem(id);
@@ -137,7 +139,7 @@ public final class WorkstationClient {
         if (FocusController.get().token(pos) == 0) commandSeq = 0;
         StationView view = ClientStations.get().viewAt(pos);
         if (view == null || view.broken()) {
-            if (Minecraft.getInstance().getConnection() != null) ModNetwork.CHANNEL.sendToServer(new WorkClosePacket(pos, token));
+            if (Minecraft.getInstance().getConnection() != null) ModNetwork.sendToServer(new WorkClosePacket(pos, token));
             StationNotices.show(Component.translatable("workstation.immersive_jewelry.scene_unavailable", "IJ-S1"), true);
             return;
         }
@@ -179,7 +181,7 @@ public final class WorkstationClient {
 
     static void command(BlockPos pos, long workId, WorkCommand command, CompoundTag args) {
         int token = token(pos);
-        if (token != 0) ModNetwork.CHANNEL.sendToServer(new WorkCommandPacket(pos, token, ++commandSeq, workId, command, args));
+        if (token != 0) ModNetwork.sendToServer(new WorkCommandPacket(pos, token, ++commandSeq, workId, command, args));
     }
 
     /** A station command that names no work (the bench's slot gestures, putting the cursor stack away), from the scene. */
@@ -189,7 +191,7 @@ public final class WorkstationClient {
 
     static void sendPreferences() {
         if (Minecraft.getInstance().getConnection() == null) return;
-        ModNetwork.CHANNEL.sendToServer(new WorkPrefsPacket(ClientConfig.get(ClientConfig.LARGER_TARGETS),
+        ModNetwork.sendToServer(new WorkPrefsPacket(ClientConfig.get(ClientConfig.LARGER_TARGETS),
                 ClientConfig.get(ClientConfig.SLOWER_MINIGAMES)));
     }
 
@@ -245,8 +247,7 @@ public final class WorkstationClient {
         });
     }
 
-    private static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         ClientStations.get().tick();
         // Losing the window, or a child screen over the station: every held action is let go at once, and no key is held.

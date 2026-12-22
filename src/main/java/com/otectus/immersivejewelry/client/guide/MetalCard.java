@@ -42,7 +42,7 @@ public class MetalCard extends GuideCard {
             return;
         }
         int top = header(g, context, Component.translatable("book.immersive_jewelry.card.routes"), y);
-        boolean smithingLoaded = net.minecraftforge.fml.ModList.get().isLoaded("immersive_smithing");
+        boolean smithingLoaded = net.neoforged.fml.ModList.get().isLoaded("immersive_smithing");
         long smithing = recipes("smithing/");
         long fallback = recipes("fallback/");
         top = fact(g, context, "route_smithing", Component.translatable(!smithingLoaded ? "book.immersive_jewelry.card.route.absent"

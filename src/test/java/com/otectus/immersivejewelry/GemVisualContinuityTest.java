@@ -33,8 +33,8 @@ class GemVisualContinuityTest {
 
     @Test void braceletSettingsClearTheViseBase() {
         for (String design : List.of("cuff_bracelet", "link_bracelet")) {
-            var layout = DesignLayout.of(new ResourceLocation("immersive_jewelry", "bracelet"),
-                    new ResourceLocation("immersive_jewelry", "designs/" + design), design.startsWith("link") ? 3 : 1, SettingStyle.PRONG);
+            var layout = DesignLayout.of(ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "bracelet"),
+                    ResourceLocation.fromNamespaceAndPath("immersive_jewelry", "designs/" + design), design.startsWith("link") ? 3 : 1, SettingStyle.PRONG);
             for (var socket : layout.sockets()) {
                 float bottom = 17F + (socket.y() - socket.radius()) * 0.5F;
                 assertTrue(bottom > 14.65F, design + " embeds a stone in the vise base");

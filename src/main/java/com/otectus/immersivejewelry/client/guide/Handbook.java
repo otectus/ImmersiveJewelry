@@ -6,10 +6,10 @@ import com.otectus.immersivejewelry.client.workstation.WorkstationKeys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.ScreenEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * Client wiring of the Jeweler's Handbook: the handbook key in the world, over inventory items and at the stations, and the
@@ -17,9 +17,9 @@ import net.minecraftforge.event.TickEvent;
  */
 public final class Handbook {
     public static void init() {
-        MinecraftForge.EVENT_BUS.addListener(Handbook::onClientTick);
-        MinecraftForge.EVENT_BUS.addListener(Handbook::onScreenKey);
-        MinecraftForge.EVENT_BUS.addListener(Handbook::onLogout);
+        NeoForge.EVENT_BUS.addListener(Handbook::onClientTick);
+        NeoForge.EVENT_BUS.addListener(Handbook::onScreenKey);
+        NeoForge.EVENT_BUS.addListener(Handbook::onLogout);
     }
 
     private static boolean held() {
@@ -29,8 +29,7 @@ public final class Handbook {
                 && InputConstants.isKeyDown(mc.getWindow().getWindow(), key.getValue());
     }
 
-    private static void onClientTick(TickEvent.ClientTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    private static void onClientTick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         // In the world with no screen: the book, at the page last read.
         while (WorkstationKeys.HANDBOOK.consumeClick()) {
@@ -40,7 +39,7 @@ public final class Handbook {
     }
 
     private static void onScreenKey(ScreenEvent.KeyPressed.Pre event) {
-        if (WorkstationKeys.HANDBOOK.isUnbound() || !WorkstationKeys.HANDBOOK.matches(event.getKeyCode(), event.getScanCode())) return;
+        if (!WorkstationKeys.HANDBOOK.matches(event.getKeyCode(), event.getScanCode())) return;
         // A text field at the station (the folio's search) owns every key: H is a letter there, not help.
         if (WorkstationClient.textInputActive()) return;
         if (com.otectus.immersivejewelry.client.workstation.scene.ClientStations.isStationScreen(event.getScreen())) {

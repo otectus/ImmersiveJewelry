@@ -1,9 +1,9 @@
 package com.otectus.immersivejewelry.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.otectus.immersivejewelry.ImmersiveJewelry;
 import com.otectus.immersivejewelry.api.gem.GemData;
 import com.otectus.immersivejewelry.api.jewelry.JewelryData;
-import com.otectus.immersivejewelry.api.jewelry.JewelryNbt;
 import com.otectus.immersivejewelry.client.particle.GemParticle;
 import com.otectus.immersivejewelry.client.render.JewelersBenchRenderer;
 import com.otectus.immersivejewelry.client.render.LapidaryWheelRenderer;
@@ -11,35 +11,34 @@ import com.otectus.immersivejewelry.client.screen.JewelrySlotsScreen;
 import com.otectus.immersivejewelry.config.ClientConfig;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.data.cut.CutDefinition;
+import com.otectus.immersivejewelry.item.RoughGemItem;
 import com.otectus.immersivejewelry.jewelry.ClientHooks;
 import com.otectus.immersivejewelry.recipe.JewelryDesignRecipe;
 import com.otectus.immersivejewelry.registry.ModBlockEntities;
 import com.otectus.immersivejewelry.registry.ModItems;
 import com.otectus.immersivejewelry.registry.ModMenus;
 import com.otectus.immersivejewelry.registry.ModParticles;
-import com.otectus.immersivejewelry.registry.ModRecipeTypes;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.EntityRenderersEvent;
-import net.minecraftforge.client.event.ModelEvent;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.client.event.RegisterParticleProvidersEvent;
-import net.minecraftforge.client.settings.KeyConflictContext;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.List;
 
-/** Client-only mod-bus registration. Reached only through DistExecutor, so it never loads on a server. */
+/** Client-only mod-bus registration. */
 public final class ClientSetup {
     public static final ResourceLocation CUT_PROPERTY = ImmersiveJewelry.id("cut");
     public static final ResourceLocation FORM_PROPERTY = ImmersiveJewelry.id("form");
@@ -50,29 +49,33 @@ public final class ClientSetup {
     public static void init(IEventBus modBus) {
         modBus.addListener(ClientSetup::onClientSetup);
         modBus.addListener(ClientSetup::onRegisterRenderers);
+        modBus.addListener(ClientSetup::onRegisterScreens);
         modBus.addListener(StationNotices::register);
         modBus.addListener(JewelryColors::register);
         modBus.addListener(ClientSetup::onParticles);
         modBus.addListener(MaskedItemModel::register);
         modBus.addListener(ClientSetup::onModelsReloaded);
         modBus.addListener(ClientSetup::onKeys);
-        MinecraftForge.EVENT_BUS.register(ClientEvents.class);
+        NeoForge.EVENT_BUS.register(ClientEvents.class);
         com.otectus.immersivejewelry.client.workstation.WorkstationClient.init(modBus);
         com.otectus.immersivejewelry.client.presentation.Presentation.init(modBus);
         com.otectus.immersivejewelry.client.guide.Handbook.init();
     }
 
+    private static void onRegisterScreens(RegisterMenuScreensEvent event) {
+        event.register(ModMenus.JEWELRY_SLOTS.get(), JewelrySlotsScreen::new);
+    }
+
     private static void onClientSetup(FMLClientSetupEvent event) {
         ClientHooks.shiftDown = Screen::hasShiftDown;
         ClientHooks.advancedTooltipsEnabled = () -> ClientConfig.get(ClientConfig.SHOW_ADVANCED_TOOLTIPS);
+        ClientHooks.openHandbook = com.otectus.immersivejewelry.client.guide.HandbookNavigator::openBook;
         ClientHooks.sketchDesigns = () -> {
             var level = Minecraft.getInstance().level;
             if (level == null) return List.of();
-            return level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get()).stream()
+            return JewelryDesignRecipe.all(level.getRecipeManager()).stream()
                     .filter(JewelryDesignRecipe::sketch).map(JewelryDesignRecipe::getId).sorted().toList();
         };
-        // The demonstrations: the plugin, the handbook's Watch buttons and Ponder's scene time (client/compat/ponder only).
-        // Optional: without Ponder the package is never loaded and the handbook's default launcher says lessons are unavailable.
         if (com.otectus.immersivejewelry.client.presentation.OptionalLibraries.ponder()) {
             event.enqueueWork(com.otectus.immersivejewelry.client.compat.ponder.JewelryPonder::init);
         }
@@ -83,18 +86,15 @@ public final class ClientSetup {
             ItemProperties.register(ModItems.CUT_GEM.get(), CUT_PROPERTY, (stack, level, entity, seed) -> stoneCut(stack));
             ItemProperties.register(ModItems.UNFINISHED_JEWELRY.get(), FORM_PROPERTY, (stack, level, entity, seed) -> carrierForm(stack));
             ItemProperties.register(ModItems.DESIGN_SKETCH.get(), SKETCH_PROPERTY, (stack, level, entity, seed) -> sketchDesign(stack));
-            MenuScreens.register(ModMenus.JEWELRY_SLOTS.get(), JewelrySlotsScreen::new);
         });
     }
 
-    /** 0 without a stone, else the cut's model index / 10 (round 0.1, brilliant 0.2, emerald 0.3, cabochon 0.4). */
     private static float jewelryCut(ItemStack stack) {
         JewelryData data = JewelryData.get(stack).orElse(null);
         if (data == null || data.principal() == null || !data.principal().isCut()) return 0F;
         return cutIndex(data.principal().cut());
     }
 
-    /** Unfinished jewelry draws its frame's form: ring 0.1, amulet 0.2, bracelet 0.3, circlet 0.4. */
     private static float carrierForm(ItemStack stack) {
         return com.otectus.immersivejewelry.item.UnfinishedJewelryItem.contents(stack).map(c -> {
             ResourceLocation form = c.frame().getItem() instanceof com.otectus.immersivejewelry.item.JewelryBlankItem blank ? blank.form()
@@ -110,7 +110,7 @@ public final class ClientSetup {
     }
 
     private static float stoneCut(ItemStack stack) {
-        GemData data = GemData.load(JewelryNbt.root(stack)).orElse(null);
+        GemData data = RoughGemItem.data(stack).orElse(null);
         return data == null ? 0.1F : cutIndex(data.cut());
     }
 

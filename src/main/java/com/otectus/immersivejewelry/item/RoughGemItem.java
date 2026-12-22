@@ -5,13 +5,12 @@ import com.otectus.immersivejewelry.api.jewelry.JewelryNbt;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.jewelry.JewelryNames;
 import com.otectus.immersivejewelry.jewelry.JewelryTooltips;
+import com.otectus.immersivejewelry.registry.ModDataComponents;
 import com.otectus.immersivejewelry.registry.ModItems;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,12 +24,15 @@ public class RoughGemItem extends Item {
 
     public static ItemStack create(GemData data) {
         ItemStack stack = new ItemStack(ModItems.ROUGH_GEM.get());
-        JewelryNbt.write(stack, data.save());
+        stack.set(ModDataComponents.GEM_DATA.get(), data);
         return stack;
     }
 
     public static Optional<GemData> data(ItemStack stack) {
-        return GemData.load(JewelryNbt.root(stack));
+        if (stack.isEmpty()) return Optional.empty();
+        GemData direct = stack.get(ModDataComponents.GEM_DATA.get());
+        if (direct != null) return Optional.of(direct);
+        return GemData.load(JewelryNbt.legacyRoot(stack));
     }
 
     @Override
@@ -40,7 +42,7 @@ public class RoughGemItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         data(stack).ifPresent(d -> JewelryTooltips.gem(d, JewelryDefinitions.client(), lines));
     }
 }

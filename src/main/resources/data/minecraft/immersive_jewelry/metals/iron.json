@@ -9,6 +9,6 @@
     "magic": 0.9
   },
   "repair": {
-    "tag": "forge:nuggets/iron"
+    "tag": "c:nuggets/iron"
   }
 }

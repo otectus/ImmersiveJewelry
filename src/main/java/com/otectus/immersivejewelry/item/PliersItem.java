@@ -32,7 +32,7 @@ public class PliersItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("tooltip.immersive_jewelry.pliers").withStyle(ChatFormatting.GRAY));
         if (precision > 1F) {
             lines.add(Component.translatable("tooltip.immersive_jewelry.pliers.precision", Math.round((precision - 1F) * 100))

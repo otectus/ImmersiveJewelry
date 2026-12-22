@@ -59,8 +59,7 @@ public final class StationStates {
     static JewelryDesignRecipe design(JewelersBenchBlockEntity bench, @Nullable BenchWork work) {
         ResourceLocation id = work != null ? work.design() : JewelryData.get(bench.clamp()).map(JewelryData::design).orElse(null);
         if (id == null || Minecraft.getInstance().level == null) return null;
-        return Minecraft.getInstance().level.getRecipeManager().byKey(id).filter(r -> r instanceof JewelryDesignRecipe)
-                .map(r -> (JewelryDesignRecipe) r).orElse(null);
+        return JewelryDesignRecipe.byId(Minecraft.getInstance().level.getRecipeManager(), id).orElse(null);
     }
 
     @Nullable

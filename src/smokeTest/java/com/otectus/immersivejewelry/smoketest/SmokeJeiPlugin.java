@@ -12,7 +12,7 @@ public class SmokeJeiPlugin implements IModPlugin {
 
     @Override
     public ResourceLocation getPluginUid() {
-        return new ResourceLocation(SmokeTestAgent.MOD_ID, "jei");
+        return ResourceLocation.fromNamespaceAndPath(SmokeTestAgent.MOD_ID, "jei");
     }
 
     @Override

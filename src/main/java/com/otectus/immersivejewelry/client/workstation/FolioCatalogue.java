@@ -58,7 +58,7 @@ final class FolioCatalogue {
         Object now = List.of(invalidations, System.identityHashCode(mc.level.getRecipeManager()), System.identityHashCode(defs),
                 mc.getLanguageManager().getSelected());
         if (Objects.equals(now, stamp)) return entries;
-        List<JewelryDesignRecipe> designs = new ArrayList<>(mc.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get()));
+        List<JewelryDesignRecipe> designs = new ArrayList<>(JewelryDesignRecipe.all(mc.level.getRecipeManager()));
         designs.sort(Comparator.comparingInt(JewelryDesignRecipe::sortOrder).thenComparing(r -> r.getId().toString()));
         List<Entry> built = new ArrayList<>(designs.size());
         for (JewelryDesignRecipe d : designs) built.add(new Entry(d, text(defs, d)));

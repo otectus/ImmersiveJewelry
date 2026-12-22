@@ -12,6 +12,7 @@ import com.otectus.immersivejewelry.workstation.BenchPlanner;
 import com.otectus.immersivejewelry.recipe.JewelryDesignRecipe;
 import com.otectus.immersivejewelry.registry.ModRecipeTypes;
 import com.otectus.immersivejewelry.util.Inventories;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -19,9 +20,8 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraftforge.gametest.GameTestHolder;
-import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashSet;
 import java.util.List;
@@ -42,7 +42,7 @@ public final class DataGameTests {
         for (String gem : List.of("diamond", "emerald", "amethyst", "lapis", "quartz", "ruby", "sapphire", "topaz", "onyx")) {
             h.assertTrue(d.gem(ImmersiveJewelry.id(gem)) != null, "Gem " + gem + " is defined");
         }
-        h.assertTrue(d.metalDefinition(new ResourceLocation("minecraft", "gold")) != null, "Gold has a jewelry profile");
+        h.assertTrue(d.metalDefinition(ResourceLocation.fromNamespaceAndPath("minecraft", "gold")) != null, "Gold has a jewelry profile");
         h.assertTrue(d.gemForSource(new ItemStack(Items.DIAMOND)) == d.gem(ImmersiveJewelry.id("diamond")), "A diamond is a rough diamond");
         h.assertTrue(d.gemForSource(new ItemStack(Items.AMETHYST_SHARD)) == d.gem(ImmersiveJewelry.id("amethyst")), "An amethyst shard is a rough amethyst");
         h.assertTrue(d.gemForSource(new ItemStack(Items.DIRT)) == null, "Dirt is not a gem");
@@ -53,21 +53,21 @@ public final class DataGameTests {
     @GameTest(template = "empty")
     public static void emptyTagsHaveNoItems(GameTestHelper h) {
         JewelryDefinitions d = JewelryDefinitions.server();
-        h.assertTrue(Inventories.isEmpty(Ingredient.of(ItemTags.create(new ResourceLocation("forge", "nuggets/no_such_metal")))), "An empty tag has no items");
+        h.assertTrue(Inventories.isEmpty(Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "nuggets/no_such_metal")))), "An empty tag has no items");
         h.assertTrue(d.gemForSource(new ItemStack(Items.BARRIER)) == null, "A barrier is not the rough stone of a gem whose tag is empty");
-        Ingredient copper = BenchPlanner.repairIngredient(d, JewelryFactory.metal(d, new ResourceLocation("minecraft", "copper")));
+        Ingredient copper = BenchPlanner.repairIngredient(d, JewelryFactory.metal(d, ResourceLocation.fromNamespaceAndPath("minecraft", "copper")));
         h.assertTrue(copper != null && copper.test(new ItemStack(Items.COPPER_INGOT)), "Copper frames repair with copper ingots");
-        Ingredient netherite = BenchPlanner.repairIngredient(d, JewelryFactory.metal(d, new ResourceLocation("minecraft", "netherite")));
+        Ingredient netherite = BenchPlanner.repairIngredient(d, JewelryFactory.metal(d, ResourceLocation.fromNamespaceAndPath("minecraft", "netherite")));
         h.assertTrue(netherite != null && netherite.test(new ItemStack(Items.NETHERITE_SCRAP)), "Netherite frames repair with scrap, as defined");
         // An undefined metal falls back from its nugget tag (empty: vanilla has no netherite nuggets) to its ingot tag.
-        Ingredient fallback = BenchPlanner.repairIngredient(d, MetalRef.of(new ResourceLocation("gametest", "netherite")));
+        Ingredient fallback = BenchPlanner.repairIngredient(d, MetalRef.of(ResourceLocation.fromNamespaceAndPath("gametest", "netherite")));
         h.assertTrue(fallback != null && fallback.test(new ItemStack(Items.NETHERITE_INGOT)), "An empty nugget tag falls back to ingots");
         // Silver's nuggets and ingots come from other mods; without them there is no repair, rather than a barrier.
-        h.assertTrue(BenchPlanner.repairIngredient(d, JewelryFactory.metal(d, new ResourceLocation("forge", "silver"))) == null
-                || !ForgeRegistries.ITEMS.tags().getTag(ItemTags.create(new ResourceLocation("forge", "ingots/silver"))).isEmpty(), "No silver, no repair");
-        Ingredient gold = BenchPlanner.repairIngredient(d, JewelryFactory.metal(d, new ResourceLocation("minecraft", "gold")));
+        h.assertTrue(BenchPlanner.repairIngredient(d, JewelryFactory.metal(d, ResourceLocation.fromNamespaceAndPath("c", "silver"))) == null
+                || BuiltInRegistries.ITEM.getTag(ItemTags.create(ResourceLocation.fromNamespaceAndPath("c", "ingots/silver"))).map(s -> s.size() > 0).orElse(false), "No silver, no repair");
+        Ingredient gold = BenchPlanner.repairIngredient(d, JewelryFactory.metal(d, ResourceLocation.fromNamespaceAndPath("minecraft", "gold")));
         h.assertTrue(gold != null && gold.test(new ItemStack(Items.GOLD_NUGGET)), "Gold frames repair with gold nuggets");
-        h.assertTrue(Inventories.display(Ingredient.of(ItemTags.create(new ResourceLocation("forge", "gems/no_such_gem"))), 1).isEmpty(),
+        h.assertTrue(Inventories.display(Ingredient.of(ItemTags.create(ResourceLocation.fromNamespaceAndPath("forge", "gems/no_such_gem"))), 1).isEmpty(),
                 "An empty tag displays as nothing, not a barrier");
         h.succeed();
     }
@@ -97,17 +97,17 @@ public final class DataGameTests {
     @GameTest(template = "empty")
     public static void aDatapackAddsAGemWithoutJava(GameTestHelper h) {
         JewelryDefinitions d = JewelryDefinitions.server();
-        GemDefinition moon = d.gem(new ResourceLocation("gametest_pack", "moonstone"));
+        GemDefinition moon = d.gem(ResourceLocation.fromNamespaceAndPath("gametest_pack", "moonstone"));
         h.assertTrue(moon != null, "The datapack moonstone is loaded");
         h.assertTrue(moon.supports(ImmersiveJewelry.id("cabochon")) && !moon.supports(ImmersiveJewelry.id("brilliant")), "Its cuts come from data");
-        h.assertTrue(d.traitFor(moon).id().equals(new ResourceLocation("gametest_pack", "lunar")), "and its trait too");
+        h.assertTrue(d.traitFor(moon).id().equals(ResourceLocation.fromNamespaceAndPath("gametest_pack", "lunar")), "and its trait too");
         h.assertTrue(d.gemForSource(new ItemStack(Items.PRISMARINE_CRYSTALS)) == moon, "Prismarine crystals are rough moonstones");
         h.succeed();
     }
 
     @GameTest(template = "empty")
     public static void designsLoadAsRecipes(GameTestHelper h) {
-        List<JewelryDesignRecipe> designs = h.getLevel().getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get());
+        List<JewelryDesignRecipe> designs = JewelryDesignRecipe.all(h.getLevel().getRecipeManager());
         h.assertTrue(designs.size() >= 10, "Ten designs, got " + designs.size());
         long sketches = designs.stream().filter(JewelryDesignRecipe::sketch).count();
         h.assertTrue(sketches >= 4, "Advanced designs are learned from sketches, got " + sketches);

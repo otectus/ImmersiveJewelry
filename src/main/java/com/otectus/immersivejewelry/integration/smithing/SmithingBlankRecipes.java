@@ -11,10 +11,10 @@ import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.data.form.FormDefinition;
 import com.otectus.immersivejewelry.data.metal.MetalDefinition;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -36,14 +36,14 @@ final class SmithingBlankRecipes implements ISmithingRecipeProvider {
     public Collection<SmithingRecipe> recipes(MaterialRegistry materials, RegistryAccess access) {
         List<SmithingRecipe> out = new ArrayList<>();
         JewelryDefinitions defs = JewelryDefinitions.server();
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         var existing = server == null ? null : server.getRecipeManager();
         for (MaterialFamily family : materials.families()) {
             if (SmithingIntegration.blacklisted(family.id().toString())) continue;
             MetalDefinition def = defs.metalDefinition(family.id());
             MetalRef metal = def != null ? MetalRef.of(family.id(), def.name(), def.color()) : MetalRef.of(family.id(), family.displayName(), family.tint());
             for (FormDefinition form : defs.forms()) {
-                Item blank = ForgeRegistries.ITEMS.getValue(form.blank());
+                Item blank = BuiltInRegistries.ITEM.getOptional(form.blank()).orElse(null);
                 if (blank == null || blank == net.minecraft.world.item.Items.AIR) continue;
                 ItemStack result = new ItemStack(blank);
                 BlankData.of(metal, 0.5F).apply(result);

@@ -4,7 +4,6 @@ import com.otectus.immersivejewelry.api.gem.GemDamage;
 import com.otectus.immersivejewelry.api.gem.GemData;
 import com.otectus.immersivejewelry.api.jewelry.BlankData;
 import com.otectus.immersivejewelry.api.jewelry.JewelryData;
-import com.otectus.immersivejewelry.api.jewelry.JewelryNbt;
 import com.otectus.immersivejewelry.api.jewelry.MetalRef;
 import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.client.screen.JewelryGui;
@@ -22,7 +21,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import org.jetbrains.annotations.Nullable;
 
 import com.otectus.immersivejewelry.item.UnfinishedJewelryItem;
@@ -63,10 +62,10 @@ public final class JewelryColors {
     }
 
     public static void register(RegisterColorHandlersEvent.Item event) {
-        event.register((stack, layer) -> jewelry(stack, layer), ModItems.RING.get(), ModItems.AMULET.get(), ModItems.BRACELET.get(), ModItems.CIRCLET.get());
-        event.register((stack, layer) -> blank(stack, layer), ModItems.RING_BLANK.get(), ModItems.AMULET_FRAME.get(),
+        event.register((stack, layer) -> JewelryPalette.ALPHA_MASK | jewelry(stack, layer), ModItems.RING.get(), ModItems.AMULET.get(), ModItems.BRACELET.get(), ModItems.CIRCLET.get());
+        event.register((stack, layer) -> JewelryPalette.ALPHA_MASK | blank(stack, layer), ModItems.RING_BLANK.get(), ModItems.AMULET_FRAME.get(),
                 ModItems.BRACELET_BLANK.get(), ModItems.CIRCLET_FRAME.get());
-        event.register((stack, layer) -> stone(stack, layer), ModItems.ROUGH_GEM.get(), ModItems.CUT_GEM.get());
+        event.register((stack, layer) -> JewelryPalette.ALPHA_MASK | stone(stack, layer), ModItems.ROUGH_GEM.get(), ModItems.CUT_GEM.get());
         event.register((stack, layer) -> JewelryPalette.ALPHA_MASK | tint(stack, layer), ModItems.UNFINISHED_JEWELRY.get());
     }
 

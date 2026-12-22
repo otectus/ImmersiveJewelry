@@ -10,6 +10,6 @@
     "mobility": 1.05
   },
   "repair": {
-    "tag": "forge:ingots/copper"
+    "tag": "c:ingots/copper"
   }
 }

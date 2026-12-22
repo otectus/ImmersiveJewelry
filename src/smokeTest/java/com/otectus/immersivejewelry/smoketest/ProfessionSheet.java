@@ -12,6 +12,7 @@ import net.minecraft.world.entity.monster.ZombieVillager;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.npc.VillagerData;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Test-only preview of both profession-layer meshes through Minecraft's entity renderer. */
 final class ProfessionSheet extends Screen {
@@ -58,6 +59,6 @@ final class ProfessionSheet extends Screen {
         entity.setYBodyRot(facing);
         entity.setYHeadRot(facing);
         Quaternionf pose = new Quaternionf().rotateZ((float) Math.PI);
-        InventoryScreen.renderEntityInInventory(graphics, x, y, 64, pose, new Quaternionf(), entity);
+        InventoryScreen.renderEntityInInventory(graphics, x, y, 64, new Vector3f(), pose, new Quaternionf(), entity);
     }
 }

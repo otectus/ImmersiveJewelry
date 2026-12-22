@@ -1,6 +1,6 @@
 package com.otectus.immersivejewelry.smoketest;
 
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.fml.common.Mod;
 
 /**
  * Test-only companion mod used by {@code runClient -PsmokeTest}. It does nothing unless the system property

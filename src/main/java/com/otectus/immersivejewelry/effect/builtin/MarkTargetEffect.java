@@ -9,7 +9,7 @@ import com.otectus.immersivejewelry.data.Json;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.Set;
 import java.util.UUID;
@@ -42,12 +42,12 @@ final class MarkTargetEffect extends JewelryEffect {
     }
 
     @Override
-    public void onOutgoingDamage(JewelryContext ctx, LivingHurtEvent event) {
+    public void onOutgoingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {
         LivingEntity target = event.getEntity();
         State s = ctx.state(State::new);
         long now = ctx.gameTime();
         if (target.getUUID().equals(s.marked) && now < s.until) {
-            event.setAmount(event.getAmount() * (1F + bonus * ctx.power()));
+            event.setNewDamage(event.getNewDamage() * (1F + bonus * ctx.power()));
         } else if (event.getSource().getDirectEntity() == ctx.player()) {
             int ticks = ctx.duration(duration);
             s.marked = target.getUUID();

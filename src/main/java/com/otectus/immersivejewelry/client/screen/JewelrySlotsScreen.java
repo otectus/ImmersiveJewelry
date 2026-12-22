@@ -12,8 +12,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * The built-in jewelry equipment screen (when Curios is absent): walnut-framed parchment container with a recessed
- * dark-wood and green-baize-felt velvet jewelry case housing the five jewelry slots above the player's inventory.
+ * The built-in jewelry slots (when Curios is not the equipment system), as a vanilla container: the standard panel and
+ * slots, dark grey labels, and an outline of each piece in its empty slot, like the armour slots.
  */
 public class JewelrySlotsScreen extends AbstractContainerScreen<JewelrySlotsMenu> {
 
@@ -41,7 +41,7 @@ public class JewelrySlotsScreen extends AbstractContainerScreen<JewelrySlotsMenu
                     VanillaGui.feltSlot(g, x, y);
                 } else {
                     VanillaGui.slot(g, x, y);
-                    ResourceLocation icon = new ResourceLocation(ImmersiveJewelry.MOD_ID,
+                    ResourceLocation icon = ResourceLocation.fromNamespaceAndPath(ImmersiveJewelry.MOD_ID,
                             "textures/gui/slot/empty_" + SlotType.forIndex(slot.index).id() + ".png");
                     g.blit(icon, x + 1, y + 1, 0, 0, 16, 16, 16, 16);
                 }
@@ -59,7 +59,7 @@ public class JewelrySlotsScreen extends AbstractContainerScreen<JewelrySlotsMenu
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        renderBackground(g);
+        renderBackground(g, mouseX, mouseY, partialTick);
         super.render(g, mouseX, mouseY, partialTick);
         if (hoveredSlot != null && hoveredSlot.index < SlotType.TOTAL && !hoveredSlot.hasItem()) {
             g.renderTooltip(font, Component.translatable("slot.immersive_jewelry." + SlotType.forIndex(hoveredSlot.index).id()), mouseX, mouseY);

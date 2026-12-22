@@ -26,7 +26,7 @@ public record FinishDefinition(ResourceLocation id, float gemPotency, float inte
         int count = 0;
         if (o.has("cost")) {
             JsonObject c = GsonHelper.getAsJsonObject(o, "cost");
-            cost = Ingredient.fromJson(c.get("ingredient"), false);
+            cost = Json.parseIngredient(c.get("ingredient"));
             count = Json.integer(c, "count", 1, 1, 64);
         }
         String key = id.getNamespace() + "." + id.getPath().replace('/', '.');

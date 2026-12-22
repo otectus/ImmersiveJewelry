@@ -86,9 +86,8 @@ public class ImmersiveJewelryJeiPlugin implements IModPlugin {
         JewelryDefinitions defs = JewelryDefinitions.client();
         registration.addRecipes(GemCuttingCategory.TYPE, defs.gems().stream().filter(g -> !g.auto() || g.hasSources()).toList());
         if (Minecraft.getInstance().level != null) {
-            registration.addRecipes(DesignCategory.TYPE, new ArrayList<>(Minecraft.getInstance().level.getRecipeManager()
-                    .getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get())).stream()
-                    .sorted(java.util.Comparator.comparingInt(JewelryDesignRecipe::sortOrder)).toList());
+            registration.addRecipes(DesignCategory.TYPE, new ArrayList<>(JewelryDesignRecipe.all(Minecraft.getInstance().level.getRecipeManager()))
+                    .stream().sorted(java.util.Comparator.comparingInt(JewelryDesignRecipe::sortOrder)).toList());
         }
         ItemStack example = example(defs);
         List<ReferenceCategory.Entry> finishing = new ArrayList<>();
@@ -105,7 +104,7 @@ public class ImmersiveJewelryJeiPlugin implements IModPlugin {
         List<ReferenceCategory.Entry> rework = new ArrayList<>();
         if (!example.isEmpty()) {
             Item blank = JewelryFactory.blankItemFor(com.otectus.immersivejewelry.jewelry.JewelryForms.RING);
-            ItemStack frame = blank == null ? ItemStack.EMPTY : JewelryFactory.blank(blank, JewelryFactory.metal(defs, new ResourceLocation("minecraft", "gold")), 0.75F);
+            ItemStack frame = blank == null ? ItemStack.EMPTY : JewelryFactory.blank(blank, JewelryFactory.metal(defs, ResourceLocation.fromNamespaceAndPath("minecraft", "gold")), 0.75F);
             ItemStack stone = JewelryData.get(example).map(d -> CutGemItem.create(d.principal())).orElse(ItemStack.EMPTY);
             rework.add(new ReferenceCategory.Entry(List.of(List.of(example)), new ItemStack(ModItems.JEWELERS_PLIERS.get()), List.of(List.of(frame), List.of(stone)),
                     Component.translatable("jei.immersive_jewelry.remove_title"), Component.translatable("jei.immersive_jewelry.remove_text")));
@@ -140,7 +139,7 @@ public class ImmersiveJewelryJeiPlugin implements IModPlugin {
         CutDefinition cut = JewelryFactory.preferredCut(defs, gem);
         if (cut == null) return ItemStack.EMPTY;
         GemData stone = JewelryFactory.sampleCut(gem, cut, 0.85F);
-        MetalRef gold = JewelryFactory.metal(defs, new ResourceLocation("minecraft", "gold"));
+        MetalRef gold = JewelryFactory.metal(defs, ResourceLocation.fromNamespaceAndPath("minecraft", "gold"));
         FormDefinition form = defs.form(com.otectus.immersivejewelry.jewelry.JewelryForms.RING);
         return JewelryFactory.jewelry(form != null ? form.id() : com.otectus.immersivejewelry.jewelry.JewelryForms.RING, gold, List.of(stone), null,
                 ImmersiveJewelry.id("polished"), 0.8F, 0.85F, null);

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only visual contract for one loader. Run in the loader project directory."""
+import argparse
 import json
 import math
 import subprocess
@@ -9,9 +10,7 @@ from pathlib import Path
 
 from PIL import Image
 
-SHARED = Path(__file__).resolve().parents[1]
-NEO = SHARED / 'neoforge-1.21.1'
-ROOT = NEO if Path.cwd().resolve() == NEO else SHARED
+ROOT = Path(__file__).resolve().parents[1]
 ASSETS = Path('src/main/resources/assets/immersive_jewelry')
 A = ROOT / ASSETS
 NS = 'immersive_jewelry:'
@@ -155,11 +154,10 @@ def rig(name):
 
 
 def items():
-    loader = ('neoforge' if ROOT == NEO else 'forge') + ':'
     for path in (A/'models/item').glob('*.json'):
         data = json.loads(path.read_text())
         if 'loader' in data:
-            assert data['loader'] in {NS+'masked_item',loader+'separate_transforms'},path
+            assert data['loader'] in {NS+'masked_item','neoforge:separate_transforms'},path
         for ref in [data.get('parent','')]+[o['model'] for o in data.get('overrides',[])]:
             if ref.startswith(NS):
                 assert (A/'models'/(ref.removeprefix(NS)+'.json')).exists(),ref
@@ -182,14 +180,14 @@ def items():
         assert used=={p for p in range(256) if particle.getpixel((p%16,p//16))[3]},path
 
 
-def parity():
+def parity(forge):
     for directory in ['textures','workstations','geo','animations','models','blockstates',
                       'lang','particles','patchouli_books','player_animation','ponder']:
         def files(root):
             return {p.relative_to(root/ASSETS) for p in (root/ASSETS/directory).rglob('*') if p.is_file()}
-        assert files(SHARED)==files(NEO),directory
+        assert files(forge)==files(ROOT),directory
         for rel in files(ROOT):
-            a,b = (root/ASSETS/rel for root in [SHARED,NEO])
+            a,b = (root/ASSETS/rel for root in [forge,ROOT])
             if rel.suffix=='.png':
                 with Image.open(a) as first, Image.open(b) as second:
                     assert first.size==second.size and first.convert('RGBA').tobytes()==second.convert('RGBA').tobytes(),rel
@@ -203,10 +201,13 @@ def parity():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--forge-root', type=Path, help='Also compare assets against a Forge checkout of main')
+    args = parser.parse_args()
     if not __debug__:
         raise SystemExit('Visual validation requires Python assertions')
     for task in ['rigs','textures','worn','resources','book','poses','ponder']:
-        script = (SHARED if task=='rigs' else ROOT)/'tools'/f'generate_{task}.py'
+        script = ROOT/'tools'/f'generate_{task}.py'
         subprocess.run([sys.executable,'-B',script,'--check'],cwd=ROOT,check=True)
     subprocess.run([sys.executable,'-B','tools/lint_art.py'],cwd=ROOT,check=True)
     for name in ['lapidary_wheel','jewelers_bench']:
@@ -234,7 +235,8 @@ def main():
         assert dispatch['base']['parent']==NS+'item/'+name+'_held'
         assert dispatch['perspectives']['gui']['textures']['layer0']==NS+'item/'+name
     items()
-    parity()
+    if args.forge_root:
+        parity(args.forge_root)
     print(ROOT.name, 'visual contracts passed')
 
 

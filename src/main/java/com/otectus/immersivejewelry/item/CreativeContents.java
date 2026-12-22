@@ -16,13 +16,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.BuiltInRegistries;
 
 import java.util.List;
 
 /** Creative tab contents, built from the synced definitions so datapack gems and metals appear too. */
 public final class CreativeContents {
-    private static final ResourceLocation GOLD = new ResourceLocation("minecraft", "gold");
+    private static final ResourceLocation GOLD = ResourceLocation.fromNamespaceAndPath("minecraft", "gold");
 
     public static ItemStack icon() {
         GemData ruby = new GemData(ImmersiveJewelry.id("ruby"), 1F, 1.2F, 0.8F, 0.1F, ImmersiveJewelry.id("brilliant"), 0.9F,
@@ -45,7 +45,7 @@ public final class CreativeContents {
 
         List<MetalDefinition> metals = defs.metals().stream().filter(m -> !m.generic()).toList();
         for (FormDefinition form : defs.forms()) {
-            Item blank = ForgeRegistries.ITEMS.getValue(form.blank());
+            Item blank = BuiltInRegistries.ITEM.getOptional(form.blank()).orElse(null);
             if (blank == null) continue;
             for (MetalDefinition metal : metals) {
                 out.accept(JewelryFactory.blank(blank, MetalRef.of(metal.id(), metal.name(), metal.color()), 0.75F));

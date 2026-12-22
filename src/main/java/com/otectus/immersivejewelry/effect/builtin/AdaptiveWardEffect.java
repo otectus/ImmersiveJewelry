@@ -9,7 +9,7 @@ import com.otectus.immersivejewelry.data.Json;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -49,12 +49,12 @@ final class AdaptiveWardEffect extends JewelryEffect {
     }
 
     @Override
-    public void onIncomingDamage(JewelryContext ctx, LivingHurtEvent event) {
+    public void onIncomingDamage(JewelryContext ctx, LivingDamageEvent.Pre event) {
         Map<String, Long> lessons = ctx.state(LinkedHashMap::new);
         String key = lesson(event.getSource());
         long now = ctx.gameTime();
         Long until = lessons.remove(key);
-        if (until != null && now < until) event.setAmount(event.getAmount() * (1F - share(ctx.power())));
+        if (until != null && now < until) event.setNewDamage(event.getNewDamage() * (1F - share(ctx.power())));
         lessons.put(key, now + ctx.duration(duration));
         while (lessons.size() > MEMORY) lessons.remove(lessons.keySet().iterator().next());
     }

@@ -2,7 +2,7 @@ package com.otectus.immersivejewelry.api.event;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /** Posted after a piece is reworked at the Jeweler's Bench. Server side, not cancellable. */
 public class JewelryReworkedEvent extends PlayerEvent {

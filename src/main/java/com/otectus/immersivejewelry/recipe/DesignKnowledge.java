@@ -42,13 +42,13 @@ public final class DesignKnowledge {
     /** Tells the player's client which sketch designs they know (the design folio shows it). */
     public static void sync(Player player) {
         if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || sp.connection == null
-                || sp instanceof net.minecraftforge.common.util.FakePlayer) return;
+                || sp instanceof net.neoforged.neoforge.common.util.FakePlayer) return;
         java.util.List<ResourceLocation> ids = new java.util.ArrayList<>();
         for (net.minecraft.nbt.Tag t : learned(player)) {
             ResourceLocation id = ResourceLocation.tryParse(t.getAsString());
             if (id != null) ids.add(id);
         }
-        com.otectus.immersivejewelry.network.ModNetwork.CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> sp),
+        com.otectus.immersivejewelry.network.ModNetwork.sendToPlayer(sp,
                 new com.otectus.immersivejewelry.network.packet.KnownDesignsPacket(ids, ServerConfig.get(ServerConfig.REQUIRE_DESIGN_SKETCHES)));
     }
 
@@ -64,7 +64,7 @@ public final class DesignKnowledge {
     /** Every design this player may use, sorted for display. */
     public static List<JewelryDesignRecipe> available(Player player, Level level) {
         List<JewelryDesignRecipe> out = new ArrayList<>();
-        for (JewelryDesignRecipe r : level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get())) {
+        for (JewelryDesignRecipe r : JewelryDesignRecipe.all(level.getRecipeManager())) {
             if (knows(player, r)) out.add(r);
         }
         out.sort(Comparator.comparingInt(JewelryDesignRecipe::sortOrder).thenComparing(r -> r.getId().toString()));

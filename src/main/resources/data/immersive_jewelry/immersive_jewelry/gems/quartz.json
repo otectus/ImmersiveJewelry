@@ -1,6 +1,6 @@
 {
   "ingredient": {
-    "tag": "forge:gems/quartz"
+    "tag": "c:gems/quartz"
   },
   "hardness": 7,
   "brittleness": 0.45,

@@ -25,8 +25,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.npc.VillagerTrades;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.trading.ItemCost;
 import net.minecraft.world.item.trading.MerchantOffer;
-import net.minecraftforge.event.village.VillagerTradesEvent;
+import net.neoforged.neoforge.event.village.VillagerTradesEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -58,14 +59,14 @@ public final class JewelerTrades {
         add(trades, 4, (trader, random) -> rough(random, GemRarity.RARE, 15, 24, 6, 15));
         // Recipe viewers (Just Enough Resources) ask for offers with no trader; the designs come from its world.
         add(trades, 4, (trader, random) -> trader == null ? null
-                : sketch(trader.level().getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get()), random, 20));
+                : sketch(JewelryDesignRecipe.all(trader.level().getRecipeManager()), random, 20));
         add(trades, 4, (trader, random) -> cut(random, GemRarity.UNCOMMON, 0.6F, 0.82F, 16, 22, 15));
 
         add(trades, 5, (trader, random) -> exceptional(random));
         add(trades, 5, (trader, random) -> offer(new ItemStack(Items.EMERALD, 24), new ItemStack(ModItems.DIAMOND_LAP.get()), 2, 30));
         add(trades, 5, (trader, random) -> jewelry(random));
         add(trades, 5, (trader, random) -> trader == null ? null
-                : sketch(trader.level().getRecipeManager().getAllRecipesFor(ModRecipeTypes.JEWELRY_DESIGN.get()), random, 28));
+                : sketch(JewelryDesignRecipe.all(trader.level().getRecipeManager()), random, 28));
     }
 
     private static void add(Int2ObjectMap<List<VillagerTrades.ItemListing>> trades, int level, VillagerTrades.ItemListing listing) {
@@ -74,7 +75,7 @@ public final class JewelerTrades {
     }
 
     private static MerchantOffer offer(ItemStack cost, ItemStack result, int uses, int xp) {
-        return new MerchantOffer(cost, result, uses, xp, 0.05F);
+        return new MerchantOffer(new ItemCost(cost.getItem(), cost.getCount()), result, uses, xp, 0.05F);
     }
 
     @Nullable
@@ -132,8 +133,8 @@ public final class JewelerTrades {
         if (cut == null) return null;
         float cap = (float) ServerConfig.get(ServerConfig.VILLAGER_MAX_WORKMANSHIP);
         float q = Math.min(cap, Mth.randomBetween(random, 0.55F, 0.78F));
-        ResourceLocation metal = random.nextBoolean() ? new ResourceLocation("minecraft", "gold") : new ResourceLocation("forge", "silver");
-        MetalRef ref = JewelryFactory.metal(defs, defs.metalDefinition(metal) != null ? metal : new ResourceLocation("minecraft", "gold"));
+        ResourceLocation metal = random.nextBoolean() ? ResourceLocation.fromNamespaceAndPath("minecraft", "gold") : ResourceLocation.fromNamespaceAndPath("c", "silver");
+        MetalRef ref = JewelryFactory.metal(defs, defs.metalDefinition(metal) != null ? metal : ResourceLocation.fromNamespaceAndPath("minecraft", "gold"));
         ItemStack piece = JewelryFactory.jewelry(form.id(), ref, List.of(JewelryFactory.sampleCut(gem, cut, q)), null,
                 ImmersiveJewelry.id("polished"), q, q, null);
         if (piece.isEmpty()) return null;

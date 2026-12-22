@@ -4,7 +4,7 @@ import com.otectus.immersivejewelry.api.jewelry.JewelryData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
 /**
  * Posted on the Forge bus when a jeweler finishes setting stones into a new piece, before it is placed on the bench.
