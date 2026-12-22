@@ -1,8 +1,14 @@
 {
-  "parent": "minecraft:item/generated",
+  "loader": "immersive_jewelry:masked_item",
+  "parent": "immersive_jewelry:item/jewelry_display",
+  "gui_light": "front",
   "textures": {
     "layer0": "immersive_jewelry:item/gem/cut_round",
-    "layer1": "immersive_jewelry:item/gem/cut_round_sparkle"
+    "layer1": "immersive_jewelry:item/gem/cut_round_sparkle",
+    "layer2": "immersive_jewelry:item/palette/cut_gem_round/g0",
+    "layer3": "immersive_jewelry:item/palette/cut_gem_round/g1",
+    "layer4": "immersive_jewelry:item/palette/cut_gem_round/g3",
+    "particle": "immersive_jewelry:item/palette/cut_gem_round/particle"
   },
   "overrides": [
     {

@@ -1,5 +1,6 @@
 package com.otectus.immersivejewelry.client.particle;
 
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.particle.GemParticleOptions;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
@@ -10,9 +11,9 @@ import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 
-/** Gem dust (falls and fades), gem sparkles (twinkle in place) and metal sparks (short, bright, falling). */
+/** Gem dust (falls and fades), gem sparkles (twinkle in place), metal sparks (short, bright, falling) and coolant mist. */
 public class GemParticle extends TextureSheetParticle {
-    public enum Kind { DUST, SPARKLE, SPARK }
+    public enum Kind { DUST, SPARKLE, SPARK, MIST }
 
     private final SpriteSet sprites;
     private final Kind kind;
@@ -37,18 +38,24 @@ public class GemParticle extends TextureSheetParticle {
             }
             case SPARKLE -> {
                 this.quadSize = 0.07F * scale * (0.8F + random.nextFloat() * 0.4F);
-                this.lifetime = 12 + random.nextInt(10);
+                this.lifetime = 4;
                 this.gravity = -0.01F;
                 this.friction = 0.85F;
             }
             case SPARK -> {
                 this.quadSize = 0.025F * scale;
-                this.lifetime = 6 + random.nextInt(6);
+                this.lifetime = 4;
                 this.gravity = 0.8F;
                 this.friction = 0.94F;
                 this.rCol = 1F;
                 this.gCol = 0.85F + random.nextFloat() * 0.15F;
                 this.bCol = 0.5F + random.nextFloat() * 0.2F;
+            }
+            case MIST -> {
+                this.quadSize = 0.04F * scale * (0.75F + random.nextFloat() * 0.4F);
+                this.lifetime = 8 + random.nextInt(6);
+                this.gravity = 0.45F;
+                this.friction = 0.88F;
             }
         }
         setSpriteFromAge(sprites);
@@ -61,11 +68,6 @@ public class GemParticle extends TextureSheetParticle {
         float life = age / (float) lifetime;
         if (kind == Kind.SPARKLE) alpha = Mth.sin(life * Mth.PI);
         else alpha = 1F - life * life;
-    }
-
-    @Override
-    protected int getLightColor(float partialTick) {
-        return kind == Kind.DUST ? super.getLightColor(partialTick) : 0xF000F0;
     }
 
     @Override
@@ -83,7 +85,14 @@ public class GemParticle extends TextureSheetParticle {
     public record SparkProvider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
         @Override
         public Particle createParticle(SimpleParticleType o, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
-            return new GemParticle(level, x, y, z, vx, vy, vz, 0xFFE0A0, 1F, sprites, Kind.SPARK);
+            return new GemParticle(level, x, y, z, vx, vy, vz, JewelryPalette.METAL_SPARK_RGB, 1F, sprites, Kind.SPARK);
+        }
+    }
+
+    public record MistProvider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
+        @Override
+        public Particle createParticle(SimpleParticleType o, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
+            return new GemParticle(level, x, y, z, vx, vy, vz, JewelryPalette.rgb(JewelryPalette.COOLANT_BODY), 1F, sprites, Kind.MIST);
         }
     }
 }

@@ -3,12 +3,18 @@ package com.otectus.immersivejewelry.test;
 import com.mojang.authlib.GameProfile;
 import com.otectus.immersivejewelry.network.packet.WorkCommandPacket;
 import com.otectus.immersivejewelry.network.packet.WorkInputPacket;
+import org.jetbrains.annotations.Nullable;
+import com.otectus.immersivejewelry.network.packet.WorkLeasePacket;
+import com.otectus.immersivejewelry.network.packet.StationNoticePacket;
 import com.otectus.immersivejewelry.workstation.WorkCommand;
 import com.otectus.immersivejewelry.workstation.WorkInputService;
 import com.otectus.immersivejewelry.workstation.WorkSessionManager;
 import com.otectus.immersivejewelry.workstation.sim.WorkSample;
 import net.minecraft.Util;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import com.otectus.immersivejewelry.api.ImmersiveJewelryAPI;
 import com.otectus.immersivejewelry.api.gem.GemData;
@@ -63,6 +69,36 @@ final class TestSupport {
                 return false;
             }
         };
+        BlockPos pos = h.absolutePos(STATION);
+        player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
+        return player;
+    }
+
+    /** A fake player that records the action-bar feedback produced by server-only interaction tests. */
+    static final class NoticePlayer extends FakePlayer {
+        private Component lastNotice = Component.empty();
+
+        NoticePlayer(ServerLevel level) {
+            super(level, new GameProfile(UUID.randomUUID(), "JewelerNoticeTest"));
+        }
+
+        @Override
+        public boolean hasDisconnected() {
+            return false;
+        }
+
+        @Override
+        public void displayClientMessage(Component message, boolean actionBar) {
+            lastNotice = message;
+        }
+
+        String noticeKey() {
+            return lastNotice.getContents() instanceof TranslatableContents translated ? translated.getKey() : "";
+        }
+    }
+
+    static NoticePlayer noticePlayer(GameTestHelper h) {
+        NoticePlayer player = new NoticePlayer(h.getLevel());
         BlockPos pos = h.absolutePos(STATION);
         player.setPos(pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5);
         return player;
@@ -182,6 +218,94 @@ final class TestSupport {
         net.minecraft.world.phys.AABB at = new net.minecraft.world.phys.AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + 2,
                 pos.getZ() + 1);
         return h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, at, e -> e.tickCount == 0);
+    }
+
+    /**
+     * A real player (no fake one: those never work a station) joined to the test server on an in-memory connection, so a test
+     * can use a station the way a client does and read what the server sends back: the lease and the notices.
+     */
+    static final class LivePlayer {
+        final net.minecraft.server.level.ServerPlayer player;
+        private final io.netty.channel.embedded.EmbeddedChannel channel;
+        private final List<WorkLeasePacket> leases = new ArrayList<>();
+        private final List<String> notices = new ArrayList<>();
+
+        private LivePlayer(net.minecraft.server.level.ServerPlayer player, io.netty.channel.embedded.EmbeddedChannel channel) {
+            this.player = player;
+            this.channel = channel;
+        }
+
+        static LivePlayer join(GameTestHelper h, String name) {
+            var server = h.getLevel().getServer();
+            var player = new net.minecraft.server.level.ServerPlayer(server, h.getLevel(), new GameProfile(UUID.randomUUID(), name));
+            var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+            var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
+            server.getPlayerList().placeNewPlayer(connection, player);
+            player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+            BlockPos pos = h.absolutePos(STATION);
+            player.teleportTo(h.getLevel(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 1.5, 180F, 30F);
+            LivePlayer live = new LivePlayer(player, channel);
+            live.read();
+            live.leases.clear();
+            live.notices.clear();
+            return live;
+        }
+
+        /** Reads what the server sent since last time (the mod's packets only). */
+        private void read() {
+            Object out;
+            while ((out = channel.readOutbound()) != null) {
+                if (!(out instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket packet)
+                        || !packet.getIdentifier().equals(com.otectus.immersivejewelry.network.ModNetwork.CHANNEL_NAME)) continue;
+                net.minecraft.network.FriendlyByteBuf buf = packet.getData();
+                int index = buf.readUnsignedByte();
+                if (index == com.otectus.immersivejewelry.network.ModNetwork.NOTICE_INDEX) {
+                    Component message = StationNoticePacket.decode(buf).message();
+                    notices.add(message.getContents() instanceof TranslatableContents t ? t.getKey() : message.getString());
+                } else if (index == com.otectus.immersivejewelry.network.ModNetwork.LEASE_INDEX) {
+                    leases.add(WorkLeasePacket.decode(buf));
+                }
+            }
+        }
+
+        /** The lease packets received so far (granted: a token; ended: 0). */
+        List<WorkLeasePacket> leases() {
+            read();
+            return leases;
+        }
+
+        /** The translation keys of the notices received so far. */
+        List<String> notices() {
+            read();
+            return notices;
+        }
+
+        void clear() {
+            read();
+            leases.clear();
+            notices.clear();
+        }
+
+        void hold(ItemStack main, ItemStack off) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, main);
+            player.setItemInHand(InteractionHand.OFF_HAND, off);
+        }
+
+        /** Uses the station as a client's click does: the block's own use, main hand. */
+        InteractionResult use(GameTestHelper h) {
+            return TestSupport.use(h, player);
+        }
+
+        @Nullable
+        WorkSessionManager.Lease lease(GameTestHelper h) {
+            return WorkSessionManager.leaseFor(player, h.absolutePos(STATION));
+        }
+
+        void leave() {
+            WORN.remove(player.getUUID());
+            player.server.getPlayerList().remove(player);
+            channel.close();
+        }
     }
 
     private TestSupport() {}

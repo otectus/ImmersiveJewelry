@@ -4,6 +4,7 @@ import com.otectus.immersivejewelry.ImmersiveJewelry;
 import com.otectus.immersivejewelry.blockentity.JewelersBenchBlockEntity;
 import com.otectus.immersivejewelry.blockentity.LapidaryWheelBlockEntity;
 import com.otectus.immersivejewelry.blockentity.StationBlockEntity;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.client.presentation.PresentationClock;
 import com.otectus.immersivejewelry.client.workstation.render.BenchPainter;
 import com.otectus.immersivejewelry.client.workstation.render.Geo;
@@ -40,12 +41,12 @@ import java.util.WeakHashMap;
  * cosmetic only: no clip marker or pose ever changes work.
  */
 public final class JewelryRigs {
-    public static final RigRenderer WHEEL = new RigRenderer("lapidary_wheel");
-    public static final RigRenderer BENCH = new RigRenderer("jewelers_bench");
-    public static final RigRenderer TOOLS = new RigRenderer("bench_tools");
-    public static final ResourceLocation FINE_TOOLS = ImmersiveJewelry.id("textures/rig/bench_tools_fine.png");
+    public static final RigRenderer WHEEL = new RigRenderer("lapidary_wheel", ImmersiveJewelry.id("textures/block/station_lapidary_wheel.png"));
+    public static final RigRenderer BENCH = new RigRenderer("jewelers_bench", ImmersiveJewelry.id("textures/block/station_jewelers_bench.png"));
+    public static final RigRenderer TOOLS = new RigRenderer("bench_tools", ImmersiveJewelry.id("textures/block/bench_tools_sheet.png"));
+    public static final ResourceLocation FINE_TOOLS = ImmersiveJewelry.id("textures/block/bench_tools_fine_sheet.png");
     private static final String[] WHEEL_BONES = {"root", "lap", "hub", "spindle", "lever"};
-    private static final String[] BENCH_BONES = {"root", "vise", "screw", "jaw_front", "jaw_rear", "posts_circlet", "posts_bracelet"};
+    private static final String[] BENCH_BONES = {"root", "vise", "bridge", "screw", "jaw_front", "jaw_rear", "posts_circlet", "posts_bracelet"};
     private static final String[] TOOL_BONES = {"root", "pliers", "jaw_left", "jaw_right", "tweezers", "arm_left", "arm_right", "pusher",
             "burnisher", "brush", "bristles", "cloth", "pad"};
     private static final String[] TOOL_ROOTS = {"pliers", "tweezers", "pusher", "burnisher", "brush", "cloth"};
@@ -95,7 +96,7 @@ public final class JewelryRigs {
      * @param lapColor rgb of the lap's tier
      * @param lever    0..1, how far the release lever is pulled
      */
-    public static boolean wheel(Geo geo, float lapAngle, int lapColor, float lever) {
+    public static boolean wheel(Geo geo, float lapAngle, int lapColor, float lever, boolean contact) {
         double lapSince = Double.POSITIVE_INFINITY;
         if (current instanceof LapidaryWheelBlockEntity wheel) {
             Memory memory = memory(wheel);
@@ -104,15 +105,32 @@ public final class JewelryRigs {
                 memory.lapChanged = now;
                 memory.lap = wheel.lap().copy();
             }
+            if (contact) memory.lapChanged = Double.NEGATIVE_INFINITY;
             lapSince = now - memory.lapChanged;
         }
-        double seat = lapSince;
-        return WHEEL.draw(geo.pose(), geo.buffers(), geo.light(), owner(), null, "lap", lapColor & 0xFFFFFF, model -> {
+        double seat = contact ? Double.POSITIVE_INFINITY : lapSince;
+        boolean drawn = WHEEL.draw(geo.pose(), geo.buffers(), geo.light(), owner(), null, "lap", lapColor & JewelryPalette.RGB_MASK, model -> {
             RigClip.rest(model, WHEEL_BONES);
             model.getBone("lap").ifPresent(b -> b.setRotY(b.getRotY() + lapAngle));
             if (settles() && seat >= 0 && seat < LAP_SEAT_TICKS) RigClip.apply(model, WHEEL.animations(), "lap_seat", seat, 1F, false);
             RigClip.applyProgress(model, WHEEL.animations(), "lever_pull", lever, 1F);
         });
+        float lift = drawn && settles() && seat >= 0 && seat < LAP_SEAT_TICKS ? 1 - (float) (seat / LAP_SEAT_TICKS) : 0;
+        if (lapColor == JewelryPalette.DIAMOND_LAP_RGB) {
+            geo.plain();
+            geo.pose().pushPose();
+            try {
+                geo.pose().translate(9, 12 + lift, 9);
+                geo.pose().mulPose(com.mojang.math.Axis.YP.rotation(lapAngle));
+                // A single inset in the rotating facing. Leave the entire contact plane flat.
+                float z = -5.01F;
+                geo.face(new org.joml.Vector3f(1, 0, z), new org.joml.Vector3f(0, 0, z),
+                        new org.joml.Vector3f(0, 1, z), new org.joml.Vector3f(1, 1, z), JewelryPalette.DIAMOND_EDGE);
+            } finally {
+                geo.pose().popPose();
+            }
+        }
+        return drawn;
     }
 
     // ------------------------------------------------------------------------------------------------ the bench
@@ -123,7 +141,7 @@ public final class JewelryRigs {
      * @param form  the clamped piece's form path ("ring", "amulet", "bracelet", "circlet"), empty for an empty clamp
      * @param relax 0..1, how far the clamp eases off a finished piece (the painter's relax)
      */
-    public static boolean vise(Geo geo, String form, float relax) {
+    public static boolean vise(Geo geo, String form, float relax, float half, float jawY) {
         double clampSince = Double.POSITIVE_INFINITY;
         if (current instanceof JewelersBenchBlockEntity bench) {
             Memory memory = memory(bench);
@@ -137,28 +155,23 @@ public final class JewelryRigs {
         boolean empty = form.isEmpty();
         boolean posts = form.equals("circlet") || form.equals("bracelet");
         double since = clampSince;
-        return BENCH.draw(geo.pose(), geo.buffers(), geo.light(), owner(), null, null, 0xFFFFFF, model -> {
+        return BENCH.draw(geo.pose(), geo.buffers(), geo.light(), owner(), null, null, JewelryPalette.RGB_MASK, model -> {
             RigClip.rest(model, BENCH_BONES);
             model.getBone("posts_circlet").ifPresent(b -> b.setHidden(!form.equals("circlet")));
             model.getBone("posts_bracelet").ifPresent(b -> b.setHidden(!form.equals("bracelet")));
             model.getBone("jaw_front").ifPresent(b -> b.setHidden(posts));
             model.getBone("jaw_rear").ifPresent(b -> b.setHidden(posts));
-            if (empty) {
-                // An empty vise stands open: the clip's first frame.
-                RigClip.apply(model, BENCH.animations(), "clamp_close", 0, 1F, false);
-                return;
-            }
-            if (settles() && since >= 0 && since < CLAMP_TICKS) RigClip.apply(model, BENCH.animations(), "clamp_close", since, 1F, false);
-            else RigClip.apply(model, BENCH.animations(), "clamp_close", CLAMP_TICKS, 1F, false);
-            float open = relax * 0.08F;
-            float drop = form.equals("ring") ? -0.2F : 0F;
+            model.getBone("bridge").ifPresent(b -> b.setHidden(!empty && !posts));
+            double tick = empty ? 0 : settles() && since >= 0 ? Math.min(since, CLAMP_TICKS) : CLAMP_TICKS;
+            RigClip.apply(model, BENCH.animations(), "clamp_close", tick, 1F, false);
+            float gap = half + relax * 0.08F;
             model.getBone("jaw_front").ifPresent(b -> {
-                b.setPosZ(b.getPosZ() - open);
-                b.setPosY(b.getPosY() + drop);
+                b.setPosZ(b.getPosZ() + 0.6F - gap);
+                b.setPosY(b.getPosY() + jawY - 15);
             });
             model.getBone("jaw_rear").ifPresent(b -> {
-                b.setPosZ(b.getPosZ() + open);
-                b.setPosY(b.getPosY() + drop);
+                b.setPosZ(b.getPosZ() - 0.4F + gap);
+                b.setPosY(b.getPosY() + jawY - 15);
             });
         });
     }
@@ -178,13 +191,13 @@ public final class JewelryRigs {
      */
     public static boolean tool(Geo geo, Tool tool, float open, boolean active, boolean fine) {
         String shown = TOOL_ROOTS[tool.ordinal()];
-        return TOOLS.draw(geo.pose(), geo.buffers(), geo.light(), owner(), fine && tool == Tool.PLIERS ? FINE_TOOLS : null, null, 0xFFFFFF, model -> {
+        return TOOLS.draw(geo.pose(), geo.buffers(), geo.light(), owner(), fine && tool == Tool.PLIERS ? FINE_TOOLS : null, null, JewelryPalette.RGB_MASK, model -> {
             RigClip.rest(model, TOOL_BONES);
             for (String root : TOOL_ROOTS) model.getBone(root).ifPresent(b -> b.setHidden(!root.equals(shown)));
             switch (tool) {
                 case PLIERS -> RigClip.applyProgress(model, TOOLS.animations(), "pliers_squeeze", 1F - Mth.clamp(open, 0F, 1F), 1F);
                 case TWEEZERS -> {
-                    float gap = 0.07F + Mth.clamp(open, 0F, 1F) * 0.3F;
+                    float gap = Mth.clamp(open, 0F, 1F) * 0.3F;
                     float angle = (float) Math.asin(Math.min(0.5F, gap / 3.2F));
                     model.getBone("arm_left").ifPresent(b -> b.setRotY(b.getRotY() + angle));
                     model.getBone("arm_right").ifPresent(b -> b.setRotY(b.getRotY() - angle));

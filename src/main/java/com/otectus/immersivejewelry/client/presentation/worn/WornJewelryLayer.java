@@ -27,12 +27,12 @@ public final class WornJewelryLayer extends RenderLayer<AbstractClientPlayer, Pl
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
         if (!JewelryEquipment.builtinActive() || player.isInvisible()) return;
         List<ItemStack> slots = WornAppearance.of(player.getId());
-        int rings = 0;
         for (int i = 0; i < slots.size(); i++) {
             SlotType type = SlotType.forIndex(i);
             ItemStack stack = slots.get(i);
             if (stack.isEmpty()) continue;
-            WornJewelryRenderer.Place place = WornJewelryRenderer.place(type.id(), type == SlotType.RING ? rings++ : 0);
+            // Preserve the physical built-in slot identity: an empty first ring must not move the second ring to the right hand.
+            WornJewelryRenderer.Place place = WornJewelryRenderer.place(type.id(), type == SlotType.RING ? i : 0);
             WornJewelryRenderer.render(player, getParentModel(), place, stack, pose, buffers, light);
         }
     }

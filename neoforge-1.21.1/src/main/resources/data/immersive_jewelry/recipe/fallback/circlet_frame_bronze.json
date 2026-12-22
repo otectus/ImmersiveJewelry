@@ -1,0 +1,40 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "immersive_jewelry:fallback_blanks"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:nuggets/bronze"
+      }
+    }
+  ],
+  "category": "misc",
+  "pattern": [
+    "NIN",
+    "N N"
+  ],
+  "key": {
+    "N": {
+      "tag": "c:nuggets/bronze"
+    },
+    "I": {
+      "tag": "c:ingots/bronze"
+    }
+  },
+  "result": {
+    "id": "immersive_jewelry:circlet_frame",
+    "count": 1,
+    "components": {
+      "immersive_jewelry:blank_data": {
+        "metal": {
+          "id": "c:bronze"
+        },
+        "fallback": true
+      }
+    }
+  }
+}

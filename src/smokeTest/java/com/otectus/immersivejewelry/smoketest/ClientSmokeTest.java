@@ -32,9 +32,10 @@ import com.otectus.immersivejewelry.workstation.sim.FacetSim;
 import com.otectus.immersivejewelry.workstation.sim.SettingSim;
 import com.otectus.immersivejewelry.workstation.sim.SurfaceParams;
 import com.otectus.immersivejewelry.workstation.sim.SurfaceSim;
-import com.pockyl.diegesis.api.client.DiegesisClient;
-import com.pockyl.diegesis.api.client.StationView;
-import com.pockyl.diegesis.api.event.SceneEvent;
+import com.otectus.immersivejewelry.client.workstation.scene.ClientStations;
+import com.otectus.immersivejewelry.client.workstation.scene.FocusScreen;
+import com.otectus.immersivejewelry.client.workstation.scene.StationView;
+import com.otectus.immersivejewelry.client.workstation.scene.SceneEvent;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -87,8 +88,8 @@ import java.util.Set;
 
 /**
  * Drives a dev client from the title screen into a fresh flat world and plays the hands-on route through the real
- * client and server: walk-up placement, the focused stations (Diegesis), the scene behaviours, the server's leases and
- * verdicts. Keys go through Minecraft's own keyboard handler and scene events through the behaviour Diegesis holds, so
+ * client and server: walk-up placement, the focused stations, the scene behaviours, the server's leases and
+ * verdicts. Keys go through Minecraft's own keyboard handler and scene events through the station's own behaviour, so
  * every step takes the path a player's input takes. Diamond on the wheel: a round cut planned at the specimen rack, a
  * pointer stroke on the handle, keyboard grinding, leaving mid-cut and resuming, the loupe, finishing and taking the
  * stone. A solitaire ring at the bench: walk-up custody, the folio, tweezers, the framing at other window shapes, pliers
@@ -101,7 +102,8 @@ import java.util.Set;
 @Mod.EventBusSubscriber(modid = SmokeTestAgent.MOD_ID, value = Dist.CLIENT)
 public final class ClientSmokeTest {
     private static final String OUTPUT = System.getProperty(SmokeTestAgent.OUTPUT_PROPERTY);
-    private static final Map<String, Object> checks = new LinkedHashMap<>();
+    static final Map<String, Object> checks = new LinkedHashMap<>();
+    static boolean windowActive = true;
     private static final long START = Util.getMillis();
     static final ResourceLocation GOLD = new ResourceLocation("minecraft", "gold");
     static final ResourceLocation SILVER = new ResourceLocation("forge", "silver");
@@ -111,7 +113,7 @@ public final class ClientSmokeTest {
     private static boolean finished;
     static BlockPos base;
 
-    private interface Step {
+    interface Step {
         /** One tick of a step; true when it is done. */
         boolean run(Minecraft mc, int ticks);
     }
@@ -142,12 +144,27 @@ public final class ClientSmokeTest {
 
     // ================================================================================================ the loop
 
+    // Keep the fixture's simulated focus consistent for the *whole* tick. If a second test window opens,
+    // the workstation otherwise receives a release before the smoke driver sees the OS focus change.
+    @SubscribeEvent
+    public static void prepareWindow(TickEvent.ClientTickEvent event) {
+        if (OUTPUT != null && !finished && event.phase == TickEvent.Phase.START)
+            Minecraft.getInstance().setWindowActive(windowActive);
+    }
+
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent event) {
         if (OUTPUT == null || finished || event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         try {
             if (mc.player == null || mc.level == null) {
+                if (reopening) {
+                    if (++returnTicks == 20) {
+                        if (smokeWorld == null) throw new IllegalStateException("Missing test save");
+                        mc.createWorldOpenFlows().loadLevel(mc.screen, smokeWorld);
+                    } else if (returnTicks > 1200) finish(mc, false, "fixture reconnect timed out");
+                    return;
+                }
                 if (mc.screen instanceof TitleScreen && ++titleTicks == 1)
                     sizeWindow(mc, ShowcaseCapture.enabled() ? 1920 : 1280, ShowcaseCapture.enabled() ? 1080 : 720);
                 if (mc.screen instanceof TitleScreen && titleTicks == 40 && !worldRequested) {
@@ -165,9 +182,10 @@ public final class ClientSmokeTest {
                 return;
             }
             worldTicks++;
+            mc.getToasts().clear(); // Keep recipe and movement hints off the captured workstation.
             // The agent plays with the window unattended: losing focus to the desktop must not let go of its keys, and a
             // pause menu (which pauses the integrated server) is never wanted.
-            mc.setWindowActive(true);
+            mc.setWindowActive(windowActive);
             if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen) {
                 log("closing an unexpected pause menu");
                 mc.setScreen(null);
@@ -188,16 +206,25 @@ public final class ClientSmokeTest {
                 return;
             }
             if (SCRIPT.isEmpty()) {
-                if (System.getenv("IJ_DESIGN_VISUALS_ONLY") != null) designVisualScript();
+                if (System.getenv("IJ_WORN_VISUALS_ONLY") != null || System.getenv("IJ_DESIGN_VISUALS_ONLY") != null
+                        || System.getenv("IJ_CARE_VISUALS_ONLY") != null) designVisualScript();
                 else if (System.getenv("IJ_LIBRARIES_ONLY") != null) libraryScript();
                 else {
                     script();
-                    libraryPhases();
+                    if (System.getenv("IJ_FOCUS_HUD") == null && System.getenv("IJ_WORKSHOP_ART") == null) libraryPhases();
                 }
             }
             if (phase >= SCRIPT.size()) {
+                if (System.getenv("IJ_CARE_VISUALS_ONLY") != null) {
+                    finish(mc, allPassed(), "completed workshop care visuals");
+                    return;
+                }
                 if (System.getenv("IJ_LIBRARIES_ONLY") != null) {
                     finish(mc, allPassed(), "completed library checks only");
+                    return;
+                }
+                if (System.getenv("IJ_WORN_VISUALS_ONLY") != null) {
+                    finish(mc, allPassed(), "completed worn visuals only");
                     return;
                 }
                 if (System.getenv("IJ_DESIGN_VISUALS_ONLY") != null) {
@@ -216,6 +243,15 @@ public final class ClientSmokeTest {
                 phaseStart = Util.getMillis();
                 lastAction = -100; // pacing of discrete presses restarts with every phase's own tick count
                 log("phase " + current.name() + " :: " + state(mc));
+            }
+            if (System.getenv("IJ_MOTION") != null && phaseTicks >= 30 && phaseTicks < 110 && phaseTicks % 2 == 0) {
+                String prefix = switch (current.name()) {
+                    case "grind_half" -> "motion_1_lap_";
+                    case "close_prongs" -> "motion_2_pliers_";
+                    case "finish_by_hand" -> "motion_3_polish_";
+                    default -> null;
+                };
+                if (prefix != null) shot(mc, prefix + String.format(java.util.Locale.ROOT, "%03d", phaseTicks));
             }
             boolean done = current.step().run(mc, phaseTicks++);
             if (done || phaseTicks > current.timeout()) {
@@ -240,11 +276,12 @@ public final class ClientSmokeTest {
     @SubscribeEvent
     public static void onRender(TickEvent.RenderTickEvent event) {
         if (finished || OUTPUT == null) return;
+        if (event.phase == TickEvent.Phase.END) WorkstationVisualChecks.frameRendered();
         long now = Util.getNanos();
         if (event.phase == TickEvent.Phase.START) {
-            if (lastFrame != 0L && DiegesisClient.isFocused() && frameNanos.size() < 20_000) frameNanos.add(now - lastFrame);
+            if (lastFrame != 0L && WorkstationClient.focusActive() && frameNanos.size() < 20_000) frameNanos.add(now - lastFrame);
             lastFrame = now;
-        } else if (DiegesisClient.isFocused() && lastFrame != 0L) {
+        } else if (WorkstationClient.focusActive() && lastFrame != 0L) {
             if (renderNanos.size() < 20_000) renderNanos.add(now - lastFrame);
             WorkstationContinuityChecks.renderFrame(Minecraft.getInstance(), checks);
         }
@@ -410,9 +447,9 @@ public final class ClientSmokeTest {
                 stand(mc, bench(), 2.0, 42F);
                 give(mc, ItemStack.EMPTY);
             }
-            if (t == 10 || (t == 80 && !DiegesisClient.isFocused())) use(mc, bench());
+            if (t == 10 || (t == 80 && !WorkstationClient.focusActive())) use(mc, bench());
             if (com.otectus.immersivejewelry.client.presentation.OptionalLibraries.bodyPoses()) {
-                if (t > 30 && DiegesisClient.isFocused() && mc.player != null
+                if (t > 30 && WorkstationClient.focusActive() && mc.player != null
                         && com.otectus.immersivejewelry.client.presentation.anim.JewelerPoses.posing(mc.player)) {
                     checks.put("body_pose_while_operating", true);
                     mc.setScreen(null);
@@ -422,7 +459,7 @@ public final class ClientSmokeTest {
                 return false;
             }
             // Without playerAnimator: the station works the same, only no body is posed.
-            if (t > 30 && DiegesisClient.isFocused() && WorkstationClient.operates(bench())) {
+            if (t > 30 && WorkstationClient.focusActive() && WorkstationClient.operates(bench())) {
                 checks.put("no_player_animator_station_works", true);
                 mc.setScreen(null);
                 return true;
@@ -440,13 +477,13 @@ public final class ClientSmokeTest {
         });
         add("help_key_from_station", 160, (mc, t) -> {
             if (t == 0) stand(mc, wheel(), 2.0, 40F);
-            if (t == 10 || (t == 70 && !DiegesisClient.isFocused())) use(mc, wheel());
-            if (t == 100 && DiegesisClient.isFocused()) {
+            if (t == 10 || (t == 70 && !WorkstationClient.focusActive())) use(mc, wheel());
+            if (t == 100 && WorkstationClient.focusActive()) {
                 WorkstationClient.focusedStation().ifPresent(station ->
                         com.otectus.immersivejewelry.client.guide.HandbookNavigator.help(station, WorkstationClient::releaseHeld, false, false));
             }
             if (t == 150) {
-                checks.put("help_leaves_station_and_opens_book", !DiegesisClient.isFocused()
+                checks.put("help_leaves_station_and_opens_book", !WorkstationClient.focusActive()
                         && com.otectus.immersivejewelry.client.guide.HandbookNavigator.BOOK.equals(vazkii.patchouli.api.PatchouliAPI.get().getOpenBookGui()));
                 shot(mc, "smoketest_help_from_wheel");
                 mc.setScreen(null);
@@ -456,7 +493,33 @@ public final class ClientSmokeTest {
         });
     }
 
-    /** Fast visual recheck of the completed-design gallery without replaying either minigame. */
+    /** Both player builds, with the base skin, outer layers and animated poses. */
+    private static void wornViews() {
+        add("worn_views", 72, (mc, t) -> {
+            if (t == 0) {
+                var defs = JewelryDefinitions.client();
+                mc.setScreen(new WornSheet(
+                        piece(defs, "ring", "ruby", "round", GOLD, "polished", .9F),
+                        piece(defs, "ring", "diamond", "round", GOLD, "polished", .9F),
+                        piece(defs, "amulet", "emerald", "emerald", GOLD, "polished", .9F),
+                        piece(defs, "bracelet", "amethyst", "cabochon", GOLD, "polished", .9F),
+                        piece(defs, "circlet", "sapphire", "brilliant", GOLD, "polished", .9F)));
+            }
+            if (t == 12) shot(mc, "smoketest_worn");
+            if (mc.screen instanceof WornSheet sheet) {
+                if (t == 14) sheet.page = 1;
+                if (t == 22) shot(mc, "smoketest_worn_poses");
+                if (t == 24) sheet.page = 2;
+                if (t == 32) shot(mc, "smoketest_worn_slots");
+                if (t == 34) sheet.page = 3;
+                if (t == 40) sheet.page = 4;
+                if (t == 50) shot(mc, "smoketest_worn_base_skin");
+            }
+            if (t == 52) mc.setScreen(null);
+            return t > 54;
+        });
+    }
+
     private static void designVisualScript() {
         add("stage", 40, (mc, t) -> {
             if (t == 0) {
@@ -466,25 +529,75 @@ public final class ClientSmokeTest {
                 mc.getWindow().updateVsync(false);
                 mc.options.framerateLimit().set(120);
                 checks.put("vsync_off_for_agent", true);
-                clientChecks(mc);
+                if (System.getenv("IJ_CARE_VISUALS_ONLY") == null) clientChecks(mc);
                 stageWorld(mc);
             }
             return t > 20;
         });
+        if (System.getenv("IJ_CARE_VISUALS_ONLY") != null) {
+            WorkshopCareChecks.script();
+            return;
+        }
+        if (System.getenv("IJ_WORN_LIVE") != null) {
+            var layers = new WornLayerChecks(Minecraft.getInstance());
+            add("worn_layers", 240, layers::tick);
+        }
+        wornViews();
+        if (System.getenv("IJ_WORN_VISUALS_ONLY") != null) return;
         add("enter_bench_gallery", 100, (mc, t) -> {
             if (t == 0) {
                 mc.options.hideGui = false;
                 stand(mc, bench(), 2.0, 42F);
                 give(mc, ItemStack.EMPTY);
             }
-            if (t == 10 || (t == 60 && !DiegesisClient.isFocused())) use(mc, bench());
-            if (t > 20 && DiegesisClient.isFocused() && WorkstationClient.operates(bench())) {
+            if (t == 10 || (t == 60 && !WorkstationClient.focusActive())) use(mc, bench());
+            if (t > 20 && WorkstationClient.focusActive() && WorkstationClient.operates(bench())) {
                 checks.put("design_gallery_bench_focus", true);
                 return true;
             }
             return false;
         });
         add("design_gallery", 280, (mc, t) -> WorkstationDesignChecks.tick(mc, checks, t));
+    }
+
+    private static java.util.concurrent.CompletableFuture<Void> resourceCheck;
+    private static java.util.concurrent.CompletableFuture<Boolean> serverCheck;
+
+    /** Exercise the F3+T and server reload paths with no input held. Only used in the isolated smoke world. */
+    private static void reloadCheck(String state) {
+        if (System.getenv("IJ_RELOAD_CHECKS") == null) return;
+        add("reload_" + state, 1200, (mc, t) -> {
+            if (t == 0) {
+                resourceCheck = mc.reloadResourcePacks();
+                serverCheck = null;
+                return false;
+            }
+            if (!resourceCheck.isDone() || mc.getOverlay() != null) return false;
+            resourceCheck.join();
+            var server = mc.getSingleplayerServer();
+            if (serverCheck == null) {
+                serverCheck = java.util.concurrent.CompletableFuture.supplyAsync(
+                        () -> server.reloadResources(server.getPackRepository().getSelectedIds()), server)
+                        .thenCompose(future -> future).thenApplyAsync(unused -> {
+                            var source = server.createCommandSourceStack().withSuppressedOutput();
+                            var dispatcher = server.getCommands().getDispatcher();
+                            try {
+                                return dispatcher.execute("immersivejewelry listgems", source) == JewelryDefinitions.server().gems().size()
+                                        && dispatcher.execute("immersivejewelry listcuts", source) == JewelryDefinitions.server().cuts().size();
+                            } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+                                throw new IllegalStateException(e);
+                            }
+                        }, server);
+                return false;
+            }
+            if (!serverCheck.isDone()) return false;
+            checks.put("definition_commands_" + state, serverCheck.join());
+            var wheel = clientWheel(mc);
+            checks.put("reload_state_" + state, wheel != null && wheel.hasStone() == !state.equals("idle")
+                    && wheel.work().map(CutWork::started).orElse(false) == state.equals("interrupted"));
+            shot(mc, "smoketest_reload_" + state);
+            return true;
+        });
     }
 
     private static void script() {
@@ -503,6 +616,10 @@ public final class ClientSmokeTest {
             }
             return t > 20;
         });
+        if (System.getenv("IJ_FOCUS_HUD") != null) {
+            WorkstationFocusChecks.addPhases();
+            return;
+        }
         if (ShowcaseCapture.overviewOnly()) {
             for (int angle = 0; angle < 4; angle++) {
                 int selectedAngle = angle;
@@ -514,8 +631,8 @@ public final class ClientSmokeTest {
             }
             add("enter_showcase_designs", 100, (mc, t) -> {
                 if (t == 0) { stand(mc, bench(), 2.0, 42F); give(mc, ItemStack.EMPTY); }
-                if (t == 10 || (t == 60 && !DiegesisClient.isFocused())) use(mc, bench());
-                return t > 20 && DiegesisClient.isFocused() && WorkstationClient.operates(bench());
+                if (t == 10 || (t == 60 && !WorkstationClient.focusActive())) use(mc, bench());
+                return t > 20 && WorkstationClient.focusActive() && WorkstationClient.operates(bench());
             });
             add("showcase_designs", 280, (mc, t) -> WorkstationDesignChecks.tick(mc, checks, t));
             return;
@@ -531,6 +648,7 @@ public final class ClientSmokeTest {
         });
 
         // ---------------------------------------------------------------------------------------- the wheel
+        reloadCheck("idle");
         add("mount_walk_up", 60, (mc, t) -> {
             if (t == 0) {
                 mc.options.hideGui = false;
@@ -544,14 +662,17 @@ public final class ClientSmokeTest {
             }
             return false;
         });
+        reloadCheck("loaded");
         add("enter_wheel", 80, (mc, t) -> {
             if (t == 0) give(mc, ItemStack.EMPTY);
             if (t == 6) use(mc, wheel());
-            if (t > 20 && DiegesisClient.isFocused() && WorkstationClient.operates(wheel()) && focusShot < 0) focusShot = t;
+            if (t > 20 && WorkstationClient.focusActive() && WorkstationClient.operates(wheel()) && focusShot < 0) focusShot = t;
             if (focusShot > 0 && t == focusShot + 30) shot(mc, "smoketest_wheel_focus");
             if (focusShot > 0 && t > focusShot + 32) {
                 checks.put("wheel_focus_and_lease", true);
-                checks.put("wheel_no_own_screen", mc.screen != null && !mc.screen.getClass().getName().startsWith("com.otectus"));
+                // The station's own focus screen, never a container screen (no slots of its own, nothing for JEI to lay over it).
+                checks.put("wheel_station_screen", ClientStations.isStationScreen(mc.screen)
+                        && !(mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>));
                 return true;
             }
             return false;
@@ -596,12 +717,12 @@ public final class ClientSmokeTest {
         add("grind_half", 20 * 90, (mc, t) -> continuityGrind(mc, t, 0.45F));
         add("leave_mid_cut", 80, (mc, t) -> {
             if (t == 0) releaseKeys(mc);
-            if ((t == 4 || t == 24 || t == 44 || t == 64) && DiegesisClient.isFocused()) {
+            if ((t == 4 || t == 24 || t == 44 || t == 64) && WorkstationClient.focusActive()) {
                 log("leave_mid_cut escape before t=" + t + " " + focusExitState(mc));
                 escape(mc);
                 log("leave_mid_cut escape after t=" + t + " " + focusExitState(mc));
             }
-            if (t > 40 && !DiegesisClient.isFocused()) {
+            if (t > 40 && !WorkstationClient.focusActive()) {
                 CutWork work = clientWheel(mc).work().orElse(null);
                 checks.put("leaving_keeps_the_work", work != null && work.started() && !work.sim().contact());
                 checks.put("leaving_ends_the_lease", !WorkstationClient.operates(wheel()) && !clientWheel(mc).isOperated());
@@ -610,9 +731,10 @@ public final class ClientSmokeTest {
             }
             return false;
         });
+        reloadCheck("interrupted");
         add("resume_wheel", 80, (mc, t) -> {
             if (t == 2) use(mc, wheel());
-            if (t > 20 && DiegesisClient.isFocused() && WorkstationClient.operates(wheel())) {
+            if (t > 20 && WorkstationClient.focusActive() && WorkstationClient.operates(wheel())) {
                 checks.put("resume_after_leaving", clientWheel(mc).work().map(CutWork::started).orElse(false));
                 return true;
             }
@@ -621,15 +743,25 @@ public final class ClientSmokeTest {
         add("grind_rest", 20 * 150, (mc, t) -> continuityGrind(mc, t, 1.01F));
         add("inspect_stone", 80, (mc, t) -> {
             if (t == 0) releaseKeys(mc);
+            if (t == 4) shot(mc, "smoketest_wheel_loupe_seq_00_parked");
             if (t == 6) press(mc, WorkstationKeys.INSPECT);
-            if (t == 36) shot(mc, "smoketest_wheel_loupe");
+            if (t == 8) shot(mc, "smoketest_wheel_loupe_seq_01_lifting");
+            if (t == 11) shot(mc, "smoketest_wheel_loupe_seq_02_mid");
+            if (t == 32) {
+                shot(mc, "smoketest_wheel_loupe");
+                shot(mc, "smoketest_wheel_loupe_seq_03_deployed");
+                tap(mc, GLFW.GLFW_KEY_TAB);
+            }
+            if (t == 36) shot(mc, "smoketest_wheel_loupe_details");
             if (t == 38) {
                 checks.put("loupe_overlay_shown", overlayShown());
                 key(mc, GLFW.GLFW_KEY_ESCAPE, true);
                 key(mc, GLFW.GLFW_KEY_ESCAPE, false);
             }
+            if (t == 40) shot(mc, "smoketest_wheel_loupe_seq_04_retracting");
+            if (t == 58) shot(mc, "smoketest_wheel_loupe_seq_05_returned");
             if (t == 60) {
-                checks.put("escape_closes_only_the_loupe", !overlayShown() && DiegesisClient.isFocused());
+                checks.put("escape_closes_only_the_loupe", !overlayShown() && WorkstationClient.focusActive());
                 return true;
             }
             return false;
@@ -661,7 +793,7 @@ public final class ClientSmokeTest {
         });
         add("leave_wheel", 60, (mc, t) -> {
             if (t == 2 || t == 22) escape(mc);
-            return t > 30 && !DiegesisClient.isFocused();
+            return t > 30 && !WorkstationClient.focusActive();
         });
 
         // ---------------------------------------------------------------------------------------- the bench
@@ -688,14 +820,14 @@ public final class ClientSmokeTest {
             return false;
         });
         add("enter_bench", 120, (mc, t) -> {
-            if (t == 2 || (t == 60 && !DiegesisClient.isFocused())) use(mc, bench());
-            if (t > 20 && DiegesisClient.isFocused() && WorkstationClient.operates(bench())) {
+            if (t == 2 || (t == 60 && !WorkstationClient.focusActive())) use(mc, bench());
+            if (t > 20 && WorkstationClient.focusActive() && WorkstationClient.operates(bench())) {
                 checks.put("bench_focus_and_lease", true);
                 return true;
             }
             return false;
         });
-        add("diegesis_beta10", 160, ClientSmokeTest::diegesisBeta10);
+        add("recipe_lookups", 160, ClientSmokeTest::recipeLookups);
         add("folio_design", 80, (mc, t) -> {
             if (t == 4) shot(mc, "smoketest_bench_focus");
             if (t == 6) press(mc, WorkstationKeys.FOLIO);
@@ -722,10 +854,10 @@ public final class ClientSmokeTest {
                 // A stone in the tweezers: the turn key turns it, also over a stack JEI could look up (the frame in the clamp).
                 event(new SceneEvent.Hover("piece"));
                 press(mc, WorkstationKeys.TURN);
-                checks.put("station_key_beats_lookup", DiegesisClient.isStationScreen(mc.screen) && heldTurn() > 0.2F);
+                checks.put("station_key_beats_lookup", ClientStations.isStationScreen(mc.screen) && heldTurn() > 0.2F);
             }
-            if (t == 12 && DiegesisClient.isStationScreen(mc.screen)) {
-                // One notch of the mouse wheel, through Diegesis' scroll path (StationBehavior.onScroll), turns it back.
+            if (t == 12 && ClientStations.isStationScreen(mc.screen)) {
+                // One notch of the mouse wheel, through the scene's scroll path (StationBehavior.onScroll), turns it back.
                 mc.screen.mouseScrolled(mc.getWindow().getGuiScaledWidth() / 2.0, mc.getWindow().getGuiScaledHeight() / 2.0, -1.0);
                 checks.put("scroll_turns_held_stone", heldTurn() == 0F);
                 event(new SceneEvent.Hover(null));
@@ -785,16 +917,22 @@ public final class ClientSmokeTest {
             return false;
         });
         add("bench_loupe", 60, (mc, t) -> {
+            if (t == 1) shot(mc, "smoketest_bench_loupe_seq_00_parked");
             if (t == 2) press(mc, WorkstationKeys.INSPECT);
+            if (t == 4) shot(mc, "smoketest_bench_loupe_seq_01_lifting");
+            if (t == 7) shot(mc, "smoketest_bench_loupe_seq_02_mid");
             if (t == 30) {
                 checks.put("bench_loupe_shown", overlayShown());
                 shot(mc, "smoketest_bench_loupe");
+                shot(mc, "smoketest_bench_loupe_seq_03_deployed");
                 if (WorkstationContinuityChecks.enabled()) shot(mc, "smoketest_bench_completed_loupe_closeup");
             }
             if (t == 32) {
                 key(mc, GLFW.GLFW_KEY_ESCAPE, true);
                 key(mc, GLFW.GLFW_KEY_ESCAPE, false);
             }
+            if (t == 34) shot(mc, "smoketest_bench_loupe_seq_04_retracting");
+            if (t == 48) shot(mc, "smoketest_bench_loupe_seq_05_returned");
             return t > 50;
         });
         add("take_ring", 80, (mc, t) -> {
@@ -805,7 +943,7 @@ public final class ClientSmokeTest {
             }
             return false;
         });
-        // Diegesis 1.0.0-beta.11: typing in the folio, the staging drawer and the working side, through real keys.
+        // The folio's typing, the staging drawer and the working side, through real keys.
         add("beta11_folio_search", 80, ClientSmokeTest::folioSearch);
         add("beta11_drawer", 180, ClientSmokeTest::stagingDrawer);
         add("beta11_working_side", 60, ClientSmokeTest::workingSide);
@@ -814,26 +952,30 @@ public final class ClientSmokeTest {
         add("leave_bench", 60, (mc, t) -> {
             if (t == 2 || t == 22) escape(mc);
             if (t > 40) {
-                checks.put("bench_exit_restores", !DiegesisClient.isFocused() && mc.screen == null && !WorkstationClient.operates(bench()));
+                checks.put("bench_exit_restores", !WorkstationClient.focusActive() && mc.screen == null && !WorkstationClient.operates(bench()));
                 return true;
             }
             return false;
         });
 
         if (ShowcaseCapture.enabled()) return;
+        if (System.getenv("IJ_WORKSHOP_ART") != null) {
+            wornViews();
+            return;
+        }
 
         // ---------------------------------------------------------------------------------------- accessibility
         add("accessible_wheel", 20 * 20, ClientSmokeTest::accessibleWheel);
         add("jade", 80, (mc, t) -> {
             if (t == 0) {
                 mc.options.hideGui = false;
-                stand(mc, wheel(), 2.2, 38F);
+                stand(mc, wheel(), 2.2, 27F);
             }
             if (t == 24) {
                 checks.put("jade_loaded", net.minecraftforge.fml.ModList.get().isLoaded("jade"));
                 shot(mc, "smoketest_jade_wheel");
             }
-            if (t == 26) stand(mc, bench(), 2.2, 38F);
+            if (t == 26) stand(mc, bench(), 2.2, 27F);
             if (t == 50) shot(mc, "smoketest_jade_bench");
             return t > 52;
         });
@@ -852,6 +994,106 @@ public final class ClientSmokeTest {
             if (t == 50) mc.setScreen(null);
             return t > 52;
         });
+        if (System.getenv("IJ_GUI_MATRIX") != null) {
+            for (int selectedScale : new int[]{1, 2, 3, 4, 0}) {
+                add("gui_scale_" + selectedScale, 250, (mc, t) -> {
+                    String name = "smoketest_gui_" + selectedScale + "_";
+                    if (t == 0) {
+                        guiScale = mc.options.guiScale().get();
+                        sizeWindow(mc, 1600, 1000);
+                    }
+                    if (t == 8) {
+                        mc.options.guiScale().set(selectedScale);
+                        mc.resizeDisplay();
+                        mc.setScreen(new ItemSheet());
+                    }
+                    if (t == 16) {
+                        checks.put(name + "actual", mc.getWindow().getGuiScale());
+                        shot(mc, name + "items");
+                    }
+                    if (t == 18) mc.setScreen(new TooltipSheet(0));
+                    if (t == 24) shot(mc, name + "tooltips");
+                    if (t == 26) mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+                    if (t == 32) shot(mc, name + "inventory");
+                    if (t == 34) mc.setScreen(new ProfessionSheet(mc));
+                    if (t == 42) shot(mc, name + "professions");
+                    if (t == 44) {
+                        mc.setScreen(null);
+                        jei(DesignCategory.TYPE);
+                    }
+                    if (t == 54) shot(mc, name + "jei");
+                    if (t == 56) {
+                        mc.setScreen(null);
+                        com.otectus.immersivejewelry.client.guide.HandbookNavigator.openEntry(ImmersiveJewelry.id("setting/bench"), 0);
+                    }
+                    if (t == 68) shot(mc, name + "guide");
+                    if (t == 70) {
+                        mc.setScreen(null);
+                        stand(mc, wheel(), 2.2, 38F);
+                        give(mc, piece(JewelryDefinitions.client(), "ring", "diamond", "round", GOLD, "polished", .9F));
+                    }
+                    if (t == 88) shot(mc, name + "jade_hand_hotbar");
+                    if (t == 90) {
+                        server(mc, (server, player) -> player.setGameMode(GameType.CREATIVE));
+                    }
+                    if (t == 105) {
+                        var inventory = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(
+                                mc.player, mc.level.enabledFeatures(), false);
+                        mc.setScreen(inventory);
+                        // Vanilla exposes no public tab selection API on this screen. Match by parameter type.
+                        var tab = com.otectus.immersivejewelry.registry.ModCreativeTabs.MAIN.get();
+                        var select = java.util.Arrays.stream(inventory.getClass().getDeclaredMethods())
+                                .filter(m -> m.getReturnType() == void.class && m.getParameterCount() == 1
+                                        && m.getParameterTypes()[0] == net.minecraft.world.item.CreativeModeTab.class
+                                        && !m.isSynthetic() && !java.lang.reflect.Modifier.isStatic(m.getModifiers()))
+                                .findFirst().orElseThrow();
+                        try {
+                            select.setAccessible(true);
+                            select.invoke(inventory, tab);
+                        } catch (ReflectiveOperationException e) {
+                            throw new IllegalStateException(e);
+                        }
+                        checks.put(name + "creative_tab", mc.screen == inventory && !tab.getDisplayItems().isEmpty());
+                    }
+                    if (t == 115) shot(mc, name + "creative");
+                    if (t == 118) {
+                        mc.setScreen(null);
+                        stand(mc, bench(), 2.2, 38F);
+                        // This is the disposable display sample. Inventory.add can reselect the hotbar slot.
+                        server(mc, (server, player) -> player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
+                    }
+                    if (t == 134) {
+                        var advancements = mc.player.connection.getAdvancements();
+                        var root = advancements.getAdvancements().get(ImmersiveJewelry.id("root"));
+                        checks.put(name + "advancement_root", root != null);
+                        mc.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(advancements));
+                        if (root != null) advancements.setSelectedTab(root, true);
+                    }
+                    if (t == 145) shot(mc, name + "advancement");
+                    if (t == 148) mc.setScreen(new ArtSheet());
+                    if (t == 158) shot(mc, name + "contexts");
+                    if (t == 160) {
+                        mc.setScreen(null);
+                        if (com.otectus.immersivejewelry.client.presentation.OptionalLibraries.ponder())
+                            com.otectus.immersivejewelry.client.guide.HandbookNavigator.watch(
+                                    com.otectus.immersivejewelry.client.guide.Lessons.FIRST_PIECE,
+                                    ImmersiveJewelry.id("start/first_piece"), 4);
+                    }
+                    if (t == 216 && com.otectus.immersivejewelry.client.presentation.OptionalLibraries.ponder()) {
+                        checks.put(name + "ponder_open", mc.screen instanceof net.createmod.ponder.foundation.ui.AbstractPonderScreen);
+                        shot(mc, name + "ponder");
+                    }
+                    if (t == 220) {
+                        mc.setScreen(null);
+                        mc.options.guiScale().set(guiScale);
+                        sizeWindow(mc, 1280, 720);
+                        mc.resizeDisplay();
+                    }
+                    return t > 228;
+                });
+            }
+        }
+        add("worn_switches", 90, (mc, t) -> WornSheet.checkSwitches(t));
         add("sheets", 160, (mc, t) -> {
             if (t == 0) mc.setScreen(new TooltipSheet(0));
             if (t == 10) shot(mc, "smoketest_tooltips");
@@ -877,6 +1119,7 @@ public final class ClientSmokeTest {
             if (t == 88) mc.setScreen(null);
             return t > 90;
         });
+        wornViews();
         add("jei", 100, (mc, t) -> {
             if (t == 0) checks.put("jei_runtime", SmokeJeiPlugin.runtime != null);
             if (t == 2) jei(GemCuttingCategory.TYPE);
@@ -899,12 +1142,68 @@ public final class ClientSmokeTest {
                 checks.put("equipment_screen", mc.screen instanceof com.otectus.immersivejewelry.client.screen.JewelrySlotsScreen);
                 shot(mc, "smoketest_jewelry_slots");
             }
-            if (t == 16) mc.setScreen(null);
+            if (t == 16 && builtin) mc.player.closeContainer();
             return t > 18;
         });
+        // The stations' own focus: the HUD and F1, the cursor stack, a broken scene, a lost window.
+        WorkstationFocusChecks.addPhases();
+        if (System.getenv("IJ_WORLD_ITEMS") != null) {
+            add("world_items", 180, (mc, t) -> {
+                BlockPos pos = base.offset(-3, 0, 3);
+                if (t == 0 || t == 38) {
+                    var block = t == 0 ? ModBlocks.LAPIDARY_WHEEL.get() : ModBlocks.JEWELERS_BENCH.get();
+                    server(mc, (server, player) -> {
+                        var level = server.overworld();
+                        level.setBlockAndUpdate(pos, block.defaultBlockState().setValue(StationBlock.FACING, Direction.SOUTH));
+                        level.setBlockAndUpdate(pos.west(), Blocks.OAK_PLANKS.defaultBlockState());
+                        level.setBlockAndUpdate(pos.east(), Blocks.OAK_PLANKS.defaultBlockState());
+                        level.setBlockAndUpdate(pos.above(), Blocks.OAK_PLANKS.defaultBlockState());
+                    });
+                    stand(mc, pos, 2.4, 24F);
+                }
+                if (t == 23 || t == 61) {
+                    String id = t == 23 ? "wheel" : "bench";
+                    checks.put(id + "_ceiling_selection", mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+                            && hit.getBlockPos().equals(pos) && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK);
+                    shot(mc, "smoketest_" + id + "_outline");
+                    server(mc, (server, player) -> server.overworld().destroyBlock(pos, false));
+                }
+                if (t == 27 || t == 65) {
+                    String id = t == 27 ? "wheel" : "bench";
+                    checks.put(id + "_destroyed", mc.level.getBlockEntity(pos) == null && mc.level.isEmptyBlock(pos));
+                    shot(mc, "smoketest_" + id + "_particles");
+                }
+                if (t == 78) {
+                    server(mc, (server, player) -> {
+                        var level = server.overworld();
+                        level.setBlockAndUpdate(pos, Blocks.OAK_PLANKS.defaultBlockState());
+                        ItemStack ring = piece(JewelryDefinitions.server(), "ring", "ruby", "round", GOLD, "polished", .9F);
+                        var frame = new net.minecraft.world.entity.decoration.ItemFrame(level, pos.above().south(), Direction.SOUTH);
+                        frame.setItem(ring.copy(), false);
+                        level.addFreshEntity(frame);
+                        var drop = new net.minecraft.world.entity.item.ItemEntity(level, pos.getX()+.5, pos.getY()+.1, pos.getZ()+1.55, ring);
+                        drop.setDeltaMovement(0, 0, 0);
+                        drop.setNeverPickUp();
+                        level.addFreshEntity(drop);
+                    });
+                    stand(mc, pos, 2.55, 15F);
+                }
+                if (t == 101) {
+                    var box = new net.minecraft.world.phys.AABB(pos).inflate(1.8);
+                    checks.put("world_ring_in_frame", mc.level.getEntitiesOfClass(net.minecraft.world.entity.decoration.ItemFrame.class, box)
+                            .stream().anyMatch(frame -> frame.getItem().is(ModItems.RING.get())));
+                    checks.put("world_ring_dropped", mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box)
+                            .stream().anyMatch(drop -> drop.getItem().is(ModItems.RING.get())));
+                    shot(mc, "smoketest_world_frame");
+                    stand(mc, pos, 2.55, 48F);
+                }
+                if (t == 119 || t == 136) shot(mc, "smoketest_world_drop_" + t);
+                return t > 140;
+            });
+        }
     }
 
-    private static void add(String name, int timeout, Step step) {
+    static void add(String name, int timeout, Step step) {
         SCRIPT.add(new Phase(name, timeout, step));
     }
 
@@ -1060,7 +1359,7 @@ public final class ClientSmokeTest {
             mc.resizeDisplay();
         }
         if (t == 140) {
-            checks.put("framing_kept_focus", DiegesisClient.isFocused() && WorkstationClient.operates(bench()));
+            checks.put("framing_kept_focus", WorkstationClient.focusActive() && WorkstationClient.operates(bench()));
             return true;
         }
         return false;
@@ -1080,7 +1379,7 @@ public final class ClientSmokeTest {
         if (t == 8) use(mc, wheel());
         if (t == 14) give(mc, ItemStack.EMPTY);
         if (t == 20) use(mc, wheel());
-        if (t > 20 && t < 60 && DiegesisClient.isFocused() && enteredAt < 0) {
+        if (t > 20 && t < 60 && WorkstationClient.focusActive() && enteredAt < 0) {
             enteredAt = t;
             checks.put("instant_transition_ticks", t - 20);
         }
@@ -1092,8 +1391,8 @@ public final class ClientSmokeTest {
             if (s == 70) shot(mc, "smoketest_wheel_accessible");
             if (s == 72) hold(mc, WorkstationKeys.APPLY, false);
             if (s == 90) escape(mc);
-            if (s == 110 && DiegesisClient.isFocused()) escape(mc);
-            if (s > 120 && !DiegesisClient.isFocused()) {
+            if (s == 110 && WorkstationClient.focusActive()) escape(mc);
+            if (s > 120 && !WorkstationClient.focusActive()) {
                 setAccessible(false);
                 checks.put("accessible_work_left_in_progress", clientWheel(mc).work().map(CutWork::started).orElse(false));
                 return true;
@@ -1146,8 +1445,8 @@ public final class ClientSmokeTest {
         }
         if (t == 24) {
             checks.put("b11_typing_keeps_folio", overlayShown() && WorkstationClient.textInputActive());
-            checks.put("b11_typing_keeps_station", DiegesisClient.isFocused() && WorkstationClient.operates(bench())
-                    && DiegesisClient.isStationScreen(mc.screen));
+            checks.put("b11_typing_keeps_station", WorkstationClient.focusActive() && WorkstationClient.operates(bench())
+                    && ClientStations.isStationScreen(mc.screen));
             checks.put("b11_typing_drops_nothing", inventoryTotal(mc) == typedTotal);
             shot(mc, "smoketest_bench_folio_search");
             tap(mc, GLFW.GLFW_KEY_ESCAPE);
@@ -1157,7 +1456,7 @@ public final class ClientSmokeTest {
             tap(mc, GLFW.GLFW_KEY_ESCAPE);
         }
         if (t == 38) {
-            checks.put("b11_second_escape_closes", !overlayShown() && DiegesisClient.isFocused());
+            checks.put("b11_second_escape_closes", !overlayShown() && WorkstationClient.focusActive());
             return true;
         }
         return false;
@@ -1188,14 +1487,12 @@ public final class ClientSmokeTest {
             }
             int from = slot;
             ItemStack stack = from < 0 ? ItemStack.EMPTY : mc.player.getInventory().items.get(from).copy();
-            // The room query exists only in Diegesis 1.0.0-beta.11 and later: elsewhere the drawer goes without it.
-            if (com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.has(com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.Feature.ROOM_QUERY)) checks.put("b11_room_for_pliers", view.hasRoomFor(stack));
+            checks.put("b11_room_for_pliers", view.hasRoomFor(stack));
             WorkstationClient.behaviourAt(view.pos()).ifPresent(bh -> checks.put("b11_shift_in_taken", from >= 0 && bh.onInventoryShiftClick(view, from, stack)));
         }
         if (t == 80) {
             checks.put("b11_staged_in_drawer", b.staged(0).is(ModItems.FINE_PLIERS.get()));
-            checks.put("b11_host_state_reads_drawer", b instanceof com.otectus.immersivejewelry.blockentity.HostedBenchBlockEntity host
-                    && ItemStack.matches(host.stationState().getItem(com.pockyl.diegesis.api.state.SlotRef.of("staging", 0)), b.staged(0)));
+            checks.put("b11_staged_stack_has_a_place", StagingDrawerChecks.inside(b.stagedPose(0)));
             shot(mc, "smoketest_bench_drawer_open");
             press(mc, WorkstationKeys.DRAWER);
         }
@@ -1217,15 +1514,12 @@ public final class ClientSmokeTest {
         if (view == null) return t > 10;
         if (t == 2) ClientConfig.WORKING_SIDE.set(ClientConfig.WorkingSide.LEFT);
         if (t == 20) {
-            boolean mirror = com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.has(com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.Feature.CAMERA_MIRROR);
-            // Without mirroring in the library the option is ignored: the station stays usable from the authored side.
-            checks.put(mirror ? "b11_mirror_left" : "compat_side_option_ignored", mirror ? view.cameraMirror() == 8F
-                    : DiegesisClient.isFocused() && WorkstationClient.operates(bench()));
+            checks.put("b11_mirror_left", view.cameraMirror() == 8F);
             shot(mc, "smoketest_bench_left_side");
             ClientConfig.WORKING_SIDE.set(ClientConfig.WorkingSide.RIGHT);
         }
         if (t == 40) {
-            if (com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.has(com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.Feature.CAMERA_MIRROR)) checks.put("b11_mirror_back", Float.isNaN(view.cameraMirror()));
+            checks.put("b11_mirror_back", Float.isNaN(view.cameraMirror()));
             return true;
         }
         return false;
@@ -1257,32 +1551,32 @@ public final class ClientSmokeTest {
 
     // ================================================================================================ input helpers
 
-    private static void event(SceneEvent event) {
+    static void event(SceneEvent event) {
         StationView view = WorkstationClient.focusedView().orElse(null);
         if (view == null) return;
         WorkstationClient.behaviourAt(view.pos()).ifPresent(b -> b.onEvent(view, event));
     }
 
-    private static void press(Minecraft mc, KeyMapping key) {
+    static void press(Minecraft mc, KeyMapping key) {
         hold(mc, key, true);
         hold(mc, key, false);
     }
 
     /** Holds or lets go of a key mapping through Minecraft's own keyboard handler (the path a real key takes). */
-    private static void hold(Minecraft mc, KeyMapping mapping, boolean down) {
+    static void hold(Minecraft mc, KeyMapping mapping, boolean down) {
         int code = mapping.getKey().getValue();
         if (held.contains(code) == down) return;
-        if (down && !DiegesisClient.isFocused()) return; // never type into the world (T is chat there)
+        if (down && !WorkstationClient.focusActive()) return; // never type into the world (T is chat there)
         if (down) held.add(code);
         else held.remove(code);
         key(mc, code, down);
     }
 
-    private static void key(Minecraft mc, int code, boolean down) {
+    static void key(Minecraft mc, int code, boolean down) {
         mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), code, 0, down ? GLFW.GLFW_PRESS : GLFW.GLFW_RELEASE, 0);
     }
 
-    private static void releaseKeys(Minecraft mc) {
+    static void releaseKeys(Minecraft mc) {
         for (int code : List.copyOf(held)) {
             held.remove(code);
             key(mc, code, false);
@@ -1293,60 +1587,34 @@ public final class ClientSmokeTest {
      * Escape, as pressed at a station: closes an overlay first, otherwise leaves the station. Only while focused: in the
      * world Escape opens the pause menu, which would pause the integrated server under the agent.
      */
-    private static void escape(Minecraft mc) {
+    static void escape(Minecraft mc) {
         releaseKeys(mc);
-        if (!DiegesisClient.isFocused()) return;
+        if (!WorkstationClient.focusActive()) return;
         key(mc, GLFW.GLFW_KEY_ESCAPE, true);
         key(mc, GLFW.GLFW_KEY_ESCAPE, false);
     }
 
     private static String focusExitState(Minecraft mc) {
-        return "overlay=" + overlayShown() + " focused=" + DiegesisClient.isFocused()
-                + " screen=" + (mc.screen == null ? "-" : mc.screen.getClass().getSimpleName())
-                + " drawerPinned=" + drawerPinned();
+        return "overlay=" + overlayShown() + " focused=" + WorkstationClient.focusActive()
+                + " screen=" + (mc.screen == null ? "-" : mc.screen.getClass().getSimpleName());
     }
 
-    /** Test-only diagnosis of the Diegesis drawer state which can consume Escape before the focus screen closes. */
-    private static Object drawerPinned() {
-        try {
-            Class<?> inputType = Class.forName("com.pockyl.diegesis.impl.client.focus.FocusInput");
-            var get = inputType.getDeclaredMethod("get");
-            get.setAccessible(true);
-            Object input = get.invoke(null);
-            var drawer = inputType.getDeclaredMethod("drawer");
-            drawer.setAccessible(true);
-            Object value = drawer.invoke(input);
-            var pinned = value.getClass().getDeclaredMethod("isPinned");
-            pinned.setAccessible(true);
-            return pinned.invoke(value);
-        } catch (ReflectiveOperationException | RuntimeException e) {
-            return "probe_error:" + e.getClass().getSimpleName();
-        }
-    }
-
-    /** Whether the focused station shows a screen overlay (the loupe, the folio). Reads the library's own state. */
+    /** Whether the focused station shows a screen overlay (the loupe, the folio, the drawer's list). */
     private static boolean overlayShown() {
-        try {
-            Field f = Class.forName("com.pockyl.diegesis.impl.client.focus.FocusScreen").getDeclaredField("overlay");
-            f.setAccessible(true);
-            return f.get(null) != null;
-        } catch (ReflectiveOperationException e) {
-            checks.put("overlay_probe", e.toString());
-            return false;
-        }
+        return FocusScreen.covered();
     }
 
     /**
-     * Diegesis 1.0.0-beta.10 at the bench, before any work: the stack under the cursor for recipe viewers (a tray stone);
+     * Recipe lookups and carrying at the bench, before any work: the stack under the pointer for recipe viewers (a tray stone);
      * JEI's show-recipe key over it (the turn key too, which has nothing to turn with empty tweezers) opens JEI's page as
      * a child screen that keeps the station and its lease, with no key reaching the covered station, and Escape returns
-     * to the station; JEI lays nothing over the station; a stack taken from the drawer through Diegesis (at the drawer's
-     * carry size) shows where it would go over a placement node (takes_items); the drawer lists only what the bench can use.
+     * to the station; JEI lays nothing over the station; a stack taken from the inventory strip shows where it would go over a
+     * placement node (one that takes items); the strip lists only what the bench can use.
      */
-    private static boolean diegesisBeta10(Minecraft mc, int t) {
+    private static boolean recipeLookups(Minecraft mc, int t) {
         JewelersBenchBlockEntity b = clientBench(mc);
         StationView view = WorkstationClient.focusedView().orElse(null);
-        if (t < 40) event(new SceneEvent.Hover("tray_0")); // Diegesis reports its own hover changes too: keep ours
+        if (t < 40) event(new SceneEvent.Hover("tray_0")); // the scene reports its own hover changes too: keep ours
         if (t == 6) {
             checks.put("lookup_tray_stone", !b.tray(0).isEmpty() && ItemStack.matches(WorkstationClient.stackUnderCursor(), b.tray(0)));
             // JEI has no GUI on the station's screen: its list and bookmarks are not laid over the work.
@@ -1359,7 +1627,7 @@ public final class ClientSmokeTest {
         }
         boolean page = mc.screen instanceof mezz.jei.api.runtime.IRecipesGui;
         if (t == 30) {
-            checks.put("jei_key_opens_page_over_station", page && DiegesisClient.isFocused() && WorkstationClient.operates(bench()));
+            checks.put("jei_key_opens_page_over_station", page && WorkstationClient.focusActive() && WorkstationClient.operates(bench()));
             shot(mc, "smoketest_bench_jei_child");
             if (page) {
                 // The apply key goes to JEI's page: read at once, before the next tick lets every held key go anyway.
@@ -1373,7 +1641,7 @@ public final class ClientSmokeTest {
             key(mc, GLFW.GLFW_KEY_ESCAPE, false);
         }
         if (t == 50) {
-            checks.put("back_at_station_after_jei", DiegesisClient.isStationScreen(mc.screen) && DiegesisClient.isFocused()
+            checks.put("back_at_station_after_jei", ClientStations.isStationScreen(mc.screen) && WorkstationClient.focusActive()
                     && WorkstationClient.operates(bench()));
             event(new SceneEvent.Hover(null));
             ItemStack spare = b.tray(0).copy();
@@ -1392,7 +1660,7 @@ public final class ClientSmokeTest {
         }
         if (t > 60 && t < 92) event(new SceneEvent.Hover("tray_1"));
         if (t == 72) {
-            checks.put("carried_from_drawer", mc.player.containerMenu.getCarried().is(ModItems.CUT_GEM.get()));
+            checks.put("carried_from_strip", mc.player.containerMenu.getCarried().is(ModItems.CUT_GEM.get()));
             checks.put("placement_hint_tray_1", "Target[group=tray, index=1]".equals(String.valueOf(behaviourCall(bench(), "placement", b))));
             shot(mc, "smoketest_bench_place_hint");
         }
@@ -1442,7 +1710,7 @@ public final class ClientSmokeTest {
 
     /** A private field of the station's behaviour (test-only probe of what the player sees selected). */
     @Nullable
-    private static Object behaviourField(BlockPos pos, String name) {
+    static Object behaviourField(BlockPos pos, String name) {
         Object behaviour = WorkstationClient.behaviourAt(pos).orElse(null);
         for (Class<?> c = behaviour == null ? null : behaviour.getClass(); c != null; c = c.getSuperclass()) {
             try {
@@ -1458,13 +1726,13 @@ public final class ClientSmokeTest {
         return null;
     }
 
-    /** Uses the station block as a click would: Diegesis decides whether this opens the scene or uses the block. */
-    private static void use(Minecraft mc, BlockPos pos) {
+    /** Uses the station block as a click would: the server decides whether this opens the station or uses the block. */
+    static void use(Minecraft mc, BlockPos pos) {
         if (mc.player == null || mc.gameMode == null) return;
         BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.45, 0), Direction.UP, pos, false);
         String held = mc.player.getMainHandItem().isEmpty() ? "empty hand" : mc.player.getMainHandItem().getHoverName().getString();
         var result = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
-        log("use " + pos.toShortString() + " with " + held + " -> " + result + ", focused " + DiegesisClient.isFocused());
+        log("use " + pos.toShortString() + " with " + held + " -> " + result + ", focused " + WorkstationClient.focusActive());
     }
 
     /** One line of state for the log: hand, focus, leases, what each station holds. */
@@ -1472,7 +1740,7 @@ public final class ClientSmokeTest {
         StringBuilder b = new StringBuilder();
         b.append("hand=").append(mc.player.getMainHandItem().isEmpty() ? "-" : mc.player.getMainHandItem().getHoverName().getString());
         b.append(" carried=").append(mc.player.containerMenu.getCarried().isEmpty() ? "-" : mc.player.containerMenu.getCarried().getHoverName().getString());
-        b.append(" focused=").append(DiegesisClient.isFocused()).append(" screen=").append(mc.screen == null ? "-" : mc.screen.getClass().getSimpleName());
+        b.append(" focused=").append(WorkstationClient.focusActive()).append(" screen=").append(mc.screen == null ? "-" : mc.screen.getClass().getSimpleName());
         if (base != null && mc.level.getBlockEntity(wheel()) instanceof LapidaryWheelBlockEntity w) {
             b.append(" | wheel lease=").append(WorkstationClient.operates(wheel())).append(" stone=").append(w.stone().isEmpty() ? "-" : w.stone().getHoverName().getString())
                     .append(" work=").append(w.work().map(c -> c.cut() + "@" + Math.round(c.sim().overallProgress() * 100) + "%").orElse("-"));
@@ -1488,7 +1756,7 @@ public final class ClientSmokeTest {
     }
 
     /** Puts {@code stack} in the main hand; whatever was there moves to another slot (never destroyed). */
-    private static void give(Minecraft mc, ItemStack stack) {
+    static void give(Minecraft mc, ItemStack stack) {
         server(mc, (server, player) -> hand(player, stack.copy()));
     }
 
@@ -1515,7 +1783,7 @@ public final class ClientSmokeTest {
         return n;
     }
 
-    private static List<ResourceLocation> cutsForStone(Minecraft mc) {
+    static List<ResourceLocation> cutsForStone(Minecraft mc) {
         List<ResourceLocation> out = new ArrayList<>();
         GemData data = RoughGemItem.data(clientWheel(mc).stone()).orElse(null);
         if (data == null) return out;
@@ -1532,7 +1800,7 @@ public final class ClientSmokeTest {
         return (LapidaryWheelBlockEntity) mc.level.getBlockEntity(wheel());
     }
 
-    private static JewelersBenchBlockEntity clientBench(Minecraft mc) {
+    static JewelersBenchBlockEntity clientBench(Minecraft mc) {
         return (JewelersBenchBlockEntity) mc.level.getBlockEntity(bench());
     }
 
@@ -1566,8 +1834,14 @@ public final class ClientSmokeTest {
         thread.start();
     }
 
+    // Only the disposable world created by this process can be reopened.
+    private static String smokeWorld;
+    static boolean reopening;
+    private static int returnTicks;
+
     private static void createWorld(Minecraft mc) {
         String name = "SmokeTest" + System.currentTimeMillis();
+        smokeWorld = name;
         LevelSettings settings = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(),
                 WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(20260925L, false, false),
@@ -1582,6 +1856,8 @@ public final class ClientSmokeTest {
         checks.put("server_defs_match_client", JewelryDefinitions.server().gems().size() == defs.gems().size());
         checks.put("language", mc.options.languageCode);
         WorkstationVisualChecks.checkTints(checks);
+        if (System.getenv("IJ_WORKSHOP_ART") != null || System.getenv("IJ_DESIGN_VISUALS_ONLY") != null
+                || System.getenv("IJ_WORN_VISUALS_ONLY") != null) return;
         for (String page : List.of("welcome", "stones", "wheel", "cutting", "cuts", "blanks", "bench", "setting",
                 "finishes", "wearing", "effects", "care", "designs", "jeweler")) {
             // HandbookScreen pages are vanilla book pages: 114 px lines, 14 to a page, 11 under a chapter's heading.
@@ -1651,7 +1927,7 @@ public final class ClientSmokeTest {
     }
 
     /** Stands {@code distance} blocks south of a station, survival, looking down at it at {@code pitch}. */
-    private static void stand(Minecraft mc, BlockPos target, double distance, float pitch) {
+    static void stand(Minecraft mc, BlockPos target, double distance, float pitch) {
         server(mc, (server, player) -> {
             player.setGameMode(GameType.SURVIVAL);
             player.teleportTo(server.overworld(), target.getX() + 0.5, target.getY(), target.getZ() + 0.5 + distance, 180F, pitch);
@@ -1676,9 +1952,6 @@ public final class ClientSmokeTest {
     }
 
     static void finish(Minecraft mc, boolean pass, String reason) {
-        // Which Diegesis ran, and what of it Jewelry used (DiegesisCompat): a run against another release is read with this.
-        checks.put("diegesis_version", com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.installedVersion());
-        checks.put("diegesis_features", String.join(", ", com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.status()));
         WorkstationContinuityChecks.publish(checks);
         WorkstationArmChecks.restore(mc);
         finished = true;
@@ -1751,8 +2024,8 @@ public final class ClientSmokeTest {
                     y += rowHeight + 10;
                     rowHeight = 0;
                 }
-                g.renderComponentTooltip(font, lines, x - 12, y + 12);
-                x += w + 10;
+                g.renderTooltip(font, stack, x - 4, y + 12);
+                x += w + 28;
                 rowHeight = Math.max(rowHeight, h);
             }
         }
@@ -1790,9 +2063,14 @@ public final class ClientSmokeTest {
                     ModItems.JEWELERS_HANDBOOK.get(), ModItems.LAPIDARY_WHEEL.get(), ModItems.JEWELERS_BENCH.get()}) {
                 stacks.add(new ItemStack(item));
             }
+            int scale = 2;
             int cols = Math.max(1, (width - 10) / 36);
+            if (((stacks.size()+cols-1) / cols) * 36 + 10 > height) {
+                scale = 1;
+                cols = Math.max(1, (width - 6) / 18);
+            }
             g.pose().pushPose();
-            g.pose().scale(2F, 2F, 1F);
+            g.pose().scale(scale, scale, 1F);
             for (int i = 0; i < stacks.size(); i++) g.renderItem(stacks.get(i), 3 + (i % cols) * 18, 3 + (i / cols) * 18);
             g.pose().popPose();
         }

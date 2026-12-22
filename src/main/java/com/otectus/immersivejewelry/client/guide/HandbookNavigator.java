@@ -21,8 +21,8 @@ import vazkii.patchouli.api.PatchouliAPI;
  *   <li>A "Watch" button remembers only where it was pressed (entry and page, a small navigation token) and opens the lesson;
  *       when the lesson closes, the book opens again at that page.</li>
  *   <li>Help at a station (the handbook key, or the folio's help) first lets go of every handle and tool through the
- *       station's own release, leaves the station (Diegesis brings the camera back and the server ends the lease, the work
- *       stays where it is), and opens the entry for the step under way once the camera is back; holding the key opens the
+ *       station's own release, leaves the station (the camera comes back and the server ends the lease, the work stays where
+ *       it is), and opens the entry for the step under way once the camera is back; holding the key opens the
  *       demonstration instead. A return token (dimension, station, the work's revision) is kept: when the reader closes the
  *       book or the lesson, a notice says whether the station and the work are still as they were. Working again always takes
  *       a fresh use of the station; nothing resumes on its own and no held action survives.</li>
@@ -146,8 +146,9 @@ public final class HandbookNavigator {
         } finally {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level != null) token = new ReturnToken(mc.level.dimension(), station.getBlockPos().immutable(), revision(station));
-            if (mc.screen != null && com.otectus.immersivejewelry.client.workstation.DiegesisAccess.isStationScreen(mc.screen)) mc.screen.onClose();
-            else if (mc.screen != null) mc.setScreen(null);
+            // Leaving the station closes its screen; a page that was open over it closes too.
+            if (com.otectus.immersivejewelry.client.workstation.WorkstationClient.atStation()) com.otectus.immersivejewelry.client.workstation.WorkstationClient.leave();
+            if (mc.screen != null) mc.setScreen(null);
             pending = new HelpRequest(topic, !fromKey, watch);
         }
     }
@@ -199,7 +200,7 @@ public final class HandbookNavigator {
             }
         }
         if (!request.decided) return;
-        boolean back = !com.otectus.immersivejewelry.client.workstation.DiegesisAccess.isFocused() && mc.screen == null;
+        boolean back = !com.otectus.immersivejewelry.client.workstation.WorkstationClient.focusActive() && mc.screen == null;
         if (!back && request.age <= HELP_WAIT_TICKS) return;
         pending = null;
         open(request.topic, request.watch);

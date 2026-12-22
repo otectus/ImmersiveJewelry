@@ -28,7 +28,7 @@ public final class WorkInputService {
         WorkSessionManager.Lease lease = WorkSessionManager.leaseFor(player, packet.pos());
         if (lease == null || lease.token != packet.token() || packet.samples().isEmpty()) return;
         if (!StationAccess.mayWork(player, packet.pos())) {
-            WorkSessionManager.release(player.getUUID(), player.server, null, true);
+            WorkSessionManager.release(player.getUUID(), player.server, com.otectus.immersivejewelry.util.Feedback.message("work_interrupted"));
             return;
         }
         if (!(player.level().getBlockEntity(packet.pos()) instanceof StationBlockEntity station)) return;
@@ -87,6 +87,10 @@ public final class WorkInputService {
         }
         if (!lease.admitCommand(packet.seq(), nowMs)) {
             refused(player, packet.command(), "sequence " + packet.seq() + " after " + lease.lastCommand() + " or over budget");
+            return;
+        }
+        if (packet.command() == WorkCommand.PUT_AWAY) {
+            WorkSessionManager.putAway(player);
             return;
         }
         var be = player.level().getBlockEntity(packet.pos());

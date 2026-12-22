@@ -1,6 +1,7 @@
 package com.otectus.immersivejewelry.client.guide;
 
 import com.otectus.immersivejewelry.ImmersiveJewelry;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -31,7 +32,7 @@ import java.util.function.UnaryOperator;
 public abstract class GuideCard implements ICustomComponent {
     public static final int PAGE_WIDTH = 116;
     public static final int PAGE_HEIGHT = 156;
-    public static final int MUTED = 0xFF6F6253;
+    public static final int MUTED = JewelryPalette.UI_INK_MUTED;
     private static final Set<String> REPORTED = new HashSet<>();
 
     protected transient int x;
@@ -106,8 +107,8 @@ public abstract class GuideCard implements ICustomComponent {
 
     /** "Label: value" on one wrapped line, the label muted. */
     protected int fact(GuiGraphics graphics, IComponentRenderContext context, String label, Component value, int top) {
-        Component row = Component.translatable("book.immersive_jewelry.card." + label).withStyle(s -> s.withColor(MUTED & 0xFFFFFF))
-                .append(Component.literal(" ")).append(value.copy().withStyle(s -> s.withColor(context.getTextColor() & 0xFFFFFF)));
+        Component row = Component.translatable("book.immersive_jewelry.card." + label).withStyle(s -> s.withColor(JewelryPalette.rgb(MUTED)))
+                .append(Component.literal(" ")).append(value.copy().withStyle(s -> s.withColor(JewelryPalette.rgb(context.getTextColor()))));
         return text(graphics, context, row, x, top, PAGE_WIDTH, context.getTextColor());
     }
 
@@ -125,8 +126,8 @@ public abstract class GuideCard implements ICustomComponent {
 
     /** A small colour swatch with a dark border (never the only cue: a name always goes with it). */
     protected static void swatch(GuiGraphics graphics, int left, int top, int rgb) {
-        graphics.fill(left, top, left + 9, top + 9, 0xFF3A3026);
-        graphics.fill(left + 1, top + 1, left + 8, top + 8, 0xFF000000 | rgb);
+        graphics.fill(left, top, left + 9, top + 9, JewelryPalette.UI_SWATCH_BORDER);
+        graphics.fill(left + 1, top + 1, left + 8, top + 8, JewelryPalette.ALPHA_MASK | rgb);
     }
 
     /** A word for a 0..1 value in five steps (very low .. very high), so no number is needed to compare. */

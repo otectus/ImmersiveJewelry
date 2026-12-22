@@ -1,0 +1,42 @@
+{
+  "replace": false,
+  "values": [
+    "immersive_jewelry:rough_gem",
+    {
+      "id": "#c:gems/diamond",
+      "required": false
+    },
+    {
+      "id": "#c:gems/emerald",
+      "required": false
+    },
+    {
+      "id": "#c:gems/amethyst",
+      "required": false
+    },
+    {
+      "id": "#c:gems/lapis",
+      "required": false
+    },
+    {
+      "id": "#c:gems/quartz",
+      "required": false
+    },
+    {
+      "id": "#c:gems/ruby",
+      "required": false
+    },
+    {
+      "id": "#c:gems/sapphire",
+      "required": false
+    },
+    {
+      "id": "#c:gems/topaz",
+      "required": false
+    },
+    {
+      "id": "#c:gems/onyx",
+      "required": false
+    }
+  ]
+}

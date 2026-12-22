@@ -1,0 +1,31 @@
+{
+  "type": "immersive_smithing:smithing",
+  "neoforge:conditions": [
+    {
+      "type": "immersive_jewelry:smithing_blanks"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/platinum"
+      }
+    }
+  ],
+  "material": "c:platinum",
+  "metal_units": 4,
+  "result": {
+    "id": "immersive_jewelry:ring_blank",
+    "components": {
+      "immersive_jewelry:blank_data": {
+        "metal": {
+          "id": "c:platinum",
+          "name_json": "{\"translate\": \"metal.forge.platinum\"}",
+          "color": 14543084
+        }
+      }
+    }
+  },
+  "forge_pattern": "immersive_jewelry:small_workpiece",
+  "anvil_pattern": "immersive_jewelry:ring_blank"
+}

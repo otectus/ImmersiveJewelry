@@ -73,7 +73,7 @@ public class DesignCategory extends JeiCategory<JewelryDesignRecipe> {
         if (!costs.isEmpty()) builder.addSlot(RecipeIngredientRole.INPUT, 41, 1).addItemStacks(costs).setBackground(slot, -1, -1);
         builder.addSlot(RecipeIngredientRole.CATALYST, 1, 23).addItemStack(new ItemStack(ModItems.JEWELERS_PLIERS.get())).setBackground(slot, -1, -1);
         builder.addSlot(RecipeIngredientRole.OUTPUT, 130, 1).addItemStacks(results.isEmpty() ? List.of(design.getResultItem(null)) : results)
-                .setBackground(slot, -1, -1);
+                .setBackground(feltSlot, -1, -1);
     }
 
     @Override

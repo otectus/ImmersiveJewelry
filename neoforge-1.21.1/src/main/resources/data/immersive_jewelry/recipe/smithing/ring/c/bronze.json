@@ -1,0 +1,31 @@
+{
+  "type": "immersive_smithing:smithing",
+  "neoforge:conditions": [
+    {
+      "type": "immersive_jewelry:smithing_blanks"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/bronze"
+      }
+    }
+  ],
+  "material": "c:bronze",
+  "metal_units": 4,
+  "result": {
+    "id": "immersive_jewelry:ring_blank",
+    "components": {
+      "immersive_jewelry:blank_data": {
+        "metal": {
+          "id": "c:bronze",
+          "name_json": "{\"translate\": \"metal.forge.bronze\"}",
+          "color": 13208395
+        }
+      }
+    }
+  },
+  "forge_pattern": "immersive_jewelry:small_workpiece",
+  "anvil_pattern": "immersive_jewelry:ring_blank"
+}

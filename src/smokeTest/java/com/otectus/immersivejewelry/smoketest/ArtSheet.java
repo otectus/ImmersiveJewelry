@@ -31,8 +31,8 @@ final class ArtSheet extends Screen {
     private record Sample(String label, ItemStack stack) {}
     private static final ResourceLocation GOLD = new ResourceLocation("minecraft", "gold");
     private static final ItemDisplayContext[] CONTEXTS = {ItemDisplayContext.FIRST_PERSON_RIGHT_HAND,
-            ItemDisplayContext.FIRST_PERSON_LEFT_HAND, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ItemDisplayContext.GROUND};
-    private static final String[] LABELS = {"First / right", "First / left", "Third person", "Dropped"};
+            ItemDisplayContext.FIRST_PERSON_LEFT_HAND, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ItemDisplayContext.GROUND, ItemDisplayContext.FIXED};
+    private static final String[] LABELS = {"First / right", "First / left", "Third person", "Dropped", "Frame"};
 
     ArtSheet() { super(Component.literal("Jewelry artwork")); }
 
@@ -63,6 +63,21 @@ final class ArtSheet extends Screen {
             ItemStack stack = new ItemStack(entry.get());
             out.add(new Sample(stack.getHoverName().getString(), stack));
         }
+        var mixed = ClientSmokeTest.piece(defs, "ring", "emerald", "emerald", GOLD, "antique", .9F);
+        var jewelry = com.otectus.immersivejewelry.api.jewelry.JewelryData.get(mixed).orElseThrow();
+        var ruby = JewelryFactory.sampleCut(defs.gem(ImmersiveJewelry.id("ruby")), defs.cut(ImmersiveJewelry.id("round")), .8F);
+        var blue = JewelryFactory.sampleCut(defs.gem(ImmersiveJewelry.id("sapphire")), defs.cut(ImmersiveJewelry.id("brilliant")), .8F);
+        jewelry.withGems(List.of(jewelry.principal(),ruby,blue)).apply(mixed);
+        out.add(new Sample("Tricolor", mixed));
+        ItemStack foil = mixed.copy();
+        foil.enchant(net.minecraft.world.item.enchantment.Enchantments.UNBREAKING, 1);
+        out.add(new Sample("Foil", foil));
+        out.add(new Sample("Fracture", CutGemItem.create(ruby.withDamage(com.otectus.immersivejewelry.api.gem.GemDamage.FRACTURED))));
+        var metal = new com.otectus.immersivejewelry.api.jewelry.MetalRef(ImmersiveJewelry.id("external_family"), null, 0x598AC4);
+        out.add(new Sample("Family tint", JewelryFactory.blank(ModItems.RING_BLANK.get(), metal, .8F)));
+        out.add(new Sample("Unfinished", UnfinishedJewelryItem.create(mixed, List.of(), new net.minecraft.nbt.CompoundTag())));
+        out.add(new Sample("Unknown", RoughGemItem.create(GemData.rough(ImmersiveJewelry.id("missing_gem"), 1F, .8F, .1F))));
+        out.add(new Sample("Empty", new ItemStack(ModItems.RING.get())));
         return out;
     }
 
@@ -81,6 +96,12 @@ final class ArtSheet extends Screen {
                 if (resolved.getParticleIcon().contents().name().getPath().equals("missingno")) return false;
                 var quads = new ArrayList<>(resolved.getQuads(null, null, RandomSource.create(0)));
                 for (Direction side : Direction.values()) quads.addAll(resolved.getQuads(null, side, RandomSource.create(0)));
+                if (stack.getItem() instanceof com.otectus.immersivejewelry.item.JewelryItem
+                        && com.otectus.immersivejewelry.api.jewelry.JewelryData.get(stack).isPresent()) {
+                    boolean[] layers = new boolean[12];
+                    for (var quad : quads) if (quad.isTinted() && quad.getTintIndex() < 12) layers[quad.getTintIndex()] = true;
+                    for (boolean present : layers) if (!present) return false;
+                }
                 if (quads.isEmpty() || quads.stream().anyMatch(q -> q.getSprite().contents().name().getPath().equals("missingno"))) return false;
             }
         }
@@ -97,9 +118,9 @@ final class ArtSheet extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, width, height, 0xFF242428);
-        float scale = Math.min(width / 720F, height / 410F);
+        float scale = Math.min(width / 720F, height / 472F);
         g.pose().pushPose();
-        g.pose().translate((width - 720 * scale) / 2, (height - 410 * scale) / 2, 0);
+        g.pose().translate((width - 720 * scale) / 2, (height - 472 * scale) / 2, 0);
         g.pose().scale(scale, scale, scale);
         g.drawCenteredString(font, "IMMERSIVE JEWELRY / WORKSHOP ARTWORK", 360, 8, 0xECD7AC);
         List<Sample> samples = samples();
@@ -114,20 +135,20 @@ final class ArtSheet extends Screen {
             g.pose().popPose();
             g.drawCenteredString(font, sample.label(), x + 57, y + 40, 0xDBCEC0);
         }
-        g.drawCenteredString(font, "SOLID PLIERS / DISPLAY CONTEXTS", 360, 270, 0xECD7AC);
+        g.drawCenteredString(font, "SOLID PLIERS / DISPLAY CONTEXTS", 360, 374, 0xECD7AC);
         for (int tool = 0; tool < 2; tool++) {
             ItemStack stack = new ItemStack(tool == 0 ? ModItems.JEWELERS_PLIERS.get() : ModItems.FINE_PLIERS.get());
             for (int i = 0; i < CONTEXTS.length; i++) {
-                int x = 45 + (tool * 4 + i) * 90;
+                int x = 36 + (tool * CONTEXTS.length + i) * 72;
                 g.pose().pushPose();
-                g.pose().translate(x, 336, 180);
-                g.pose().scale(72, -72, 72);
-                g.pose().mulPose(Axis.YP.rotationDegrees(25));
+                g.pose().translate(x, 416, 180);
+                g.pose().scale(56, -56, 56);
+                if (i < 3) g.pose().mulPose(Axis.XP.rotationDegrees(-58));
                 minecraft.getItemRenderer().renderStatic(stack, CONTEXTS[i], LightTexture.FULL_BRIGHT,
                         OverlayTexture.NO_OVERLAY, g.pose(), g.bufferSource(), minecraft.level, 0);
                 g.flush();
                 g.pose().popPose();
-                g.drawCenteredString(font, LABELS[i], x, 386, 0xDBCEC0);
+                g.drawCenteredString(font, LABELS[i], x, 455, 0xDBCEC0);
             }
         }
         g.pose().popPose();

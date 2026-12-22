@@ -31,6 +31,19 @@ public final class StationAccess {
         return mayWork(player, pos) && canSee(player, pos);
     }
 
+    /**
+     * Why {@code player} may not start working the station at {@code pos} now, as the key of the message that says so, or null
+     * when nothing stands in the way. The checks of {@link #mayAct}, in that order, so the message names the first that failed.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static String refusal(ServerPlayer player, BlockPos pos) {
+        if (!player.isAlive() || player.isSpectator() || player.hasDisconnected() || !player.level().isLoaded(pos)) return "workstation_open_failed";
+        if (!inReach(player, pos)) return "station_too_far";
+        if (!player.mayInteract(player.level(), pos)) return "station_protected";
+        if (!canSee(player, pos)) return "station_out_of_sight";
+        return null;
+    }
+
     public static boolean canSee(ServerPlayer player, BlockPos pos) {
         Vec3 eye = player.getEyePosition();
         Vec3 centre = Vec3.atCenterOf(pos);

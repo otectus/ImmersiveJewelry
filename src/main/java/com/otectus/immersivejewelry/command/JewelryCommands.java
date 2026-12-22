@@ -90,7 +90,6 @@ public final class JewelryCommands {
                 .then(Commands.literal("listcuts").executes(JewelryCommands::listCuts))
                 .then(Commands.literal("reloaddebug").executes(JewelryCommands::reloadDebug))
                 .then(Commands.literal("sessions").executes(JewelryCommands::sessions))
-                .then(Commands.literal("diegesis").executes(JewelryCommands::diegesis))
                 .then(Commands.literal("worn").then(Commands.argument("target", EntityArgument.player()).executes(JewelryCommands::worn)))
                 .then(Commands.literal("learn").then(Commands.argument("targets", EntityArgument.players())
                         .then(Commands.literal("all").executes(c -> learn(c, null)))
@@ -269,17 +268,6 @@ public final class JewelryCommands {
             }
         }
         return all.size();
-    }
-
-    /** What of the installed Diegesis the server uses: each feature on or off, and what an off one is missing. */
-    private static int diegesis(CommandContext<CommandSourceStack> c) {
-        String installed = com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.installedVersion();
-        String tested = com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.testedVersion();
-        c.getSource().sendSuccess(() -> Component.translatable("command.immersive_jewelry.diegesis", installed, tested), false);
-        for (String line : com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.status()) {
-            c.getSource().sendSuccess(() -> debug("line", line), false);
-        }
-        return com.otectus.immersivejewelry.workstation.station.JewelryStations.available() ? 1 : 0;
     }
 
     private static int worn(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {

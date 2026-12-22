@@ -1,0 +1,31 @@
+{
+  "type": "immersive_smithing:smithing",
+  "neoforge:conditions": [
+    {
+      "type": "immersive_jewelry:smithing_blanks"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/netherite"
+      }
+    }
+  ],
+  "material": "minecraft:netherite",
+  "metal_units": 12,
+  "result": {
+    "id": "immersive_jewelry:circlet_frame",
+    "components": {
+      "immersive_jewelry:blank_data": {
+        "metal": {
+          "id": "minecraft:netherite",
+          "name_json": "{\"translate\": \"metal.minecraft.netherite\"}",
+          "color": 5129036
+        }
+      }
+    }
+  },
+  "forge_pattern": "immersive_jewelry:small_workpiece",
+  "anvil_pattern": "immersive_jewelry:circlet_frame"
+}

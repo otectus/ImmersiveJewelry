@@ -1,0 +1,98 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+logoFile="logo.png"
+description='''
+Jewelry is made, not crafted. Cut rough stones on the Lapidary Wheel, forge the frame with Immersive Smithing, set the stones by hand at the Jeweler's Bench and choose a finish. What a ring, amulet, bracelet or circlet does comes from what it is made of and how well: the gem sets the theme, the form how it shows, the metal and cut bias it, and your craftsmanship decides how strong it is. The reworked successor to Jewelcraft Reforged.
+'''
+
+[[accessTransformers]]
+file="META-INF/accesstransformer.cfg"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="${neo_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# The Jeweler's Handbook is a Patchouli book (registered from data on both sides).
+[[dependencies.${mod_id}]]
+    modId="patchouli"
+    type="required"
+    versionRange="${patchouli_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+# The stations and pliers are GeckoLib animatables (their mechanisms and jaws are GeckoLib rigs).
+[[dependencies.${mod_id}]]
+    modId="geckolib"
+    type="required"
+    versionRange="${geckolib_version_range}"
+    ordering="AFTER"
+    side="BOTH"
+
+# The demonstrations are Ponder scenes. Optional, clients only: without Ponder (and the Flywheel it needs) the handbook's
+# Watch buttons are greyed out and the help key opens the page instead.
+[[dependencies.${mod_id}]]
+    modId="ponder"
+    type="optional"
+    versionRange="${ponder_version_range}"
+    ordering="AFTER"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="flywheel"
+    type="optional"
+    versionRange="${flywheel_version_range}"
+    ordering="AFTER"
+    side="CLIENT"
+
+# The jeweler's body poses. Optional, clients only: without playerAnimator players work at the stations without body poses.
+[[dependencies.${mod_id}]]
+    modId="playeranimator"
+    type="optional"
+    versionRange="${playeranimator_version_range}"
+    ordering="AFTER"
+    side="CLIENT"
+
+[[dependencies.${mod_id}]]
+    modId="curios"
+    type="optional"
+    versionRange="${curios_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="immersive_smithing"
+    type="optional"
+    versionRange="${immersive_smithing_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="jei"
+    type="optional"
+    versionRange="${jei_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="jade"
+    type="optional"
+    versionRange="[15.0,)"
+    ordering="NONE"
+    side="CLIENT"

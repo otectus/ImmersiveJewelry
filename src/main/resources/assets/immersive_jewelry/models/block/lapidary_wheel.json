@@ -1,1133 +1,1051 @@
 {
-  "credit": "Immersive Jewelry - Lapidary Wheel (faceting machine), static parts",
-  "parent": "block/block",
-  "render_type": "minecraft:solid",
-  "ambientocclusion": false,
   "textures": {
     "particle": "immersive_jewelry:block/wheel_wood",
-    "wood": "immersive_jewelry:block/wheel_wood",
-    "top": "immersive_jewelry:block/bench_top",
-    "end": "immersive_jewelry:block/wheel_wood_end",
-    "basin": "immersive_jewelry:block/wheel_basin",
-    "iron": "immersive_jewelry:block/wheel_iron",
-    "copper": "immersive_jewelry:block/wheel_copper",
-    "brass": "immersive_jewelry:block/bench_brass",
-    "steel": "immersive_jewelry:block/bench_steel"
+    "wheel_wood": "immersive_jewelry:block/wheel_wood",
+    "wheel_wood_end": "immersive_jewelry:block/wheel_wood_end",
+    "dark_oak": "immersive_jewelry:block/dark_oak",
+    "drawer_front": "immersive_jewelry:block/drawer_front",
+    "wheel_iron": "immersive_jewelry:block/wheel_iron",
+    "bench_brass": "immersive_jewelry:block/bench_brass",
+    "bench_top": "immersive_jewelry:block/bench_top",
+    "wheel_basin": "immersive_jewelry:block/wheel_basin",
+    "bench_steel": "immersive_jewelry:block/bench_steel",
+    "wheel_copper": "immersive_jewelry:block/wheel_copper",
+    "wheel_cup_top": "immersive_jewelry:block/wheel_cup_top"
   },
   "elements": [
     {
-      "name": "Oak skid",
+      "name": "Plinth",
       "from": [
         1,
-        0,
-        1.5
-      ],
-      "to": [
-        3.5,
-        1.5,
-        14.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            12.5,
-            14.5,
-            15,
-            16
-          ],
-          "texture": "#end"
-        },
-        "south": {
-          "uv": [
-            1,
-            14.5,
-            3.5,
-            16
-          ],
-          "texture": "#end"
-        },
-        "west": {
-          "uv": [
-            1.5,
-            14.5,
-            14.5,
-            16
-          ],
-          "texture": "#wood"
-        },
-        "east": {
-          "uv": [
-            1.5,
-            14.5,
-            14.5,
-            16
-          ],
-          "texture": "#wood"
-        },
-        "up": {
-          "uv": [
-            1,
-            1.5,
-            3.5,
-            14.5
-          ],
-          "texture": "#wood"
-        },
-        "down": {
-          "uv": [
-            1,
-            1.5,
-            3.5,
-            14.5
-          ],
-          "texture": "#wood"
-        }
-      }
-    },
-    {
-      "name": "Oak skid",
-      "from": [
-        12.5,
-        0,
-        1.5
+        1,
+        1
       ],
       "to": [
         15,
-        1.5,
-        14.5
+        2,
+        15
       ],
       "faces": {
         "north": {
+          "texture": "#wheel_wood",
           "uv": [
             1,
-            14.5,
-            3.5,
-            16
-          ],
-          "texture": "#end"
+            14,
+            15,
+            15
+          ]
         },
         "south": {
+          "texture": "#wheel_wood",
           "uv": [
-            12.5,
-            14.5,
+            1,
+            14,
+            15,
+            15
+          ]
+        },
+        "east": {
+          "texture": "#wheel_wood",
+          "uv": [
+            1,
+            14,
+            15,
+            15
+          ]
+        },
+        "west": {
+          "texture": "#wheel_wood",
+          "uv": [
+            1,
+            14,
+            15,
+            15
+          ]
+        },
+        "up": {
+          "texture": "#wheel_wood_end",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "down": {
+          "texture": "#wheel_wood",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        }
+      }
+    },
+    {
+      "name": "Foot",
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        3,
+        1,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#dark_oak",
+          "uv": [
+            13,
+            15,
             15,
             16
-          ],
-          "texture": "#end"
+          ]
         },
-        "west": {
+        "south": {
+          "texture": "#dark_oak",
           "uv": [
-            1.5,
-            14.5,
-            14.5,
-            16
-          ],
-          "texture": "#wood"
-        },
-        "east": {
-          "uv": [
-            1.5,
-            14.5,
-            14.5,
-            16
-          ],
-          "texture": "#wood"
-        },
-        "up": {
-          "uv": [
-            12.5,
-            1.5,
+            1,
             15,
-            14.5
-          ],
-          "texture": "#wood"
+            3,
+            16
+          ]
         },
-        "down": {
+        "east": {
+          "texture": "#dark_oak",
           "uv": [
-            12.5,
-            1.5,
+            13,
             15,
-            14.5
-          ],
-          "texture": "#wood"
+            15,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#dark_oak",
+          "uv": [
+            1,
+            15,
+            3,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#dark_oak",
+          "uv": [
+            1,
+            1,
+            3,
+            3
+          ]
+        },
+        "down": {
+          "texture": "#dark_oak",
+          "uv": [
+            1,
+            13,
+            3,
+            15
+          ]
         }
       }
     },
     {
-      "name": "Skid iron strap",
+      "name": "Foot",
       "from": [
-        0.875,
-        -0.0625,
-        2.5
+        1,
+        0,
+        13
       ],
       "to": [
-        3.625,
-        1.625,
-        3.25
+        3,
+        1,
+        15
       ],
       "faces": {
         "north": {
+          "texture": "#dark_oak",
           "uv": [
-            12.375,
-            14.375,
-            15.125,
-            16.062
-          ],
-          "texture": "#iron"
+            13,
+            15,
+            15,
+            16
+          ]
         },
         "south": {
+          "texture": "#dark_oak",
           "uv": [
-            0.875,
-            14.375,
-            3.625,
-            16.062
-          ],
-          "texture": "#iron"
-        },
-        "west": {
-          "uv": [
-            2.5,
-            14.375,
-            3.25,
-            16.062
-          ],
-          "texture": "#iron"
+            1,
+            15,
+            3,
+            16
+          ]
         },
         "east": {
+          "texture": "#dark_oak",
           "uv": [
-            12.75,
-            14.375,
-            13.5,
-            16.062
-          ],
-          "texture": "#iron"
+            1,
+            15,
+            3,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#dark_oak",
+          "uv": [
+            13,
+            15,
+            15,
+            16
+          ]
         },
         "up": {
+          "texture": "#dark_oak",
           "uv": [
-            0.875,
-            2.5,
-            3.625,
-            3.25
-          ],
-          "texture": "#iron"
+            1,
+            13,
+            3,
+            15
+          ]
         },
         "down": {
+          "texture": "#dark_oak",
           "uv": [
-            0.875,
-            12.75,
-            3.625,
-            13.5
-          ],
-          "texture": "#iron"
+            1,
+            1,
+            3,
+            3
+          ]
         }
       }
     },
     {
-      "name": "Skid iron strap",
+      "name": "Foot",
       "from": [
-        12.375,
-        -0.0625,
-        2.5
+        13,
+        0,
+        1
       ],
       "to": [
-        15.125,
-        1.625,
-        3.25
+        15,
+        1,
+        3
       ],
       "faces": {
         "north": {
+          "texture": "#dark_oak",
           "uv": [
-            0.875,
-            14.375,
-            3.625,
-            16.062
-          ],
-          "texture": "#iron"
+            1,
+            15,
+            3,
+            16
+          ]
         },
         "south": {
+          "texture": "#dark_oak",
           "uv": [
-            12.375,
-            14.375,
-            15.125,
-            16.062
-          ],
-          "texture": "#iron"
-        },
-        "west": {
-          "uv": [
-            2.5,
-            14.375,
-            3.25,
-            16.062
-          ],
-          "texture": "#iron"
+            13,
+            15,
+            15,
+            16
+          ]
         },
         "east": {
+          "texture": "#dark_oak",
           "uv": [
-            12.75,
-            14.375,
-            13.5,
-            16.062
-          ],
-          "texture": "#iron"
+            13,
+            15,
+            15,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#dark_oak",
+          "uv": [
+            1,
+            15,
+            3,
+            16
+          ]
         },
         "up": {
+          "texture": "#dark_oak",
           "uv": [
-            12.375,
-            2.5,
-            15.125,
-            3.25
-          ],
-          "texture": "#iron"
+            13,
+            1,
+            15,
+            3
+          ]
         },
         "down": {
+          "texture": "#dark_oak",
           "uv": [
-            12.375,
-            12.75,
-            15.125,
-            13.5
-          ],
-          "texture": "#iron"
+            13,
+            13,
+            15,
+            15
+          ]
         }
       }
     },
     {
-      "name": "Skid iron strap",
+      "name": "Foot",
       "from": [
-        0.875,
-        -0.0625,
-        12.75
+        13,
+        0,
+        13
       ],
       "to": [
-        3.625,
-        1.625,
-        13.5
+        15,
+        1,
+        15
       ],
       "faces": {
         "north": {
+          "texture": "#dark_oak",
           "uv": [
-            12.375,
-            14.375,
-            15.125,
-            16.062
-          ],
-          "texture": "#iron"
+            1,
+            15,
+            3,
+            16
+          ]
         },
         "south": {
+          "texture": "#dark_oak",
           "uv": [
-            0.875,
-            14.375,
-            3.625,
-            16.062
-          ],
-          "texture": "#iron"
-        },
-        "west": {
-          "uv": [
-            12.75,
-            14.375,
-            13.5,
-            16.062
-          ],
-          "texture": "#iron"
+            13,
+            15,
+            15,
+            16
+          ]
         },
         "east": {
+          "texture": "#dark_oak",
           "uv": [
-            2.5,
-            14.375,
-            3.25,
-            16.062
-          ],
-          "texture": "#iron"
-        },
-        "up": {
-          "uv": [
-            0.875,
-            12.75,
-            3.625,
-            13.5
-          ],
-          "texture": "#iron"
-        },
-        "down": {
-          "uv": [
-            0.875,
-            2.5,
-            3.625,
-            3.25
-          ],
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "Skid iron strap",
-      "from": [
-        12.375,
-        -0.0625,
-        12.75
-      ],
-      "to": [
-        15.125,
-        1.625,
-        13.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0.875,
-            14.375,
-            3.625,
-            16.062
-          ],
-          "texture": "#iron"
-        },
-        "south": {
-          "uv": [
-            12.375,
-            14.375,
-            15.125,
-            16.062
-          ],
-          "texture": "#iron"
+            1,
+            15,
+            3,
+            16
+          ]
         },
         "west": {
+          "texture": "#dark_oak",
           "uv": [
-            12.75,
-            14.375,
-            13.5,
-            16.062
-          ],
-          "texture": "#iron"
-        },
-        "east": {
-          "uv": [
-            2.5,
-            14.375,
-            3.25,
-            16.062
-          ],
-          "texture": "#iron"
+            13,
+            15,
+            15,
+            16
+          ]
         },
         "up": {
+          "texture": "#dark_oak",
           "uv": [
-            12.375,
-            12.75,
-            15.125,
-            13.5
-          ],
-          "texture": "#iron"
+            13,
+            13,
+            15,
+            15
+          ]
         },
         "down": {
+          "texture": "#dark_oak",
           "uv": [
-            12.375,
-            2.5,
-            15.125,
-            3.25
-          ],
-          "texture": "#iron"
+            13,
+            1,
+            15,
+            3
+          ]
         }
       }
     },
     {
       "name": "Cabinet",
       "from": [
-        1.5,
-        1.5,
+        2,
+        2,
         2
       ],
       "to": [
-        14.5,
+        14,
         10,
         14
       ],
       "faces": {
         "north": {
+          "texture": "#wheel_wood",
           "uv": [
-            1.5,
+            2,
             6,
-            14.5,
-            14.5
-          ],
-          "texture": "#wood"
+            14,
+            14
+          ]
         },
         "south": {
-          "uv": [
-            1.5,
-            6,
-            14.5,
-            14.5
-          ],
-          "texture": "#wood"
-        },
-        "west": {
+          "texture": "#wheel_wood",
           "uv": [
             2,
             6,
             14,
-            14.5
-          ],
-          "texture": "#wood"
+            14
+          ]
         },
         "east": {
+          "texture": "#wheel_wood_end",
           "uv": [
             2,
             6,
             14,
-            14.5
-          ],
-          "texture": "#wood"
+            14
+          ]
+        },
+        "west": {
+          "texture": "#wheel_wood_end",
+          "uv": [
+            2,
+            6,
+            14,
+            14
+          ]
+        },
+        "up": {
+          "texture": "#wheel_wood",
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ]
         },
         "down": {
+          "texture": "#wheel_wood",
           "uv": [
-            1.5,
             2,
-            14.5,
+            2,
+            14,
             14
-          ],
-          "texture": "#wood"
+          ]
         }
       }
     },
     {
-      "name": "Cabinet door",
+      "name": "Drawer",
       "from": [
-        4,
-        2.5,
-        1.875
+        3,
+        7.5,
+        1.5
       ],
       "to": [
-        12,
-        8.5,
+        8,
+        10.0,
         2
       ],
       "faces": {
         "north": {
+          "texture": "#drawer_front",
           "uv": [
-            4,
-            7.5,
-            12,
-            13.5
-          ],
-          "texture": "#wood"
-        },
-        "west": {
-          "uv": [
-            1.875,
-            7.5,
-            2,
-            13.5
-          ],
-          "texture": "#wood"
-        },
-        "east": {
-          "uv": [
-            14,
-            7.5,
-            14.125,
-            13.5
-          ],
-          "texture": "#wood"
-        },
-        "up": {
-          "uv": [
-            4,
-            1.875,
-            12,
-            2
-          ],
-          "texture": "#wood"
-        },
-        "down": {
-          "uv": [
-            4,
-            14,
-            12,
-            14.125
-          ],
-          "texture": "#wood"
-        }
-      }
-    },
-    {
-      "name": "Brass door pull",
-      "from": [
-        7.25,
-        5,
-        1.5
-      ],
-      "to": [
-        8.75,
-        5.75,
-        1.875
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            7.25,
-            10.25,
-            8.75,
-            11
-          ],
-          "texture": "#brass"
-        },
-        "west": {
-          "uv": [
-            1.5,
-            10.25,
-            1.875,
-            11
-          ],
-          "texture": "#brass"
-        },
-        "east": {
-          "uv": [
-            14.125,
-            10.25,
-            14.5,
-            11
-          ],
-          "texture": "#brass"
-        },
-        "up": {
-          "uv": [
-            7.25,
-            1.5,
-            8.75,
-            1.875
-          ],
-          "texture": "#brass"
-        },
-        "down": {
-          "uv": [
-            7.25,
-            14.125,
-            8.75,
-            14.5
-          ],
-          "texture": "#brass"
-        }
-      }
-    },
-    {
-      "name": "Top board",
-      "from": [
-        0.5,
-        10,
-        0.5
-      ],
-      "to": [
-        15.5,
-        11,
-        15.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0.5,
-            5,
-            15.5,
-            6
-          ],
-          "texture": "#end"
+            8,
+            6.0,
+            13,
+            8.5
+          ]
         },
         "south": {
+          "texture": "#drawer_front",
           "uv": [
-            0.5,
-            5,
-            15.5,
-            6
-          ],
-          "texture": "#end"
-        },
-        "west": {
-          "uv": [
-            0.5,
-            5,
-            15.5,
-            6
-          ],
-          "texture": "#end"
+            3,
+            6.0,
+            8,
+            8.5
+          ]
         },
         "east": {
+          "texture": "#drawer_front",
           "uv": [
-            0.5,
-            5,
-            15.5,
-            6
-          ],
-          "texture": "#end"
+            14,
+            6.0,
+            14.5,
+            8.5
+          ]
+        },
+        "west": {
+          "texture": "#drawer_front",
+          "uv": [
+            1.5,
+            6.0,
+            2,
+            8.5
+          ]
         },
         "up": {
+          "texture": "#drawer_front",
           "uv": [
-            0.5,
-            0.5,
-            15.5,
-            15.5
-          ],
-          "texture": "#top"
+            3,
+            1.5,
+            8,
+            2
+          ]
         },
         "down": {
+          "texture": "#drawer_front",
           "uv": [
-            0.5,
-            0.5,
-            15.5,
-            15.5
-          ],
-          "texture": "#top"
+            3,
+            14,
+            8,
+            14.5
+          ]
         }
       }
     },
     {
-      "name": "Pan floor",
+      "name": "Escutcheon",
       "from": [
         4,
-        11,
-        3.5
+        8.0,
+        1.25
       ],
       "to": [
-        14,
-        11.3,
-        13.5
+        7,
+        9.5,
+        1.5
       ],
       "faces": {
         "north": {
+          "texture": "#wheel_iron",
           "uv": [
-            2,
-            4.7,
+            9,
+            6.5,
             12,
-            5
-          ],
-          "texture": "#basin"
+            8.0
+          ]
         },
         "south": {
+          "texture": "#wheel_iron",
           "uv": [
             4,
-            4.7,
-            14,
-            5
-          ],
-          "texture": "#basin"
-        },
-        "west": {
-          "uv": [
-            3.5,
-            4.7,
-            13.5,
-            5
-          ],
-          "texture": "#basin"
+            6.5,
+            7,
+            8.0
+          ]
         },
         "east": {
+          "texture": "#wheel_iron",
           "uv": [
-            2.5,
-            4.7,
-            12.5,
-            5
-          ],
-          "texture": "#basin"
+            14.5,
+            6.5,
+            14.75,
+            8.0
+          ]
+        },
+        "west": {
+          "texture": "#wheel_iron",
+          "uv": [
+            1.25,
+            6.5,
+            1.5,
+            8.0
+          ]
         },
         "up": {
+          "texture": "#wheel_iron",
           "uv": [
             4,
-            3.5,
-            14,
-            13.5
-          ],
-          "texture": "#basin"
+            1.25,
+            7,
+            1.5
+          ]
+        },
+        "down": {
+          "texture": "#wheel_iron",
+          "uv": [
+            4,
+            14.5,
+            7,
+            14.75
+          ]
         }
       }
     },
     {
-      "name": "Pan wall front",
+      "name": "Pull",
       "from": [
-        3.5,
+        4.5,
+        8.25,
+        0.75
+      ],
+      "to": [
+        6.5,
+        9.25,
+        1.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bench_brass",
+          "uv": [
+            9.5,
+            6.75,
+            11.5,
+            7.75
+          ]
+        },
+        "south": {
+          "texture": "#bench_brass",
+          "uv": [
+            4.5,
+            6.75,
+            6.5,
+            7.75
+          ]
+        },
+        "east": {
+          "texture": "#bench_brass",
+          "uv": [
+            14.75,
+            6.75,
+            15.25,
+            7.75
+          ]
+        },
+        "west": {
+          "texture": "#bench_brass",
+          "uv": [
+            0.75,
+            6.75,
+            1.25,
+            7.75
+          ]
+        },
+        "up": {
+          "texture": "#bench_brass",
+          "uv": [
+            4.5,
+            0.75,
+            6.5,
+            1.25
+          ]
+        },
+        "down": {
+          "texture": "#bench_brass",
+          "uv": [
+            4.5,
+            14.75,
+            6.5,
+            15.25
+          ]
+        }
+      }
+    },
+    {
+      "name": "Drawer",
+      "from": [
+        8,
+        7.5,
+        1.0
+      ],
+      "to": [
+        13,
+        10.0,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#drawer_front",
+          "uv": [
+            3,
+            6.0,
+            8,
+            8.5
+          ]
+        },
+        "south": {
+          "texture": "#drawer_front",
+          "uv": [
+            8,
+            6.0,
+            13,
+            8.5
+          ]
+        },
+        "east": {
+          "texture": "#drawer_front",
+          "uv": [
+            14,
+            6.0,
+            15.0,
+            8.5
+          ]
+        },
+        "west": {
+          "texture": "#drawer_front",
+          "uv": [
+            1.0,
+            6.0,
+            2,
+            8.5
+          ]
+        },
+        "up": {
+          "texture": "#drawer_front",
+          "uv": [
+            8,
+            1.0,
+            13,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#drawer_front",
+          "uv": [
+            8,
+            14,
+            13,
+            15.0
+          ]
+        }
+      }
+    },
+    {
+      "name": "Escutcheon",
+      "from": [
+        9,
+        8.0,
+        0.75
+      ],
+      "to": [
+        12,
+        9.5,
+        1.0
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_iron",
+          "uv": [
+            4,
+            6.5,
+            7,
+            8.0
+          ]
+        },
+        "south": {
+          "texture": "#wheel_iron",
+          "uv": [
+            9,
+            6.5,
+            12,
+            8.0
+          ]
+        },
+        "east": {
+          "texture": "#wheel_iron",
+          "uv": [
+            15.0,
+            6.5,
+            15.25,
+            8.0
+          ]
+        },
+        "west": {
+          "texture": "#wheel_iron",
+          "uv": [
+            0.75,
+            6.5,
+            1.0,
+            8.0
+          ]
+        },
+        "up": {
+          "texture": "#wheel_iron",
+          "uv": [
+            9,
+            0.75,
+            12,
+            1.0
+          ]
+        },
+        "down": {
+          "texture": "#wheel_iron",
+          "uv": [
+            9,
+            15.0,
+            12,
+            15.25
+          ]
+        }
+      }
+    },
+    {
+      "name": "Pull",
+      "from": [
+        9.5,
+        8.25,
+        0.25
+      ],
+      "to": [
+        11.5,
+        9.25,
+        0.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bench_brass",
+          "uv": [
+            4.5,
+            6.75,
+            6.5,
+            7.75
+          ]
+        },
+        "south": {
+          "texture": "#bench_brass",
+          "uv": [
+            9.5,
+            6.75,
+            11.5,
+            7.75
+          ]
+        },
+        "east": {
+          "texture": "#bench_brass",
+          "uv": [
+            15.25,
+            6.75,
+            15.75,
+            7.75
+          ]
+        },
+        "west": {
+          "texture": "#bench_brass",
+          "uv": [
+            0.25,
+            6.75,
+            0.75,
+            7.75
+          ]
+        },
+        "up": {
+          "texture": "#bench_brass",
+          "uv": [
+            9.5,
+            0.25,
+            11.5,
+            0.75
+          ]
+        },
+        "down": {
+          "texture": "#bench_brass",
+          "uv": [
+            9.5,
+            15.25,
+            11.5,
+            15.75
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cap",
+      "from": [
+        0,
+        10,
+        0
+      ],
+      "to": [
+        16,
+        11,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_iron",
+          "uv": [
+            0,
+            5,
+            16,
+            6
+          ]
+        },
+        "south": {
+          "texture": "#wheel_iron",
+          "uv": [
+            0,
+            5,
+            16,
+            6
+          ]
+        },
+        "east": {
+          "texture": "#wheel_iron",
+          "uv": [
+            0,
+            5,
+            16,
+            6
+          ]
+        },
+        "west": {
+          "texture": "#wheel_iron",
+          "uv": [
+            0,
+            5,
+            16,
+            6
+          ]
+        },
+        "up": {
+          "texture": "#bench_top",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        },
+        "down": {
+          "texture": "#wheel_iron",
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Basin",
+      "from": [
+        3,
+        11,
+        4
+      ],
+      "to": [
+        15,
+        12,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_basin",
+          "uv": [
+            1,
+            4,
+            13,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_basin",
+          "uv": [
+            3,
+            4,
+            15,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_basin",
+          "uv": [
+            1,
+            4,
+            12,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_basin",
+          "uv": [
+            4,
+            4,
+            15,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_basin",
+          "uv": [
+            3,
+            4,
+            15,
+            15
+          ]
+        },
+        "down": {
+          "texture": "#wheel_basin",
+          "uv": [
+            3,
+            1,
+            15,
+            12
+          ]
+        }
+      }
+    },
+    {
+      "name": "Lip",
+      "from": [
+        4,
         11,
         3
       ],
       "to": [
-        14.5,
-        12.9,
-        3.5
+        15,
+        12,
+        4
       ],
       "faces": {
         "north": {
+          "texture": "#wheel_basin",
           "uv": [
-            1.5,
-            3.1,
-            12.5,
+            1,
+            4,
+            12,
             5
-          ],
-          "texture": "#iron"
+          ]
         },
         "south": {
+          "texture": "#wheel_basin",
           "uv": [
-            3.5,
-            3.1,
-            14.5,
+            4,
+            4,
+            15,
             5
-          ],
-          "texture": "#iron"
-        },
-        "west": {
-          "uv": [
-            3,
-            3.1,
-            3.5,
-            5
-          ],
-          "texture": "#iron"
+          ]
         },
         "east": {
+          "texture": "#wheel_basin",
           "uv": [
-            12.5,
-            3.1,
+            12,
+            4,
             13,
             5
-          ],
-          "texture": "#iron"
+          ]
         },
-        "up": {
+        "west": {
+          "texture": "#wheel_basin",
           "uv": [
-            3.5,
             3,
-            14.5,
-            3.5
-          ],
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "Pan wall back",
-      "from": [
-        3.5,
-        11,
-        13.5
-      ],
-      "to": [
-        14.5,
-        12.9,
-        14
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            1.5,
-            3.1,
-            12.5,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "south": {
-          "uv": [
-            3.5,
-            3.1,
-            14.5,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "west": {
-          "uv": [
-            13.5,
-            3.1,
-            14,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "east": {
-          "uv": [
-            2,
-            3.1,
-            2.5,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "up": {
-          "uv": [
-            3.5,
-            13.5,
-            14.5,
-            14
-          ],
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "Pan wall left",
-      "from": [
-        14,
-        11,
-        3.5
-      ],
-      "to": [
-        14.5,
-        12.9,
-        13.5
-      ],
-      "faces": {
-        "west": {
-          "uv": [
-            3.5,
-            3.1,
-            13.5,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "east": {
-          "uv": [
-            2.5,
-            3.1,
-            12.5,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "up": {
-          "uv": [
-            14,
-            3.5,
-            14.5,
-            13.5
-          ],
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "Pan wall right",
-      "from": [
-        3.5,
-        11,
-        3.5
-      ],
-      "to": [
-        4,
-        12.9,
-        13.5
-      ],
-      "faces": {
-        "west": {
-          "uv": [
-            3.5,
-            3.1,
-            13.5,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "east": {
-          "uv": [
-            2.5,
-            3.1,
-            12.5,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "up": {
-          "uv": [
-            3.5,
-            3.5,
             4,
-            13.5
-          ],
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "Pan lip",
-      "from": [
-        3.375,
-        12.9,
-        2.875
-      ],
-      "to": [
-        14.625,
-        13.1,
-        3.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            1.375,
-            2.9,
-            12.625,
-            3.1
-          ],
-          "texture": "#brass"
-        },
-        "south": {
-          "uv": [
-            3.375,
-            2.9,
-            14.625,
-            3.1
-          ],
-          "texture": "#brass"
-        },
-        "west": {
-          "uv": [
-            2.875,
-            2.9,
-            3.5,
-            3.1
-          ],
-          "texture": "#brass"
-        },
-        "east": {
-          "uv": [
-            12.5,
-            2.9,
-            13.125,
-            3.1
-          ],
-          "texture": "#brass"
+            4,
+            5
+          ]
         },
         "up": {
+          "texture": "#wheel_basin",
           "uv": [
-            3.375,
-            2.875,
-            14.625,
-            3.5
-          ],
-          "texture": "#brass"
+            4,
+            3,
+            15,
+            4
+          ]
         },
         "down": {
+          "texture": "#wheel_basin",
           "uv": [
-            3.375,
-            12.5,
-            14.625,
-            13.125
-          ],
-          "texture": "#brass"
-        }
-      }
-    },
-    {
-      "name": "Spindle boss",
-      "from": [
-        8.25,
-        11.3,
-        7.75
-      ],
-      "to": [
-        9.75,
-        11.75,
-        9.25
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            6.25,
-            4.25,
-            7.75,
-            4.7
-          ],
-          "texture": "#steel"
-        },
-        "south": {
-          "uv": [
-            8.25,
-            4.25,
-            9.75,
-            4.7
-          ],
-          "texture": "#steel"
-        },
-        "west": {
-          "uv": [
-            7.75,
-            4.25,
-            9.25,
-            4.7
-          ],
-          "texture": "#steel"
-        },
-        "east": {
-          "uv": [
-            6.75,
-            4.25,
-            8.25,
-            4.7
-          ],
-          "texture": "#steel"
-        },
-        "up": {
-          "uv": [
-            8.25,
-            7.75,
-            9.75,
-            9.25
-          ],
-          "texture": "#steel"
-        }
-      }
-    },
-    {
-      "name": "Mast foot",
-      "from": [
-        0.625,
-        11,
-        10.125
-      ],
-      "to": [
-        3,
-        11.375,
-        12.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            13,
-            4.625,
-            15.375,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "south": {
-          "uv": [
-            0.625,
-            4.625,
-            3,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "west": {
-          "uv": [
-            10.125,
-            4.625,
-            12.5,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "east": {
-          "uv": [
-            3.5,
-            4.625,
-            5.875,
-            5
-          ],
-          "texture": "#iron"
-        },
-        "up": {
-          "uv": [
-            0.625,
-            10.125,
-            3,
-            12.5
-          ],
-          "texture": "#iron"
+            4,
+            12,
+            15,
+            13
+          ]
         }
       }
     },
@@ -1135,377 +1053,1034 @@
       "name": "Mast",
       "from": [
         1,
-        11.375,
-        10.5
+        11,
+        10
       ],
       "to": [
-        2.6,
-        17,
-        12.1
+        3,
+        15,
+        12
       ],
       "faces": {
         "north": {
+          "texture": "#bench_steel",
           "uv": [
-            13.4,
-            -1,
+            13,
+            1,
             15,
-            4.625
-          ],
-          "texture": "#iron"
+            5
+          ]
         },
         "south": {
+          "texture": "#bench_steel",
           "uv": [
             1,
-            -1,
-            2.6,
-            4.625
-          ],
-          "texture": "#iron"
-        },
-        "west": {
-          "uv": [
-            10.5,
-            -1,
-            12.1,
-            4.625
-          ],
-          "texture": "#iron"
+            1,
+            3,
+            5
+          ]
         },
         "east": {
+          "texture": "#bench_steel",
           "uv": [
-            3.9,
-            -1,
-            5.5,
-            4.625
-          ],
-          "texture": "#iron"
+            4,
+            1,
+            6,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#bench_steel",
+          "uv": [
+            10,
+            1,
+            12,
+            5
+          ]
         },
         "up": {
+          "texture": "#bench_steel",
           "uv": [
             1,
-            10.5,
-            2.6,
-            12.1
-          ],
-          "texture": "#iron"
+            10,
+            3,
+            12
+          ]
+        },
+        "down": {
+          "texture": "#bench_steel",
+          "uv": [
+            1,
+            4,
+            3,
+            6
+          ]
         }
       }
     },
     {
-      "name": "Mast cap",
+      "name": "Bearing",
       "from": [
-        0.875,
-        17,
-        10.375
+        1,
+        15,
+        10
       ],
       "to": [
-        2.725,
-        17.625,
-        12.225
+        3,
+        16,
+        12
       ],
       "faces": {
         "north": {
+          "texture": "#bench_brass",
           "uv": [
-            13.275,
-            -1.625,
-            15.125,
-            -1
-          ],
-          "texture": "#brass"
+            13,
+            0,
+            15,
+            1
+          ]
         },
         "south": {
+          "texture": "#bench_brass",
           "uv": [
-            0.875,
-            -1.625,
-            2.725,
-            -1
-          ],
-          "texture": "#brass"
-        },
-        "west": {
-          "uv": [
-            10.375,
-            -1.625,
-            12.225,
-            -1
-          ],
-          "texture": "#brass"
+            1,
+            0,
+            3,
+            1
+          ]
         },
         "east": {
+          "texture": "#bench_brass",
           "uv": [
-            3.775,
-            -1.625,
-            5.625,
-            -1
-          ],
-          "texture": "#brass"
+            4,
+            0,
+            6,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#bench_brass",
+          "uv": [
+            10,
+            0,
+            12,
+            1
+          ]
         },
         "up": {
+          "texture": "#bench_brass",
           "uv": [
-            0.875,
-            10.375,
-            2.725,
-            12.225
-          ],
-          "texture": "#brass"
+            1,
+            10,
+            3,
+            12
+          ]
         },
         "down": {
+          "texture": "#bench_brass",
           "uv": [
-            0.875,
-            3.775,
-            2.725,
-            5.625
-          ],
-          "texture": "#brass"
+            1,
+            4,
+            3,
+            6
+          ]
         }
       }
     },
     {
-      "name": "Height scale",
+      "name": "Cup",
       "from": [
-        2.6,
+        0.25,
+        11,
+        0.25
+      ],
+      "to": [
+        3.75,
+        12.5,
+        3.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12.25,
+            3.5,
+            15.75,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0.25,
+            3.5,
+            3.75,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12.25,
+            3.5,
+            15.75,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0.25,
+            3.5,
+            3.75,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0.25,
+            0.25,
+            3.75,
+            3.75
+          ]
+        },
+        "down": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0.25,
+            12.25,
+            3.75,
+            15.75
+          ]
+        }
+      }
+    },
+    {
+      "name": "Water",
+      "from": [
+        0.5,
+        12.5,
+        0.5
+      ],
+      "to": [
+        3.5,
+        12.75,
+        3.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12.5,
+            3.25,
+            15.5,
+            3.5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0.5,
+            3.25,
+            3.5,
+            3.5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12.5,
+            3.25,
+            15.5,
+            3.5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0.5,
+            3.25,
+            3.5,
+            3.5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_cup_top",
+          "uv": [
+            0.5,
+            0.5,
+            3.5,
+            3.5
+          ]
+        },
+        "down": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0.5,
+            12.5,
+            3.5,
+            15.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cup lip",
+      "from": [
+        0,
+        12.5,
+        0
+      ],
+      "to": [
+        4,
+        13,
+        0.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12,
+            3,
+            16,
+            3.5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0,
+            3,
+            4,
+            3.5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_copper",
+          "uv": [
+            15.5,
+            3,
+            16,
+            3.5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0,
+            3,
+            0.5,
+            3.5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_cup_top",
+          "uv": [
+            0,
+            0,
+            4,
+            0.5
+          ]
+        },
+        "down": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0,
+            15.5,
+            4,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cup lip",
+      "from": [
+        0,
+        12.5,
+        3.5
+      ],
+      "to": [
+        4,
+        13,
+        4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12,
+            3,
+            16,
+            3.5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0,
+            3,
+            4,
+            3.5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12,
+            3,
+            12.5,
+            3.5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_copper",
+          "uv": [
+            3.5,
+            3,
+            4,
+            3.5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_cup_top",
+          "uv": [
+            0,
+            3.5,
+            4,
+            4
+          ]
+        },
+        "down": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0,
+            12,
+            4,
+            12.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cup wall",
+      "from": [
+        0,
+        12.5,
+        0.5
+      ],
+      "to": [
+        0.5,
+        13,
+        3.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_copper",
+          "uv": [
+            15.5,
+            3,
+            16,
+            3.5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0,
+            3,
+            0.5,
+            3.5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12.5,
+            3,
+            15.5,
+            3.5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0.5,
+            3,
+            3.5,
+            3.5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_cup_top",
+          "uv": [
+            0,
+            0.5,
+            0.5,
+            3.5
+          ]
+        },
+        "down": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0,
+            12.5,
+            0.5,
+            15.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Cup wall",
+      "from": [
+        3.5,
+        12.5,
+        0.5
+      ],
+      "to": [
+        4,
+        13,
+        3.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12,
+            3,
+            12.5,
+            3.5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_copper",
+          "uv": [
+            3.5,
+            3,
+            4,
+            3.5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_copper",
+          "uv": [
+            12.5,
+            3,
+            15.5,
+            3.5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_copper",
+          "uv": [
+            0.5,
+            3,
+            3.5,
+            3.5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_cup_top",
+          "uv": [
+            3.5,
+            0.5,
+            4,
+            3.5
+          ]
+        },
+        "down": {
+          "texture": "#wheel_copper",
+          "uv": [
+            3.5,
+            12.5,
+            4,
+            15.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Spigot",
+      "from": [
+        0.75,
+        11.5,
+        3.75
+      ],
+      "to": [
+        1.5,
         12,
-        10.75
-      ],
-      "to": [
-        2.725,
-        16.5,
-        11.85
+        4.5
       ],
       "faces": {
         "north": {
+          "texture": "#bench_brass",
           "uv": [
-            13.275,
-            -0.5,
-            13.4,
-            4
-          ],
-          "texture": "#brass"
+            14.5,
+            4,
+            15.25,
+            4.5
+          ]
         },
         "south": {
+          "texture": "#bench_brass",
           "uv": [
-            2.6,
-            -0.5,
-            2.725,
-            4
-          ],
-          "texture": "#brass"
+            0.75,
+            4,
+            1.5,
+            4.5
+          ]
         },
         "east": {
+          "texture": "#bench_brass",
           "uv": [
-            4.15,
-            -0.5,
-            5.25,
-            4
-          ],
-          "texture": "#brass"
+            11.5,
+            4,
+            12.25,
+            4.5
+          ]
+        },
+        "west": {
+          "texture": "#bench_brass",
+          "uv": [
+            3.75,
+            4,
+            4.5,
+            4.5
+          ]
         },
         "up": {
+          "texture": "#bench_brass",
           "uv": [
-            2.6,
-            10.75,
-            2.725,
-            11.85
-          ],
-          "texture": "#brass"
+            0.75,
+            3.75,
+            1.5,
+            4.5
+          ]
         },
         "down": {
+          "texture": "#bench_brass",
           "uv": [
-            2.6,
-            4.15,
-            2.725,
-            5.25
-          ],
-          "texture": "#brass"
+            0.75,
+            11.5,
+            1.5,
+            12.25
+          ]
         }
       }
     },
     {
-      "name": "Motor housing",
+      "name": "Rack",
+      "from": [
+        10,
+        11,
+        0
+      ],
+      "to": [
+        16,
+        12,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_wood",
+          "uv": [
+            0,
+            4,
+            6,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_wood",
+          "uv": [
+            10,
+            4,
+            16,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_wood",
+          "uv": [
+            14,
+            4,
+            16,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_wood",
+          "uv": [
+            0,
+            4,
+            2,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_wood",
+          "uv": [
+            10,
+            0,
+            16,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#wheel_wood",
+          "uv": [
+            10,
+            14,
+            16,
+            16
+          ]
+        }
+      }
+    },
+    {
+      "name": "Foot",
+      "from": [
+        0,
+        11,
+        5
+      ],
+      "to": [
+        1.5,
+        11.5,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_iron",
+          "uv": [
+            14.5,
+            4.5,
+            16,
+            5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_iron",
+          "uv": [
+            0,
+            4.5,
+            1.5,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_iron",
+          "uv": [
+            9.5,
+            4.5,
+            11,
+            5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_iron",
+          "uv": [
+            5,
+            4.5,
+            6.5,
+            5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_iron",
+          "uv": [
+            0,
+            5,
+            1.5,
+            6.5
+          ]
+        },
+        "down": {
+          "texture": "#wheel_iron",
+          "uv": [
+            0,
+            9.5,
+            1.5,
+            11
+          ]
+        }
+      }
+    },
+    {
+      "name": "Collar",
+      "from": [
+        0.25,
+        11.5,
+        5.25
+      ],
+      "to": [
+        1.25,
+        12,
+        6.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bench_brass",
+          "uv": [
+            14.75,
+            4,
+            15.75,
+            4.5
+          ]
+        },
+        "south": {
+          "texture": "#bench_brass",
+          "uv": [
+            0.25,
+            4,
+            1.25,
+            4.5
+          ]
+        },
+        "east": {
+          "texture": "#bench_brass",
+          "uv": [
+            9.75,
+            4,
+            10.75,
+            4.5
+          ]
+        },
+        "west": {
+          "texture": "#bench_brass",
+          "uv": [
+            5.25,
+            4,
+            6.25,
+            4.5
+          ]
+        },
+        "up": {
+          "texture": "#bench_brass",
+          "uv": [
+            0.25,
+            5.25,
+            1.25,
+            6.25
+          ]
+        },
+        "down": {
+          "texture": "#bench_brass",
+          "uv": [
+            0.25,
+            9.75,
+            1.25,
+            10.75
+          ]
+        }
+      }
+    },
+    {
+      "name": "Drive boss",
+      "from": [
+        6.5,
+        3.5,
+        1.75
+      ],
+      "to": [
+        9.5,
+        6.5,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wheel_iron",
+          "uv": [
+            6.5,
+            9.5,
+            9.5,
+            12.5
+          ]
+        },
+        "south": {
+          "texture": "#wheel_iron",
+          "uv": [
+            6.5,
+            9.5,
+            9.5,
+            12.5
+          ]
+        },
+        "east": {
+          "texture": "#wheel_iron",
+          "uv": [
+            14,
+            9.5,
+            14.25,
+            12.5
+          ]
+        },
+        "west": {
+          "texture": "#wheel_iron",
+          "uv": [
+            1.75,
+            9.5,
+            2,
+            12.5
+          ]
+        },
+        "up": {
+          "texture": "#wheel_iron",
+          "uv": [
+            6.5,
+            1.75,
+            9.5,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#wheel_iron",
+          "uv": [
+            6.5,
+            14,
+            9.5,
+            14.25
+          ]
+        }
+      }
+    },
+    {
+      "name": "Axle",
+      "from": [
+        7,
+        4,
+        1.5
+      ],
+      "to": [
+        9,
+        6,
+        1.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bench_brass",
+          "uv": [
+            7,
+            10,
+            9,
+            12
+          ]
+        },
+        "south": {
+          "texture": "#bench_brass",
+          "uv": [
+            7,
+            10,
+            9,
+            12
+          ]
+        },
+        "east": {
+          "texture": "#bench_brass",
+          "uv": [
+            14.25,
+            10,
+            14.5,
+            12
+          ]
+        },
+        "west": {
+          "texture": "#bench_brass",
+          "uv": [
+            1.5,
+            10,
+            1.75,
+            12
+          ]
+        },
+        "up": {
+          "texture": "#bench_brass",
+          "uv": [
+            7,
+            1.5,
+            9,
+            1.75
+          ]
+        },
+        "down": {
+          "texture": "#bench_brass",
+          "uv": [
+            7,
+            14.25,
+            9,
+            14.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "Drive",
       "from": [
         5,
         11,
-        14.125
+        15
       ],
       "to": [
         11,
         13,
-        15.375
+        16
       ],
       "faces": {
         "north": {
+          "texture": "#wheel_iron",
           "uv": [
             5,
             3,
             11,
             5
-          ],
-          "texture": "#iron"
+          ]
         },
         "south": {
+          "texture": "#wheel_iron",
           "uv": [
             5,
             3,
             11,
             5
-          ],
-          "texture": "#iron"
-        },
-        "west": {
-          "uv": [
-            14.125,
-            3,
-            15.375,
-            5
-          ],
-          "texture": "#iron"
+          ]
         },
         "east": {
+          "texture": "#wheel_iron",
           "uv": [
-            0.625,
+            0,
             3,
-            1.875,
+            1,
             5
-          ],
-          "texture": "#iron"
+          ]
+        },
+        "west": {
+          "texture": "#wheel_iron",
+          "uv": [
+            15,
+            3,
+            16,
+            5
+          ]
         },
         "up": {
+          "texture": "#wheel_iron",
           "uv": [
             5,
-            14.125,
+            15,
             11,
-            15.375
-          ],
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "Motor band",
-      "from": [
-        4.875,
-        11.75,
-        14
-      ],
-      "to": [
-        11.125,
-        12.25,
-        15.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            4.875,
-            3.75,
-            11.125,
-            4.25
-          ],
-          "texture": "#copper"
-        },
-        "south": {
-          "uv": [
-            4.875,
-            3.75,
-            11.125,
-            4.25
-          ],
-          "texture": "#copper"
-        },
-        "west": {
-          "uv": [
-            14,
-            3.75,
-            15.5,
-            4.25
-          ],
-          "texture": "#copper"
-        },
-        "east": {
-          "uv": [
-            0.5,
-            3.75,
-            2,
-            4.25
-          ],
-          "texture": "#copper"
-        },
-        "up": {
-          "uv": [
-            4.875,
-            14,
-            11.125,
-            15.5
-          ],
-          "texture": "#copper"
+            16
+          ]
         },
         "down": {
+          "texture": "#wheel_iron",
           "uv": [
-            4.875,
-            0.5,
-            11.125,
-            2
-          ],
-          "texture": "#copper"
-        }
-      }
-    },
-    {
-      "name": "Cup coaster",
-      "from": [
-        0.75,
-        11,
-        0.75
-      ],
-      "to": [
-        3.25,
-        11.2,
-        3.25
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            12.75,
-            4.8,
-            15.25,
-            5
-          ],
-          "texture": "#end"
-        },
-        "south": {
-          "uv": [
-            0.75,
-            4.8,
-            3.25,
-            5
-          ],
-          "texture": "#end"
-        },
-        "west": {
-          "uv": [
-            0.75,
-            4.8,
-            3.25,
-            5
-          ],
-          "texture": "#end"
-        },
-        "east": {
-          "uv": [
-            12.75,
-            4.8,
-            15.25,
-            5
-          ],
-          "texture": "#end"
-        },
-        "up": {
-          "uv": [
-            0.75,
-            0.75,
-            3.25,
-            3.25
-          ],
-          "texture": "#end"
+            5,
+            0,
+            11,
+            1
+          ]
         }
       }
     }
@@ -1517,18 +2092,120 @@
         225,
         0
       ],
+      "translation": [
+        0,
+        -0.5,
+        0
+      ],
       "scale": [
         0.625,
         0.625,
         0.625
       ]
     },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.25,
+        0.25,
+        0.25
+      ]
+    },
     "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
       "scale": [
         0.5,
         0.5,
         0.5
       ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        75,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.375,
+        0.375,
+        0.375
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        45,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.4,
+        0.4,
+        0.4
+      ]
     }
-  }
+  },
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:solid"
 }

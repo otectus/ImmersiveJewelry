@@ -20,6 +20,9 @@ public final class ModParticles {
     /** A tiny warm spark from a prong or a polishing wheel. */
     public static final RegistryObject<SimpleParticleType> METAL_SPARK = PARTICLES.register("metal_spark",
             () -> new SimpleParticleType(false));
+    /** Fine coolant mist thrown off a spinning wet lap. */
+    public static final RegistryObject<SimpleParticleType> WATER_MIST = PARTICLES.register("water_mist",
+            () -> new SimpleParticleType(false));
 
     private ModParticles() {}
 }

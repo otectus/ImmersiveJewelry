@@ -1,0 +1,76 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "pliers_squeeze": {
+      "animation_length": 1.0,
+      "bones": {
+        "jaw_left": {
+          "rotation": {
+            "0.0": [
+              0,
+              -22.5,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "jaw_right": {
+          "rotation": {
+            "0.0": [
+              0,
+              22.5,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "brush_dab": {
+      "animation_length": 1.0,
+      "bones": {
+        "bristles": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0.2
+            ]
+          }
+        }
+      }
+    },
+    "cloth_rub": {
+      "animation_length": 1.0,
+      "bones": {
+        "pad": {
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "1.0": [
+              0,
+              0,
+              0.25
+            ]
+          }
+        }
+      }
+    }
+  }
+}

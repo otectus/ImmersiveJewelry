@@ -42,10 +42,11 @@ BOOK = {
     'show_progress': False,
     'pause_game': False,
     'use_blocky_font': False,
-    'book_texture': 'patchouli:textures/gui/book_brown.png',
-    'text_color': '2B2118',
-    'header_color': '4A3A1E',
-    'nameplate_color': 'C9A45C',
+    'book_texture': 'immersive_jewelry:textures/gui/handbook_book.png',
+    'filler_texture': 'immersive_jewelry:textures/gui/handbook_filler.png',
+    'text_color': '17131A',
+    'header_color': '4A2E20',
+    'nameplate_color': 'E8C55A',
     'creative_tab': 'none',
 }
 

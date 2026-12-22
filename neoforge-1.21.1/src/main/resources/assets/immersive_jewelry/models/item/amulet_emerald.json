@@ -1,0 +1,20 @@
+{
+  "loader": "immersive_jewelry:masked_item",
+  "parent": "immersive_jewelry:item/jewelry_display",
+  "gui_light": "front",
+  "textures": {
+    "layer0": "immersive_jewelry:item/palette/amulet_emerald/m2",
+    "layer1": "immersive_jewelry:item/palette/amulet_emerald/m1",
+    "layer2": "immersive_jewelry:item/palette/amulet_emerald/m4",
+    "layer3": "immersive_jewelry:item/amulet/gem_emerald",
+    "layer4": "immersive_jewelry:item/amulet/sparkle_emerald",
+    "layer5": "immersive_jewelry:item/palette/amulet_round/m0",
+    "layer6": "immersive_jewelry:item/palette/amulet_round/m3",
+    "layer7": "immersive_jewelry:item/palette/amulet_emerald/g0",
+    "layer8": "immersive_jewelry:item/palette/amulet_emerald/g1",
+    "layer9": "immersive_jewelry:item/palette/amulet_emerald/g3",
+    "layer10": "immersive_jewelry:item/palette/amulet_round/side1",
+    "layer11": "immersive_jewelry:item/palette/amulet_round/side2",
+    "particle": "immersive_jewelry:item/palette/amulet_emerald/particle"
+  }
+}

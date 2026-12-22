@@ -1,5 +1,6 @@
 package com.otectus.immersivejewelry.client.compat.ponder;
 
+import com.otectus.immersivejewelry.client.workstation.StationVisualLayout;
 import com.otectus.immersivejewelry.ImmersiveJewelry;
 import com.otectus.immersivejewelry.api.gem.GemDamage;
 import com.otectus.immersivejewelry.api.gem.GemData;
@@ -194,47 +195,58 @@ final class SceneKit {
     }
 
     Vec3 lap() {
-        return at(wheel, 9.0F, 12.4F, 8.5F);
+        var point = StationVisualLayout.LAP.point();
+        return at(wheel, point.x, point.y, point.z);
     }
 
     Vec3 quill() {
-        return at(wheel, 8.2F, 13.5F, 6.2F);
+        var point = StationVisualLayout.CONTACT.point();
+        return at(wheel, point.x, point.y, point.z);
     }
 
     Vec3 cup() {
-        return at(wheel, 2.0F, 12.6F, 2.0F);
+        var point = StationVisualLayout.CUP.point();
+        return at(wheel, point.x, point.y, point.z);
     }
 
     Vec3 rack() {
-        return at(wheel, 14.0F, 12.6F, 1.6F);
+        var point = StationVisualLayout.RACK.point();
+        return at(wheel, point.x, point.y, point.z);
     }
 
     Vec3 lever() {
-        return at(wheel, 1.8F, 15.0F, 10.0F);
+        var point = StationVisualLayout.lever(0);
+        return at(wheel, point.x, point.y, point.z);
     }
 
     Vec3 clamp() {
-        return at(bench, 8.0F, 17.0F, 7.6F);
+        var point = StationVisualLayout.PIECE.point();
+        return at(bench, point.x, point.y, point.z);
     }
 
     Vec3 tray() {
-        return at(bench, 12.8F, 14.4F, 2.3F);
+        var point = StationVisualLayout.tray(1);
+        return at(bench, point.x, point.y, point.z);
     }
 
     Vec3 dock() {
-        return at(bench, 2.0F, 14.4F, 6.4F);
+        var point = StationVisualLayout.DOCK.point();
+        return at(bench, point.x, point.y, point.z);
     }
 
     Vec3 supplies() {
-        return at(bench, 3.0F, 14.4F, 1.9F);
+        var point = StationVisualLayout.supply(1);
+        return at(bench, point.x, point.y, point.z);
     }
 
     Vec3 drawer() {
-        return at(bench, 7.5F, 14.4F, 2.0F);
+        var point = com.otectus.immersivejewelry.client.workstation.render.BenchPainter.drawerHandle(1);
+        return at(bench, point.x, point.y, point.z);
     }
 
     Vec3 folio() {
-        return at(bench, 13.9F, 14.4F, 7.2F);
+        var point = StationVisualLayout.FOLIO.point();
+        return at(bench, point.x, point.y, point.z);
     }
 
     void mark(Vec3 centre, double half, PonderPalette color, int ticks) {
@@ -430,7 +442,7 @@ final class SceneKit {
     }
 
     private static void spin(LapidaryWheelBlockEntity w) {
-        w.speed = 0.55F;
+        w.speed = (float) Math.PI / 10F;
         w.prevAngle = w.angle;
         w.angle = (w.angle + w.speed) % ((float) Math.PI * 2F);
         w.prevAngle = w.angle - w.speed;

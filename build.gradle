@@ -34,6 +34,8 @@ sourceSets {
 minecraft {
     mappings channel: 'official', version: minecraft_version
     copyIdeResources = true
+    // The workstations' focus camera (client/workstation/scene/FocusController): Camera#setPosition and Camera#detached.
+    accessTransformer = file('src/main/resources/META-INF/accesstransformer.cfg')
     runs {
         configureEach {
             workingDirectory project.file('run')
@@ -45,7 +47,10 @@ minecraft {
         }
         client {
             if (project.hasProperty('smokeTest')) {
-                property 'immersive_jewelry.smoketest.output', file('run/smoketest').absolutePath
+                // Keep options, worlds, screenshots and results separate for each runtime under test.
+                def profile = file(project.findProperty('smokeRunDir') ?: 'run')
+                workingDirectory profile
+                property 'immersive_jewelry.smoketest.output', new File(profile, 'smoketest').absolutePath
                 property 'immersive_jewelry.logRefusals', 'true'
                 mods { immersive_jewelry_smoketest { source sourceSets.smokeTest } }
             }
@@ -55,31 +60,13 @@ minecraft {
             workingDirectory project.file('run-gametest')
             // Refused discrete commands are logged (rate-limited) in test runs; production logs them at debug only.
             property 'immersive_jewelry.logRefusals', 'true'
-            // Against another Diegesis than the tested one: the tests that pin the tested release's exact behaviour relax.
-            if (project.hasProperty('diegesisRuntimeJar')) property 'immersive_jewelry.compatRun', 'true'
             mods { immersive_jewelry { source sourceSets.gameTest } }
         }
     }
 }
 
-// A Diegesis to run against instead of the tested one (see dependencies). Copied under a name that carries its content hash,
-// so the remapped copy ForgeGradle caches can never be a previous jar's.
-if (project.hasProperty('diegesisRuntimeJar')) {
-    def source = file(project.diegesisRuntimeJar)
-    def hash = java.security.MessageDigest.getInstance('SHA-256').digest(source.bytes).encodeHex().toString().substring(0, 12)
-    ext.diegesisRuntimeVersion = "compat-${hash}"
-    def dir = layout.buildDirectory.dir('diegesis-runtime').get().asFile
-    dir.mkdirs()
-    java.nio.file.Files.copy(source.toPath(), new File(dir, "diegesis-runtime-${diegesisRuntimeVersion}.jar").toPath(),
-            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-    configurations.matching { it.name == 'runtimeClasspath' }.configureEach {
-        exclude group: 'curse.maven', module: 'diegesis-1790227'
-    }
-}
-
 repositories {
     flatDir { dirs 'libs' }
-    if (project.hasProperty('diegesisRuntimeJar')) flatDir { dirs layout.buildDirectory.dir('diegesis-runtime').get().asFile }
     maven { url = 'https://maven.theillusivec4.top/' }
     maven {
         url = 'https://maven.blamejared.com/'
@@ -122,15 +109,6 @@ dependencies {
         runtimeOnly fg.deobf("local:immersive-smithing:${immersive_smithing_version}")
     }
 
-    // In-world workstation scenes, focus camera and picking (client/workstation adapter). Required on both sides.
-    // -PdiegesisRuntimeJar=<path to a Diegesis Forge jar> compiles against the tested release but runs (GameTests, client)
-    // against the given one, to see how the compatibility layer (integration/diegesis/DiegesisCompat) copes with an API it was
-    // not built for; pass -Pdiegesis_version_range=... too when that release is outside the declared range. Dev runs only.
-    implementation fg.deobf("curse.maven:diegesis-1790227:${diegesis_curse_file}")
-    if (project.hasProperty('diegesisRuntimeJar')) {
-        runtimeOnly fg.deobf("local:diegesis-runtime:${diegesisRuntimeVersion}")
-    }
-
     // Library integrations (1.2.2, gradle.properties). Patchouli: the documented compile-against-API arrangement.
     compileOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}:api")
     runtimeOnly fg.deobf("vazkii.patchouli:Patchouli:${patchouli_version}")
@@ -167,7 +145,7 @@ tasks.named('processResources', ProcessResources).configure {
                       forge_version_range: forge_version_range, loader_version_range: loader_version_range,
                       curios_version_range: curios_version_range,
                       immersive_smithing_version_range: immersive_smithing_version_range,
-                      diegesis_version_range: diegesis_version_range, patchouli_version_range: patchouli_version_range,
+                      patchouli_version_range: patchouli_version_range,
                       geckolib_version_range: geckolib_version_range, ponder_version_range: ponder_version_range,
                       flywheel_version_range: flywheel_version_range, playeranimator_version_range: playeranimator_version_range]
     inputs.properties properties
@@ -185,6 +163,20 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
+}
+
+tasks.register('lintArt', Exec) {
+    workingDir projectDir
+    inputs.dir 'src/main/resources'
+    inputs.dir 'src/main/java'
+    inputs.files fileTree('tools') { include '*.py' }
+    inputs.files fileTree('art') { include '**/*.py', '**/*.json' }
+    inputs.dir 'neoforge-1.21.1/src/main/resources/assets/immersive_jewelry'
+    commandLine 'python3', '-B', 'tools/validate_visuals.py'
+}
+
+tasks.named('check').configure {
+    dependsOn 'lintArt'
 }
 
 tasks.named('jar', Jar).configure {

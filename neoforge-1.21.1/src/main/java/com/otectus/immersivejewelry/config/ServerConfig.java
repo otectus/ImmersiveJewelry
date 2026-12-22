@@ -1,0 +1,158 @@
+package com.otectus.immersivejewelry.config;
+
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+import java.util.List;
+
+/**
+ * Gameplay configuration. SERVER configs are per world and synced to clients, so the client can read these values
+ * once it has joined a world. Every read goes through the helpers at the bottom, which fall back to defaults while
+ * no world is loaded.
+ */
+public final class ServerConfig {
+    public static final ModConfigSpec SPEC;
+
+    public static final ModConfigSpec.DoubleValue CUTTING_DIFFICULTY;
+    public static final ModConfigSpec.DoubleValue SETTING_DIFFICULTY;
+    public static final ModConfigSpec.BooleanValue ALLOW_ASSIST;
+    public static final ModConfigSpec.DoubleValue MIN_ASSIST_DIFFICULTY;
+    public static final ModConfigSpec.IntValue TIMING_TOLERANCE_MS;
+    public static final ModConfigSpec.IntValue MAX_LATENCY_COMPENSATION_MS;
+    public static final ModConfigSpec.DoubleValue MAX_STATION_DISTANCE;
+
+    public static final ModConfigSpec.BooleanValue CATASTROPHIC_GEM_FAILURE;
+    public static final ModConfigSpec.DoubleValue GEM_FAILURE_SEVERITY;
+    public static final ModConfigSpec.ConfigValue<List<? extends Double>> CUT_GRADE_THRESHOLDS;
+    public static final ModConfigSpec.DoubleValue WEIGHT_SMITHING;
+    public static final ModConfigSpec.DoubleValue WEIGHT_CUT;
+    public static final ModConfigSpec.DoubleValue WEIGHT_SETTING;
+
+    public static final ModConfigSpec.DoubleValue POWER_MULTIPLIER;
+    public static final ModConfigSpec.IntValue MAX_RING_SLOTS;
+    public static final ModConfigSpec.IntValue MAX_AMULET_SLOTS;
+    public static final ModConfigSpec.IntValue MAX_BRACELET_SLOTS;
+    public static final ModConfigSpec.IntValue MAX_CIRCLET_SLOTS;
+
+    public static final ModConfigSpec.BooleanValue ENABLE_WEAR;
+    public static final ModConfigSpec.BooleanValue ENABLE_GEM_DAMAGE;
+    public static final ModConfigSpec.DoubleValue SEVERE_HIT_FRACTION;
+    public static final ModConfigSpec.DoubleValue WEAR_PER_SEVERE_HIT;
+    public static final ModConfigSpec.DoubleValue REWORK_INTEGRITY_COST;
+    public static final ModConfigSpec.DoubleValue REPAIR_AMOUNT;
+
+    public static final ModConfigSpec.BooleanValue SHOW_NUMERIC_QUALITY;
+
+    public static final ModConfigSpec.BooleanValue REQUIRE_DESIGN_SKETCHES;
+    public static final ModConfigSpec.BooleanValue ENABLE_VILLAGER_JEWELER;
+    public static final ModConfigSpec.DoubleValue VILLAGER_MAX_WORKMANSHIP;
+    public static final ModConfigSpec.BooleanValue ENABLE_GEM_LOOT;
+    public static final ModConfigSpec.DoubleValue GEM_LOOT_CHANCE_MULTIPLIER;
+    public static final ModConfigSpec.IntValue CUTTING_EXPERIENCE;
+    public static final ModConfigSpec.IntValue SETTING_EXPERIENCE;
+
+    static {
+        ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+
+        // The section keeps its 1.1 name so existing server configs keep their values.
+        b.comment("Hands-on work at the Lapidary Wheel and Jeweler's Bench: difficulty, assistance and input validation.",
+                "There are no time limits: work keeps until it is finished.").push("minigames");
+        CUTTING_DIFFICULTY = b.comment("Gem cutting difficulty. Above 1 narrows the depth windows and the allowance for the stone's turn on its dop; below 1 relaxes them.")
+                .defineInRange("gemCuttingDifficultyMultiplier", 1.0, 0.25, 4.0);
+        SETTING_DIFFICULTY = b.comment("Stone setting difficulty. Above 1 narrows the secure band of every prong and bezel.")
+                .defineInRange("stoneSettingDifficultyMultiplier", 1.0, 0.25, 4.0);
+        ALLOW_ASSIST = b.comment("Honour the client accessibility options: wider work windows (larger targets) and a gentler work rate.")
+                .define("allowAccessibilityAssist", true);
+        MIN_ASSIST_DIFFICULTY = b.comment("Floor on the difficulty relief other mods may grant a player at the wheel and bench",
+                        "(IJewelryAssistSource). 1 refuses all assistance; 0.5 allows the difficulty to be halved.")
+                .defineInRange("minAssistDifficulty", 0.5, 0.25, 1.0);
+        TIMING_TOLERANCE_MS = b.comment("Slack added to the backlog of work steps a player's input may catch up on after a network hitch.",
+                        "Input never runs faster than the clock (50 steps a second); older input is dropped, not fast-forwarded.")
+                .defineInRange("timingToleranceMs", 120, 0, 2000);
+        MAX_LATENCY_COMPENSATION_MS = b.comment("Upper bound of a player's latency allowance: extra input backlog, and extra time (past 400 ms)",
+                        "a tool may stay pressed without input before the server lifts it.")
+                .defineInRange("maxLatencyCompensationMs", 400, 0, 5000);
+        MAX_STATION_DISTANCE = b.comment("Maximum distance in blocks between a player and the station they are working at.")
+                .defineInRange("maxStationDistance", 6.0, 2.0, 32.0);
+        b.pop();
+
+        b.comment("Quality and failure").push("quality");
+        CATASTROPHIC_GEM_FAILURE = b.comment("A ruined cut with several chips can shatter the stone into gem dust. Off: the stone always survives.")
+                .define("catastrophicGemFailure", false);
+        GEM_FAILURE_SEVERITY = b.comment("Scales the size a stone loses to chips and overcut facets.")
+                .defineInRange("gemFailureSeverity", 1.0, 0.0, 3.0);
+        CUT_GRADE_THRESHOLDS = b.comment("Lower bounds of Chipped, Acceptable, Fine, Excellent and Flawless cut quality (below the first is Ruined).")
+                .defineList("cutGradeThresholds", List.of(0.20, 0.40, 0.60, 0.78, 0.92), o -> o instanceof Double d && d >= 0 && d <= 1);
+        WEIGHT_SMITHING = b.comment("Workmanship = smithing x weight + cut x weight + setting x weight (weights are normalised).")
+                .defineInRange("workmanshipWeightSmithing", 0.35, 0.0, 1.0);
+        WEIGHT_CUT = b.defineInRange("workmanshipWeightCut", 0.35, 0.0, 1.0);
+        WEIGHT_SETTING = b.defineInRange("workmanshipWeightSetting", 0.30, 0.0, 1.0);
+        b.pop();
+
+        b.comment("Jewelry effects").push("effects");
+        POWER_MULTIPLIER = b.comment("Scales the strength of every jewelry effect.")
+                .defineInRange("jewelryPowerMultiplier", 1.0, 0.0, 10.0);
+        MAX_RING_SLOTS = b.comment("How many worn rings are active at once (extra pieces are inert). Curios slot counts are datapack data.")
+                .defineInRange("maxRingSlots", 2, 0, 16);
+        MAX_AMULET_SLOTS = b.defineInRange("maxAmuletSlots", 1, 0, 16);
+        MAX_BRACELET_SLOTS = b.defineInRange("maxBraceletSlots", 1, 0, 16);
+        MAX_CIRCLET_SLOTS = b.defineInRange("maxCircletSlots", 1, 0, 16);
+        b.pop();
+
+        b.comment("Wear. Jewelry has Integrity instead of durability; routine combat never wears it.").push("wear");
+        ENABLE_WEAR = b.comment("Severe hits wear the Integrity of worn jewelry.")
+                .define("enableJewelryWear", true);
+        ENABLE_GEM_DAMAGE = b.comment("Severe hits on a very worn piece can scratch or chip its stones.")
+                .define("enableGemDamage", true);
+        SEVERE_HIT_FRACTION = b.comment("A hit is severe when it deals at least this share of the wearer's maximum health.")
+                .defineInRange("severeHitFraction", 0.35, 0.05, 1.0);
+        WEAR_PER_SEVERE_HIT = b.comment("Integrity lost by each worn piece per severe hit (before metal and finish).")
+                .defineInRange("wearPerSevereHit", 0.02, 0.0, 1.0);
+        REWORK_INTEGRITY_COST = b.comment("Integrity a frame loses every time its stones are removed.")
+                .defineInRange("reworkIntegrityCost", 0.08, 0.0, 1.0);
+        REPAIR_AMOUNT = b.comment("Integrity restored by one frame repair at the Jeweler's Bench.")
+                .defineInRange("repairAmount", 0.3, 0.01, 1.0);
+        b.pop();
+
+        b.push("display");
+        SHOW_NUMERIC_QUALITY = b.comment("Allow the exact percentages in advanced (Shift) tooltips.")
+                .define("showNumericQuality", true);
+        b.pop();
+
+        b.comment("Villages, loot and progression").push("progression");
+        REQUIRE_DESIGN_SKETCHES = b.comment("Advanced designs must be learned from a Design Sketch. Off: every design is known.")
+                .define("requireDesignSketches", true);
+        ENABLE_VILLAGER_JEWELER = b.comment("Jewelers offer trades. Existing offers are not changed.")
+                .define("enableVillagerJeweler", true);
+        VILLAGER_MAX_WORKMANSHIP = b.comment("Upper bound of the workmanship of jewelry a villager sells, so player masterwork stays unmatched.")
+                .defineInRange("villagerMaxWorkmanship", 0.78, 0.0, 1.0);
+        ENABLE_GEM_LOOT = b.comment("Rough gems and Design Sketches appear in treasure chests.")
+                .define("enableGemLoot", true);
+        GEM_LOOT_CHANCE_MULTIPLIER = b.defineInRange("gemLootChanceMultiplier", 1.0, 0.0, 10.0);
+        CUTTING_EXPERIENCE = b.comment("Experience for a cut gem at Fine quality (more for better cuts, 0 = none).")
+                .defineInRange("cuttingExperience", 3, 0, 100);
+        SETTING_EXPERIENCE = b.comment("Experience for a finished piece at Fine workmanship (more for better work, 0 = none).")
+                .defineInRange("settingExperience", 5, 0, 100);
+        b.pop();
+
+        SPEC = b.build();
+    }
+
+    public static boolean get(ModConfigSpec.BooleanValue value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    public static int get(ModConfigSpec.IntValue value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    public static double get(ModConfigSpec.DoubleValue value) {
+        return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    @SuppressWarnings("unchecked")
+    public static List<Double> doubles(ModConfigSpec.ConfigValue<List<? extends Double>> value) {
+        return (List<Double>) (SPEC.isLoaded() ? value.get() : value.getDefault());
+    }
+
+    private ServerConfig() {}
+}

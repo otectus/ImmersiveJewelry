@@ -34,7 +34,22 @@ public class CutCard extends GuideCard {
             line(g, context, Component.translatable("book.immersive_jewelry.card.cut_missing", String.valueOf(cut)), y);
             return;
         }
-        int top = header(g, context, def.name(), y);
+        int top = text(g, context, def.name().copy().withStyle(ChatFormatting.BOLD), x, y + 2, PAGE_WIDTH - 22, context.getHeaderColor()) + 6;
+        GemDefinition sampleGem = defs.gem(com.otectus.immersivejewelry.ImmersiveJewelry.id("sapphire"));
+        if (sampleGem == null || !sampleGem.supports(def.id())) {
+            for (GemDefinition gd : defs.gems()) {
+                if (!gd.auto() && gd.supports(def.id())) {
+                    sampleGem = gd;
+                    break;
+                }
+            }
+        }
+        if (sampleGem != null) {
+            com.otectus.immersivejewelry.client.screen.VanillaGui.feltSlot(g, x + PAGE_WIDTH - 18, y - 2);
+            context.renderItemStack(g, x + PAGE_WIDTH - 17, y - 1, mouseX, mouseY,
+                    com.otectus.immersivejewelry.item.CutGemItem.create(
+                            com.otectus.immersivejewelry.jewelry.JewelryFactory.sampleCut(sampleGem, def, 0.88F)));
+        }
         top = fact(g, context, "faces", Component.translatable("book.immersive_jewelry.card.pattern." + def.pattern().name().toLowerCase(java.util.Locale.ROOT),
                 def.facets()), top);
         top = fact(g, context, "keeps", percent(def.sizeRetention()), top);

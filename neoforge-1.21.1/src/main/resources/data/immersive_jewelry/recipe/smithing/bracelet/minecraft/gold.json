@@ -1,0 +1,31 @@
+{
+  "type": "immersive_smithing:smithing",
+  "neoforge:conditions": [
+    {
+      "type": "immersive_jewelry:smithing_blanks"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/gold"
+      }
+    }
+  ],
+  "material": "minecraft:gold",
+  "metal_units": 9,
+  "result": {
+    "id": "immersive_jewelry:bracelet_blank",
+    "components": {
+      "immersive_jewelry:blank_data": {
+        "metal": {
+          "id": "minecraft:gold",
+          "name_json": "{\"translate\": \"metal.minecraft.gold\"}",
+          "color": 15910209
+        }
+      }
+    }
+  },
+  "forge_pattern": "immersive_jewelry:small_workpiece",
+  "anvil_pattern": "immersive_jewelry:bracelet_blank"
+}

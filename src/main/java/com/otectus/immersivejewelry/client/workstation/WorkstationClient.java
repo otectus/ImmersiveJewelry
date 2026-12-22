@@ -1,18 +1,24 @@
 package com.otectus.immersivejewelry.client.workstation;
 
+import com.otectus.immersivejewelry.client.StationNotices;
 import com.otectus.immersivejewelry.client.workstation.render.GemGeometry;
 import com.otectus.immersivejewelry.client.workstation.render.Hands;
+import com.otectus.immersivejewelry.client.workstation.scene.ClientStations;
+import com.otectus.immersivejewelry.client.workstation.scene.FocusController;
+import com.otectus.immersivejewelry.client.workstation.scene.FocusScreen;
+import com.otectus.immersivejewelry.client.workstation.scene.StationBehavior;
+import com.otectus.immersivejewelry.client.workstation.scene.StationView;
 import com.otectus.immersivejewelry.config.ClientConfig;
 import com.otectus.immersivejewelry.network.ModNetwork;
+import com.otectus.immersivejewelry.network.packet.WorkClosePacket;
 import com.otectus.immersivejewelry.network.packet.WorkCommandPacket;
 import com.otectus.immersivejewelry.network.packet.WorkPrefsPacket;
 import com.otectus.immersivejewelry.workstation.WorkCommand;
 import com.otectus.immersivejewelry.workstation.station.JewelryStations;
-import com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat;
-import com.pockyl.diegesis.api.client.StationView;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
@@ -27,33 +33,33 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 /**
- * The client side of the workstations: behaviours and scenes registered with Diegesis, the operator lease this
- * client holds, the keyboard frontend while a station is focused, and the safety net on every way out (window focus
- * lost, another screen, leaving the world): held actions are let go and nothing keeps pressing.
+ * The client side of the workstations: the behaviours and scenes of the two stations ({@link ClientStations}), the lease this
+ * client holds and the focus it starts ({@link FocusController}), the keyboard frontend while a station's overlays are open, and
+ * the safety net on every way out (window focus lost, another screen, leaving the world): held actions are let go and nothing
+ * keeps pressing.
  *
- * <p>Since Diegesis 1.0.0-beta.10 a screen another mod registers as a child screen (a recipe viewer's page) can open
- * over a station without ending it. The station is still focused and the lease still held then, so keys reach the
- * station only while its own screen is shown, and everything held is let go while anything else covers it. A key the
- * station has no use for at that moment may look up the stack under the cursor in a recipe viewer ({@link RecipeLookup}).</p>
+ * <p>A screen another mod registers as a station's child (a recipe viewer's page) can open over a station without ending it.
+ * The station is still focused and the lease still held then, so keys reach the station only while its own screen is shown,
+ * and everything held is let go while anything else covers it. A key the station has no use for at that moment may look up the
+ * stack under the pointer in a recipe viewer ({@link RecipeLookup}).</p>
  *
- * <p>Since beta 11 a key reaches the station through the library's {@code StationBehavior.onKey} while nothing is laid over
- * the scene; this class no longer handles those presses. It bridges only what the library does not offer: keys and characters
- * while one of the station's own overlays is open (the folio's search field among them: Escape then blurs the field before it
- * closes anything, and no letter is a shortcut), and every key release. While a text field has the keyboard
- * ({@link #textInputActive}) the handbook key is text too.</p>
+ * <p>Keys reach the station through its behaviour's {@code onKey} while nothing is laid over the scene. This class bridges what
+ * that hook does not cover, from Forge's screen events (which run before the screen): keys and characters while one of the
+ * station's own overlays is open (the folio's search field among them: Escape then blurs the field before it closes anything,
+ * and no letter is a shortcut), and every key release. While a text field has the keyboard ({@link #textInputActive}) the
+ * handbook key is text too.</p>
  */
 public final class WorkstationClient {
-    @Nullable
-    private static BlockPos leasePos;
-    private static int leaseToken;
-    /** The number of this lease's last command (protocol 5): the server drops a repeated or older one. */
+    /** The number of this lease's last command: the server drops a repeated or older one. */
     private static int commandSeq;
     private static final java.util.Set<net.minecraft.resources.ResourceLocation> KNOWN = new java.util.HashSet<>();
     private static boolean requireSketches = true;
     private static int knownVersion;
 
     public static void init(IEventBus modBus) {
+        FocusController.init();
         modBus.addListener(WorkstationClient::onClientSetup);
+        MinecraftForge.EVENT_BUS.addListener(WorkstationClient::commands);
         modBus.addListener(WorkstationClient::onReloadListeners);
         modBus.addListener(WorkstationKeys::register);
         modBus.addListener(WorkstationClient::onConfig);
@@ -64,19 +70,33 @@ public final class WorkstationClient {
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.client.event.RecipesUpdatedEvent e) -> FolioCatalogue.invalidate());
         MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.TagsUpdatedEvent e) -> FolioCatalogue.invalidate());
         MinecraftForge.EVENT_BUS.addListener(WorkstationClient::onClientTick);
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.RenderTickEvent e) -> {
+            if (e.phase == TickEvent.Phase.START) ClientStations.get().frame();
+        });
         MinecraftForge.EVENT_BUS.addListener(WorkstationClient::onLogin);
         MinecraftForge.EVENT_BUS.addListener(WorkstationClient::onLogout);
-        MinecraftForge.EVENT_BUS.addListener(Hands::renderStage);
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            // Only for stations the library registered, and only with a client half that links (DiegesisCompat).
-            if (!DiegesisAccess.ready()) return;
-            DiegesisAccess.registerBehavior(JewelryStations.WHEEL_ID, view -> GuardedBehavior.wrap(() -> new WheelBehavior(view)));
-            DiegesisAccess.registerBehavior(JewelryStations.BENCH_ID, view -> GuardedBehavior.wrap(() -> new BenchBehavior(view)));
+            ClientStations.get().registerBehavior(JewelryStations.WHEEL_ID, WheelBehavior::new);
+            ClientStations.get().registerBehavior(JewelryStations.BENCH_ID, BenchBehavior::new);
             WorkEffects.register();
         });
+    }
+
+    private static void commands(net.minecraftforge.client.event.RegisterClientCommandsEvent event) {
+        event.getDispatcher().register(net.minecraft.commands.Commands.literal("jewelryfocus").executes(ctx -> {
+            for (var id : SceneLoader.STATIONS) {
+                String problem = SceneLoader.INSTANCE.problem(id);
+                ctx.getSource().sendSystemMessage(Component.literal(id + " " + (problem.isEmpty() ? "ready" : "no scene: " + problem)));
+            }
+            ctx.getSource().sendSystemMessage(Component.literal(FocusController.get().status()));
+            return 1;
+        }).then(net.minecraft.commands.Commands.literal("leave").executes(ctx -> {
+            FocusController.get().requestExit();
+            return 1;
+        })));
     }
 
     private static void onReloadListeners(RegisterClientReloadListenersEvent event) {
@@ -90,31 +110,38 @@ public final class WorkstationClient {
 
     private static void onConfig(ModConfigEvent.Reloading event) {
         if (event.getConfig().getSpec() == ClientConfig.SPEC) {
-            boolean sceneOptions = SceneLoader.INSTANCE.refresh();
-            sendPreferences();
-            // A scene in use keeps the definition it was built from (the library rebuilds scenes on a resource reload only): let
-            // go of everything and say when the new options show. The working side switches by itself once nothing is pressed.
-            if (sceneOptions) focused().ifPresent(WorkstationBehavior::onOptionsChanged);
+            Minecraft.getInstance().execute(WorkstationClient::refreshOptions);
         }
+    }
+
+    private static void refreshOptions() {
+        boolean sceneOptions = SceneLoader.INSTANCE.refresh();
+        sendPreferences();
+        // The scenes were rebuilt with the new options (the station in use too): let go of everything held. The working side
+        // switches by itself once nothing is pressed.
+        if (sceneOptions) focused().ifPresent(WorkstationBehavior::onOptionsChanged);
     }
 
     // ------------------------------------------------------------------------------------------------ the lease
 
-    /** The server granted ({@code token} not 0) or ended this client's lease at {@code pos}. */
+    /**
+     * The server granted ({@code token} not 0) or ended this client's lease at {@code pos}. A granted lease starts the work there:
+     * the camera goes over and the controls are the player's. When this client cannot show the station (its scene could not be
+     * read, its block is not here) the lease goes straight back, and the player is told.
+     */
     public static void onLease(BlockPos pos, int token) {
         if (token == 0) {
-            if (pos.equals(leasePos)) {
-                leasePos = null;
-                leaseToken = 0;
-                commandSeq = 0;
-                behaviour(pos).ifPresent(WorkstationBehavior::onLeaseEnded);
-            }
+            FocusController.get().leaseEnded(pos);
             return;
         }
-        leasePos = pos.immutable();
-        leaseToken = token;
-        commandSeq = 0;
-        behaviour(pos).ifPresent(WorkstationBehavior::onLeaseGranted);
+        if (FocusController.get().token(pos) == 0) commandSeq = 0;
+        StationView view = ClientStations.get().viewAt(pos);
+        if (view == null || view.broken()) {
+            if (Minecraft.getInstance().getConnection() != null) ModNetwork.CHANNEL.sendToServer(new WorkClosePacket(pos, token));
+            StationNotices.show(Component.translatable("workstation.immersive_jewelry.scene_unavailable", "IJ-S1"), true);
+            return;
+        }
+        FocusController.get().enter(view, token);
     }
 
     public static void onKnownDesigns(java.util.List<net.minecraft.resources.ResourceLocation> learned, boolean require) {
@@ -143,7 +170,7 @@ public final class WorkstationClient {
 
     /** The token of this client's lease at {@code pos}, or 0. */
     public static int token(BlockPos pos) {
-        return pos.equals(leasePos) ? leaseToken : 0;
+        return FocusController.get().token(pos);
     }
 
     public static boolean operates(BlockPos pos) {
@@ -155,6 +182,11 @@ public final class WorkstationClient {
         if (token != 0) ModNetwork.CHANNEL.sendToServer(new WorkCommandPacket(pos, token, ++commandSeq, workId, command, args));
     }
 
+    /** A station command that names no work (the bench's slot gestures, putting the cursor stack away), from the scene. */
+    public static void sendCommand(BlockPos pos, WorkCommand command, CompoundTag args) {
+        command(pos, 0L, command, args);
+    }
+
     static void sendPreferences() {
         if (Minecraft.getInstance().getConnection() == null) return;
         ModNetwork.CHANNEL.sendToServer(new WorkPrefsPacket(ClientConfig.get(ClientConfig.LARGER_TARGETS),
@@ -163,66 +195,51 @@ public final class WorkstationClient {
 
     // ------------------------------------------------------------------------------------------------ focus
 
-    /**
-     * Test seam (the client smoke test): the Diegesis behaviour and view of the Jewelry station the local player works at.
-     * Events given to it take the same path as the library's own.
-     */
+    /** Test seam (the client smoke test): the view of the Jewelry station the local player works at. */
     public static Optional<StationView> focusedView() {
         return focused().map(b -> b.view);
     }
 
-    /** Test seam: the behaviour of the station shown at {@code pos}, as Diegesis sees it. */
-    public static Optional<com.pockyl.diegesis.api.client.StationBehavior> behaviourAt(BlockPos pos) {
-        return behaviour(pos).map(b -> b);
+    /** Test seam: the behaviour of the station shown at {@code pos}. */
+    public static Optional<StationBehavior> behaviourAt(BlockPos pos) {
+        StationView view = ClientStations.get().at(pos);
+        return view == null ? Optional.empty() : Optional.ofNullable(WorkstationBehavior.of(view));
     }
 
-    /** The behaviour of the Jewelry station the local player works at, if any. */
+    /** The behaviour of the Jewelry station the local player works at (holding its lease), if any. */
     static Optional<WorkstationBehavior> focused() {
-        if (!DiegesisAccess.isFocused()) return Optional.empty();
-        return DiegesisAccess.focusedStation().flatMap(WorkstationClient::behaviourOf);
-    }
-
-    private static Optional<WorkstationBehavior> behaviour(BlockPos pos) {
-        return DiegesisAccess.station(pos).flatMap(WorkstationClient::behaviourOf);
-    }
-
-    private static Optional<WorkstationBehavior> behaviourOf(StationView view) {
+        StationView view = FocusController.get().station();
+        if (view == null || FocusController.get().token(view.pos()) == 0 || view.broken()) return Optional.empty();
         return Optional.ofNullable(WorkstationBehavior.of(view));
     }
 
+    private static boolean isStationScreen(@Nullable net.minecraft.client.gui.screens.Screen screen) {
+        return ClientStations.isStationScreen(screen);
+    }
+
     /**
-     * Keys while one of the station's overlays is open: the library offers none to the station then (it closes the overlay on
-     * Escape and the inventory key itself, before any hook), so they come from Forge's event, which runs first. With no
-     * overlay the library's {@code onKey} hook has the key and nothing happens here. The overlay owns what it takes, and never
-     * hands a key on to a recipe viewer behind it.
+     * Keys while one of the station's overlays is open: they come from Forge's event, which runs before the screen (which would
+     * close the overlay on Escape and the inventory key). With no overlay the station's {@code onKey} hook has the key and nothing
+     * happens here. The overlay owns what it takes, and never hands a key on to a recipe viewer behind it.
      */
     private static void onKey(ScreenEvent.KeyPressed.Pre event) {
-        if (!DiegesisAccess.isStationScreen(event.getScreen())) return;
+        if (!isStationScreen(event.getScreen())) return;
         focused().ifPresent(b -> {
-            boolean took;
-            if (b.overlayOpen()) {
-                took = b.overlayPressed(event.getKeyCode(), event.getScanCode(), event.getModifiers());
-            } else if (!DiegesisCompat.has(DiegesisCompat.Feature.KEY_HOOKS)) {
-                // A Diegesis without the station key hook: the station's keys come this way, as before 1.3.
-                took = b.stationKey(event.getKeyCode(), event.getScanCode(), event.getModifiers());
-            } else {
-                return;
-            }
-            if (took) event.setCanceled(true);
+            if (b.overlayOpen() && b.overlayPressed(event.getKeyCode(), event.getScanCode(), event.getModifiers())) event.setCanceled(true);
         });
     }
 
-    /** Characters for an overlay's text field (the library offers the station none while an overlay is open). */
+    /** Characters for an overlay's text field. */
     private static void onChar(ScreenEvent.CharacterTyped.Pre event) {
-        if (!DiegesisAccess.isStationScreen(event.getScreen())) return;
-        focused().filter(WorkstationBehavior::overlayOpen).ifPresent(b -> {
-            if (b.overlayChar(event.getCodePoint(), event.getModifiers())) event.setCanceled(true);
+        if (!isStationScreen(event.getScreen())) return;
+        focused().ifPresent(b -> {
+            if (b.overlayOpen() && b.overlayChar(event.getCodePoint(), event.getModifiers())) event.setCanceled(true);
         });
     }
 
     private static void onKeyReleased(ScreenEvent.KeyReleased.Pre event) {
         // Under a child screen nothing is held any more (the tick lets go), and its own keys stay its own.
-        if (!DiegesisAccess.isStationScreen(event.getScreen())) return;
+        if (!isStationScreen(event.getScreen())) return;
         focused().ifPresent(b -> {
             if (b.keyUp(event.getKeyCode(), event.getScanCode())) event.setCanceled(true);
         });
@@ -231,8 +248,9 @@ public final class WorkstationClient {
     private static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        ClientStations.get().tick();
         // Losing the window, or a child screen over the station: every held action is let go at once, and no key is held.
-        if (!mc.isWindowActive() || !DiegesisAccess.isStationScreen(mc.screen)) {
+        if (!mc.isWindowActive() || !isStationScreen(mc.screen)) {
             focused().ifPresent(b -> {
                 b.releaseAll();
                 b.forgetKeys();
@@ -245,7 +263,7 @@ public final class WorkstationClient {
      * key included.
      */
     public static boolean textInputActive() {
-        return DiegesisAccess.isStationScreen(Minecraft.getInstance().screen) && focused().map(WorkstationBehavior::textInputActive).orElse(false);
+        return isStationScreen(Minecraft.getInstance().screen) && focused().map(WorkstationBehavior::textInputActive).orElse(false);
     }
 
     /** A recipe viewer's lookup of {@code stack} for a key the station did not use. */
@@ -269,10 +287,14 @@ public final class WorkstationClient {
         recipeLookup = lookup != null ? lookup : (key, scan, stack) -> false;
     }
 
+    /** A screen that opens over a station without ending it (a recipe viewer's page); the station returns when it closes. */
+    public static void registerChildScreen(java.util.function.Predicate<net.minecraft.client.gui.screens.Screen> test) {
+        ClientStations.get().registerChildScreen(test);
+    }
+
     /** The block entity of the Jewelry station the local player works at now, if any. */
     public static Optional<com.otectus.immersivejewelry.blockentity.StationBlockEntity> focusedStation() {
-        return focused().flatMap(b -> b.view.level().getBlockEntity(b.pos) instanceof com.otectus.immersivejewelry.blockentity.StationBlockEntity
-                station ? Optional.of(station) : Optional.empty());
+        return focused().flatMap(b -> Optional.ofNullable(b.view.blockEntity()));
     }
 
     /** Lets go of every handle, key and tool at the focused station at once (help, a book over the station). */
@@ -288,13 +310,28 @@ public final class WorkstationClient {
         return focused().isPresent();
     }
 
+    /** Whether the camera is away at a station (working there, or flying over or back). */
+    public static boolean focusActive() {
+        return FocusController.get().active();
+    }
+
+    /** Whether the screen shown is a station's. */
+    public static boolean stationScreenShown() {
+        return isStationScreen(Minecraft.getInstance().screen);
+    }
+
+    /** Leaves the station the local player works at (help, a book over it): the server hears it first. */
+    public static void leave() {
+        FocusController.get().requestExit();
+    }
+
     /**
-     * The stack under the cursor at a Jewelry station whose screen is shown: a stack of the inventory drawer
-     * ({@code DiegesisClient.hoveredStack}), or the real stack the station shows at the hovered node (a stone in the tray,
-     * the piece in the clamp, the stone on the quill). Empty elsewhere. This is what a {@link RecipeLookup} is given.
+     * The stack under the pointer at a Jewelry station whose screen is shown: a stack of the inventory strip, a jar or the drawer,
+     * or the real stack the station shows at the hovered node (a stone in the tray, the piece in the clamp, the stone on the
+     * quill). Empty elsewhere. This is what a {@link RecipeLookup} is given.
      */
     public static ItemStack stackUnderCursor() {
-        if (!DiegesisAccess.isStationScreen(Minecraft.getInstance().screen)) return ItemStack.EMPTY;
+        if (!isStationScreen(Minecraft.getInstance().screen) || FocusScreen.covered()) return ItemStack.EMPTY;
         return focused().map(WorkstationBehavior::stackUnderCursor).orElse(ItemStack.EMPTY);
     }
 
@@ -303,8 +340,8 @@ public final class WorkstationClient {
     }
 
     private static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        leasePos = null;
-        leaseToken = 0;
+        FocusController.get().reset();
+        ClientStations.get().clear();
         commandSeq = 0;
         KNOWN.clear();
         GemGeometry.clear();

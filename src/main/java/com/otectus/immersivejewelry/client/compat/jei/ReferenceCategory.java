@@ -51,7 +51,7 @@ public class ReferenceCategory extends JeiCategory<ReferenceCategory.Entry> {
         builder.addSlot(RecipeIngredientRole.CATALYST, 1, 22).addItemStack(entry.catalyst()).setBackground(slot, -1, -1);
         int ox = WIDTH - 19 * entry.outputs().size();
         for (List<ItemStack> out : entry.outputs()) {
-            builder.addSlot(RecipeIngredientRole.OUTPUT, ox, 1).addItemStacks(out).setBackground(slot, -1, -1);
+            builder.addSlot(RecipeIngredientRole.OUTPUT, ox, 1).addItemStacks(out).setBackground(feltSlot, -1, -1);
             ox += 19;
         }
     }

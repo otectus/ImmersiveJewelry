@@ -1,0 +1,31 @@
+{
+  "type": "immersive_smithing:smithing",
+  "neoforge:conditions": [
+    {
+      "type": "immersive_jewelry:smithing_blanks"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/silver"
+      }
+    }
+  ],
+  "material": "c:silver",
+  "metal_units": 6,
+  "result": {
+    "id": "immersive_jewelry:amulet_frame",
+    "components": {
+      "immersive_jewelry:blank_data": {
+        "metal": {
+          "id": "c:silver",
+          "name_json": "{\"translate\": \"metal.forge.silver\"}",
+          "color": 14212838
+        }
+      }
+    }
+  },
+  "forge_pattern": "immersive_jewelry:small_workpiece",
+  "anvil_pattern": "immersive_jewelry:amulet_frame"
+}

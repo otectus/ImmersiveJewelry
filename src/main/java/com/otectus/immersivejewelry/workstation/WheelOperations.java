@@ -47,7 +47,11 @@ public final class WheelOperations {
 
     // ------------------------------------------------------------------------------------------------ walk-up use
 
-    /** Using the wheel without working at it: laps and stones in hand, sneak to take. Working is entered through the scene. */
+    /**
+     * Using the wheel: one decision for every click. A lap in hand goes on the spindle (unless the stone is on the lap); sneak with
+     * an empty main hand to take the stone (or, without one, the lap); a stone the empty quill takes is mounted; dust left on the
+     * quill is taken off; anything else, an empty hand among them, starts the work at the wheel.
+     */
     public static void use(ServerPlayer player, LapidaryWheelBlockEntity wheel, InteractionHand hand) {
         if (WorkSessionManager.heldByOther(player, wheel.getBlockPos())) {
             Feedback.fail(player, "station_in_use");
@@ -55,7 +59,10 @@ public final class WheelOperations {
         }
         ItemStack held = player.getItemInHand(hand);
         if (held.getItem() instanceof LapItem) {
-            if (wheel.work().map(w -> w.sim().contact()).orElse(false)) return;
+            if (wheel.work().map(w -> w.sim().contact()).orElse(false)) {
+                Feedback.fail(player, "lift_first");
+                return;
+            }
             ItemStack old = wheel.swapLap(held.split(1));
             Inventories.give(player, old);
             player.level().playSound(null, wheel.getBlockPos(), ModSounds.WHEEL_LAP.get(), SoundSource.BLOCKS, 0.8F, 1.0F);
@@ -72,12 +79,7 @@ public final class WheelOperations {
             takeStone(player, wheel);
             return;
         }
-        if (!com.otectus.immersivejewelry.workstation.station.JewelryStations.available()) {
-            // The hands-on wheel needs Diegesis; the stone, the lap and any work on them are kept as they are.
-            Feedback.info(player, "hands_on_unavailable", com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.installedVersion());
-            return;
-        }
-        Feedback.info(player, wheel.hasStone() ? "wheel_work_hint" : "wheel_hint");
+        com.otectus.immersivejewelry.workstation.station.JewelryStations.open(player, wheel);
     }
 
     /** Whether a stack is something walking up to the wheel puts on it (so using the wheel with it does not open the scene). */

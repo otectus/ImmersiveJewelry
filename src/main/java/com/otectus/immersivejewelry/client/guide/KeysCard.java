@@ -1,5 +1,6 @@
 package com.otectus.immersivejewelry.client.guide;
 
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.client.workstation.WorkstationKeys;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
@@ -13,7 +14,7 @@ public class KeysCard extends GuideCard {
         int top = header(g, context, Component.translatable("book.immersive_jewelry.card.keys"), y);
         for (KeyMapping key : WorkstationKeys.HELP_ORDER) {
             Component row = Component.literal("[").append(key.getTranslatedKeyMessage()).append(Component.literal("] "))
-                    .append(Component.translatable(key.getName()).withStyle(s -> s.withColor(MUTED & 0xFFFFFF)));
+                    .append(Component.translatable(key.getName()).withStyle(s -> s.withColor(JewelryPalette.rgb(MUTED))));
             top = line(g, context, row, top);
             if (top > y + PAGE_HEIGHT - 9) break;
         }

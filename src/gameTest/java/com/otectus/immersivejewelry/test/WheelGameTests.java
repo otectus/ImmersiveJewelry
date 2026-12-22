@@ -20,6 +20,7 @@ import com.otectus.immersivejewelry.workstation.sim.WorkSample;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -42,7 +43,7 @@ import static com.otectus.immersivejewelry.test.TestSupport.STATION;
 @PrefixGameTestTemplate(false)
 public final class WheelGameTests {
 
-    /** What the scene shows under a carried stack (Diegesis takes_items nodes) is exactly where the wheel then puts it. */
+    /** What the scene shows under a carried stack (the scene nodes that take items) is exactly where the wheel then puts it. */
     @GameTest(template = "empty")
     public static void placementPreviewAgreesWithTheWheel(GameTestHelper h) {
         LapidaryWheelBlockEntity wheel = wheel(h);
@@ -140,6 +141,49 @@ public final class WheelGameTests {
         h.succeed();
     }
 
+    /**
+     * A busy wheel refuses a guest with one accurate message and changes nothing; an automated (fake) player's click never opens it
+     * and changes nothing either, whatever it holds. Real players opening it are {@code StationEntryGameTests}.
+     */
+    @GameTest(template = "empty")
+    public static void entryFallbacksAndBusyDenialPreserveTheWheel(GameTestHelper h) {
+        LapidaryWheelBlockEntity wheel = wheel(h);
+        wheel.swapLap(new ItemStack(ModItems.DIAMOND_LAP.get()));
+        TestSupport.NoticePlayer owner = TestSupport.noticePlayer(h);
+        TestSupport.Operator op = planned(h, owner, wheel, "round");
+        grind(op, wheel, new FacetBot(FacetBot.Style.CAREFUL), 100);
+        h.assertTrue(wheel.work().orElseThrow().started(), "the fixture has partial cutting progress");
+        CompoundTag busySnapshot = wheel.saveWithoutMetadata();
+
+        TestSupport.NoticePlayer guest = TestSupport.noticePlayer(h);
+        guest.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.EMERALD));
+        ItemStack guestStone = guest.getMainHandItem().copy();
+        WheelOperations.use(guest, wheel, InteractionHand.MAIN_HAND);
+        h.assertTrue("message.immersive_jewelry.station_in_use".equals(guest.noticeKey()), "busy refusal is accurate");
+        h.assertTrue(busySnapshot.equals(wheel.saveWithoutMetadata()) && ItemStack.matches(guestStone, guest.getMainHandItem()),
+                "busy refusal changes neither partial work nor the guest's item");
+        h.assertTrue(WorkSessionManager.leaseFor(owner, wheel.getBlockPos()) != null, "the owner keeps the lease");
+
+        WorkSessionManager.release(owner.getUUID(), owner.server, null);
+        CompoundTag releasedSnapshot = wheel.saveWithoutMetadata();
+        TestSupport.NoticePlayer automation = TestSupport.noticePlayer(h);
+        automation.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        automation.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH, 7));
+        WheelOperations.use(automation, wheel, InteractionHand.MAIN_HAND);
+        h.assertTrue(WorkSessionManager.leaseAt(h.getLevel(), wheel.getBlockPos()) == null && automation.noticeKey().isEmpty(),
+                "a fake player's empty hand opens nothing and is told nothing");
+        h.assertTrue(releasedSnapshot.equals(wheel.saveWithoutMetadata()) && automation.getOffhandItem().is(Items.TORCH)
+                && automation.getOffhandItem().getCount() == 7, "the work, lap, stone and offhand are as they were");
+        automation.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT, 3));
+        WheelOperations.use(automation, wheel, InteractionHand.MAIN_HAND);
+        h.assertTrue(releasedSnapshot.equals(wheel.saveWithoutMetadata()) && automation.getMainHandItem().getCount() == 3,
+                "an item the wheel cannot take changes no custody or unfinished work");
+        TestSupport.cleanup(automation);
+        TestSupport.cleanup(owner);
+        TestSupport.cleanup(guest);
+        h.succeed();
+    }
+
     @GameTest(template = "empty", timeoutTicks = 200)
     public static void aCarefulCutMakesExactlyOneCutStone(GameTestHelper h) {
         LapidaryWheelBlockEntity wheel = wheel(h);
@@ -210,7 +254,7 @@ public final class WheelGameTests {
         h.assertTrue(before.started(), "material was removed");
         float depth = before.sim().depth(before.params().order()[0]);
         // Leaving ends the lease, never the work; the stone goes into the inventory with its work.
-        WorkSessionManager.release(player.getUUID(), player.server, null, false);
+        WorkSessionManager.release(player.getUUID(), player.server, null);
         h.assertTrue(wheel.operator() == null, "no stale lock");
         player.setShiftKeyDown(true);
         TestSupport.use(h, player);
@@ -288,6 +332,26 @@ public final class WheelGameTests {
         op.feed(work.id(), java.util.Collections.nCopies(20, press));
         h.assertTrue(wheel.work().orElseThrow().sim().depth(sim.region()) == depth, "input after the lease ended changes nothing");
         TestSupport.cleanup(player);
+        h.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void chunkUnloadReleasesTheWheelAndKeepsPartialWork(GameTestHelper h) {
+        LapidaryWheelBlockEntity wheel = wheel(h);
+        FakePlayer player = TestSupport.player(h);
+        try {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModItems.DIAMOND_LAP.get()));
+            TestSupport.use(h, player);
+            TestSupport.Operator op = planned(h, player, wheel, "round");
+            grind(op, wheel, new FacetBot(FacetBot.Style.CAREFUL), 150);
+            h.assertTrue(wheel.work().orElseThrow().started() && !wheel.lap().isEmpty(), "the wheel holds a partial cut and its lap");
+            CompoundTag stored = wheel.saveWithoutMetadata();
+            wheel.onChunkUnloaded();
+            h.assertTrue(WorkSessionManager.lease(player).isEmpty() && wheel.operator() == null, "the unload hook releases ownership");
+            h.assertTrue(stored.equals(wheel.saveWithoutMetadata()), "all persisted stone, lap and partial-work NBT survives unloading");
+        } finally {
+            TestSupport.cleanup(player);
+        }
         h.succeed();
     }
 

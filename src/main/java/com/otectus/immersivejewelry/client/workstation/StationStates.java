@@ -5,6 +5,7 @@ import com.otectus.immersivejewelry.blockentity.JewelersBenchBlockEntity;
 import com.otectus.immersivejewelry.blockentity.LapidaryWheelBlockEntity;
 import com.otectus.immersivejewelry.client.workstation.render.BenchPainter;
 import com.otectus.immersivejewelry.client.workstation.render.DesignLayout;
+import com.otectus.immersivejewelry.client.workstation.render.FoldingLoupe;
 import com.otectus.immersivejewelry.client.workstation.render.WheelPainter;
 import com.otectus.immersivejewelry.item.JewelryBlankItem;
 import com.otectus.immersivejewelry.item.JewelryItem;
@@ -32,7 +33,8 @@ public final class StationStates {
         float height = work != null ? work.sim().height() : 1F;
         return new WheelPainter.State(WheelBehavior.stoneData(wheel), work, wheel.tier().color, lapAngle, sweep, height, 0F,
                 work != null ? work.sim().region() : 0, work != null ? work.sim().trim() : 0, null, List.of(), -1, new float[0], false, 0F,
-                false, WheelBehavior.stoneSeed(wheel.stone()), null, WheelPainter.stoneSize(WheelBehavior.stoneData(wheel)));
+                false, WheelBehavior.stoneSeed(wheel.stone()), null, WheelPainter.stoneSize(WheelBehavior.stoneData(wheel)),
+                0F, FoldingLoupe.WHEEL_DEFAULT_EYE, FoldingLoupe.WHEEL_DEFAULT_TARGET);
     }
 
     public static BenchPainter.State bench(JewelersBenchBlockEntity bench) {
@@ -43,15 +45,14 @@ public final class StationStates {
         for (int i = 0; i < sockets.length; i++) sockets[i] = bench.socket(i);
         for (int i = 0; i < tray.length; i++) tray[i] = bench.tray(i);
         for (int i = 0; i < supplies.length; i++) supplies[i] = bench.supply(i);
-        ItemStack[] staged = new ItemStack[JewelersBenchBlockEntity.STAGING];
-        for (int i = 0; i < staged.length; i++) staged[i] = bench.staged(i);
         JewelryDesignRecipe design = design(bench, work);
         SettingSim sim = work != null ? work.setting() : null;
         SettingStyle style = sim != null ? sim.params().style() : design != null ? design.style() : SettingStyle.PRONG;
         int points = sim != null ? sim.params().points() : design != null ? design.pointsPerStone() : 4;
         return new BenchPainter.State(bench.clamp(), sockets, tray, supplies, bench.dock(), work, layout(bench, work), style, points,
                 sim != null ? sim.params().tolerance() : 0.1F, BenchPainter.Tool.NONE, null, 0F, false, 0, 0, -1, 0F, null, false, false,
-                work == null && bench.clamp().getItem() instanceof JewelryItem ? 1F : 0F, 0F, bench.drawerOpen() ? 1F : 0F, false, staged);
+                work == null && bench.clamp().getItem() instanceof JewelryItem ? 1F : 0F, 0F, bench.drawerOpen() ? 1F : 0F,
+                0F, FoldingLoupe.BENCH_DEFAULT_EYE, FoldingLoupe.BENCH_DEFAULT_TARGET);
     }
 
     @Nullable

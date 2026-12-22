@@ -1,0 +1,95 @@
+{
+  "project_slug": "immersive-jewelry",
+  "project_title": "Immersive Jewelry",
+  "mod_id": "immersive_jewelry",
+  "publish_to_site": true,
+  "versions": [
+    "1.20.1"
+  ],
+  "loaders": [
+    "Forge"
+  ],
+  "guides": [
+    {
+      "file": "GETTING_STARTED.md",
+      "slug": "immersive-jewelry-getting-started",
+      "title": "Immersive Jewelry: Getting Started",
+      "nav_title": "Getting Started",
+      "section": "players",
+      "order": 1,
+      "summary": "Learn Immersive Jewelry requirements, keybinds, the core crafting loop, and a step-by-step first ten minutes walkthrough for Minecraft 1.20.1 Forge."
+    },
+    {
+      "file": "WORKSTATIONS.md",
+      "slug": "immersive-jewelry-workstations",
+      "title": "Immersive Jewelry: Workstations & Crafting",
+      "nav_title": "Workstations",
+      "section": "players",
+      "order": 2,
+      "summary": "Master the Lapidary Wheel and Jeweler's Bench with recipes, hands-on gem faceting, stone setting, surface finishing, staging tools, and comfort options."
+    },
+    {
+      "file": "GEMS_CUTS_AND_QUALITY.md",
+      "slug": "immersive-jewelry-gems-cuts-quality",
+      "title": "Immersive Jewelry: Gems, Cuts & Quality",
+      "nav_title": "Gems, Cuts & Quality",
+      "section": "players",
+      "order": 3,
+      "summary": "Reference for all 9 gems, tag auto-detection, appraisal, 4 gem cuts, blanks, 17 metals, 3 finishes, quality grades, power math, and damage states."
+    },
+    {
+      "file": "JEWELRY_AND_EFFECTS.md",
+      "slug": "immersive-jewelry-jewelry-and-effects",
+      "title": "Immersive Jewelry: Jewelry, Designs & Effects",
+      "nav_title": "Jewelry & Effects",
+      "section": "players",
+      "order": 4,
+      "summary": "Explore jewelry forms, all 10 designs, Curios and built-in slots, 10 traits across every form, enchanting, repair, chest loot, villagers, and advancements."
+    },
+    {
+      "file": "COMMANDS.md",
+      "slug": "immersive-jewelry-commands",
+      "title": "Immersive Jewelry: Commands",
+      "nav_title": "Commands",
+      "section": "pack-makers",
+      "order": 5,
+      "summary": "Complete syntax, permission levels, defaults, and examples for all 11 /immersivejewelry operator subcommands plus client-side /jewelryfocus diagnostics."
+    },
+    {
+      "file": "CONFIGURATION.md",
+      "slug": "immersive-jewelry-configuration",
+      "title": "Immersive Jewelry: Configuration",
+      "nav_title": "Configuration",
+      "section": "pack-makers",
+      "order": 6,
+      "summary": "Full reference for common, serverconfig, and client TOML files covering every setting key, type, default value, valid range, sync rule, and defaultconfigs."
+    },
+    {
+      "file": "COMPATIBILITY.md",
+      "slug": "immersive-jewelry-compatibility",
+      "title": "Immersive Jewelry: Compatibility",
+      "nav_title": "Compatibility",
+      "section": "pack-makers",
+      "order": 7,
+      "summary": "Covers Patchouli, GeckoLib, Curios, Immersive Smithing, JEI, Ponder, playerAnimator, Jade, protocol version 7 sync, and Jewelcraft Reforged migration."
+    },
+    {
+      "file": "PACK_AUTHORS.md",
+      "slug": "immersive-jewelry-pack-authors",
+      "title": "Immersive Jewelry: Pack Authors",
+      "nav_title": "Pack Authors",
+      "section": "pack-makers",
+      "order": 8,
+      "summary": "Datapack JSON schemas, all 32 effect types and 11 conditions, work profiles, loot modifiers, tags, 1.4.0 resource pack sheets, and Java API or IMC hooks."
+    },
+    {
+      "file": "FAQ.md",
+      "slug": "immersive-jewelry-faq",
+      "title": "Immersive Jewelry: FAQ & Troubleshooting",
+      "nav_title": "FAQ & Troubleshooting",
+      "section": "players",
+      "order": 9,
+      "summary": "Answers to gameplay, workstation control, accessibility, multiplayer session lease, 1.4.0 upgrade, Jewelcraft migration, and bug-reporting questions."
+    }
+  ]
+}

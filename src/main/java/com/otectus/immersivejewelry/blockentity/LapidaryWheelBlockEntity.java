@@ -136,7 +136,7 @@ public class LapidaryWheelBlockEntity extends StationBlockEntity {
 
     public static void clientTick(Level level, BlockPos pos, BlockState state, LapidaryWheelBlockEntity wheel) {
         wheel.prevAngle = wheel.angle;
-        float target = wheel.isWorking() ? 0.55F : 0F;
+        float target = wheel.isWorking() ? (float) Math.PI / 10F : 0F;
         wheel.speed += (target - wheel.speed) * (target > wheel.speed ? 0.08F : 0.03F);
         wheel.angle = (wheel.angle + wheel.speed) % ((float) Math.PI * 2F);
     }

@@ -1,0 +1,43 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "lap_seat": {
+      "animation_length": 0.4,
+      "bones": {
+        "lap": {
+          "position": {
+            "0.0": [
+              0,
+              1,
+              0
+            ],
+            "0.4": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    "lever_pull": {
+      "animation_length": 1.0,
+      "bones": {
+        "lever": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "1.0": [
+              45,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    }
+  }
+}

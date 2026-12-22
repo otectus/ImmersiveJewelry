@@ -1,6 +1,7 @@
 package com.otectus.immersivejewelry.client.screen;
 
 import com.otectus.immersivejewelry.ImmersiveJewelry;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.equipment.builtin.JewelrySlotsMenu;
 import com.otectus.immersivejewelry.equipment.builtin.SlotType;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,8 +12,8 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
 /**
- * The built-in jewelry slots (when Curios is not the equipment system), as a vanilla container: the standard panel and
- * slots, dark grey labels, and an outline of each piece in its empty slot, like the armour slots.
+ * The built-in jewelry equipment screen (when Curios is absent): walnut-framed parchment container with a recessed
+ * dark-wood and green-baize-felt velvet jewelry case housing the five jewelry slots above the player's inventory.
  */
 public class JewelrySlotsScreen extends AbstractContainerScreen<JewelrySlotsMenu> {
 
@@ -26,14 +27,26 @@ public class JewelrySlotsScreen extends AbstractContainerScreen<JewelrySlotsMenu
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mouseX, int mouseY) {
         VanillaGui.panel(g, leftPos, topPos, imageWidth, imageHeight);
+        // Green-baize-felt velvet jewelry case surrounding the 2 ring slots (44, 62) and 3 ornament slots (86, 104, 122)
+        VanillaGui.feltWell(g, leftPos + 38, topPos + 15, 108, 26);
+        // Subtle restrained-brass partition pin between rings and amulet/bracelet/circlet
+        g.fill(leftPos + 82, topPos + 19, leftPos + 83, topPos + 37, JewelryPalette.BRASS[2]);
+        VanillaGui.rule(g, leftPos + 8, topPos + 67, imageWidth - 16);
+
         for (Slot slot : menu.slots) {
             int x = leftPos + slot.x - 1;
             int y = topPos + slot.y - 1;
-            VanillaGui.slot(g, x, y);
-            if (slot.index < SlotType.TOTAL && !slot.hasItem()) {
-                ResourceLocation icon = new ResourceLocation(ImmersiveJewelry.MOD_ID,
-                        "textures/gui/slot/empty_" + SlotType.forIndex(slot.index).id() + ".png");
-                g.blit(icon, x + 1, y + 1, 0, 0, 16, 16, 16, 16);
+            if (slot.index < SlotType.TOTAL) {
+                if (slot.hasItem()) {
+                    VanillaGui.feltSlot(g, x, y);
+                } else {
+                    VanillaGui.slot(g, x, y);
+                    ResourceLocation icon = new ResourceLocation(ImmersiveJewelry.MOD_ID,
+                            "textures/gui/slot/empty_" + SlotType.forIndex(slot.index).id() + ".png");
+                    g.blit(icon, x + 1, y + 1, 0, 0, 16, 16, 16, 16);
+                }
+            } else {
+                VanillaGui.slot(g, x, y);
             }
         }
     }

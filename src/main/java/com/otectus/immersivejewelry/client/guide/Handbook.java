@@ -40,10 +40,10 @@ public final class Handbook {
     }
 
     private static void onScreenKey(ScreenEvent.KeyPressed.Pre event) {
-        if (!WorkstationKeys.HANDBOOK.matches(event.getKeyCode(), event.getScanCode())) return;
+        if (WorkstationKeys.HANDBOOK.isUnbound() || !WorkstationKeys.HANDBOOK.matches(event.getKeyCode(), event.getScanCode())) return;
         // A text field at the station (the folio's search) owns every key: H is a letter there, not help.
         if (WorkstationClient.textInputActive()) return;
-        if (com.otectus.immersivejewelry.client.workstation.DiegesisAccess.isStationScreen(event.getScreen())) {
+        if (com.otectus.immersivejewelry.client.workstation.scene.ClientStations.isStationScreen(event.getScreen())) {
             WorkstationClient.focusedStation().ifPresent(station -> {
                 HandbookNavigator.help(station, WorkstationClient::releaseHeld, true, false);
                 event.setCanceled(true);

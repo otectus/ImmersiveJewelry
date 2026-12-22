@@ -47,7 +47,7 @@ public class GemCuttingCategory extends JeiCategory<GemDefinition> {
         int x = 50;
         for (ItemStack cut : cuts) {
             if (x > 132) break;
-            builder.addSlot(RecipeIngredientRole.OUTPUT, x, 6).addItemStack(cut).setBackground(slot, -1, -1);
+            builder.addSlot(RecipeIngredientRole.OUTPUT, x, 6).addItemStack(cut).setBackground(feltSlot, -1, -1);
             x += 20;
         }
     }

@@ -3,6 +3,8 @@ package com.otectus.immersivejewelry.client.workstation;
 import com.otectus.immersivejewelry.api.gem.GemData;
 import com.otectus.immersivejewelry.blockentity.LapidaryWheelBlockEntity;
 import com.otectus.immersivejewelry.client.JewelryColors;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
+import com.otectus.immersivejewelry.client.workstation.render.FoldingLoupe;
 import com.otectus.immersivejewelry.client.workstation.render.Geo;
 import com.otectus.immersivejewelry.client.workstation.render.GemProgress;
 import com.otectus.immersivejewelry.client.workstation.render.Hands;
@@ -25,8 +27,8 @@ import com.otectus.immersivejewelry.workstation.sim.FacetSim;
 import com.otectus.immersivejewelry.workstation.sim.SimIO;
 import com.otectus.immersivejewelry.workstation.sim.WorkSample;
 import com.otectus.immersivejewelry.workstation.station.JewelryStations;
-import com.pockyl.diegesis.api.client.StationView;
-import com.pockyl.diegesis.api.event.SceneEvent;
+import com.otectus.immersivejewelry.client.workstation.scene.SceneEvent;
+import com.otectus.immersivejewelry.client.workstation.scene.StationView;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -85,6 +87,7 @@ final class WheelBehavior extends WorkstationBehavior {
     private long presentedStoneSeed;
     private float shownSize = 1F;
     private float lever;
+    private final Vector3f lastStoneCenter = new Vector3f(FoldingLoupe.WHEEL_DEFAULT_TARGET);
     private final float[] glints = new float[FacetParams.MAX_REGIONS];
     private boolean inspecting;
     private long roughUntil;
@@ -92,6 +95,7 @@ final class WheelBehavior extends WorkstationBehavior {
     @Nullable
     private ResourceLocation recutCut;
     private float particleCredit;
+    private int sprayPhase;
     private int lastChips;
     private final boolean[] lastInWindow = new boolean[FacetParams.MAX_REGIONS];
     private final List<ResourceLocation> specimens = new ArrayList<>();
@@ -156,8 +160,8 @@ final class WheelBehavior extends WorkstationBehavior {
         place("collar", WheelPainter.collarAt(0F, 1F));
         place("stone", WheelPainter.stoneAt(0F, 1F, 0F).add(0F, 1F, 0F));
         place("cup", WheelPainter.CUP);
-        place("loupe", WheelPainter.LOUPE);
-        place("lever", new Vector3f(WheelPainter.LEVER).add(0F, 0.9F, 0F));
+        place("loupe", FoldingLoupe.WHEEL_PARKED_LENS);
+        place("lever", StationVisualLayout.lever(0));
         place("lap", new Vector3f(WheelPainter.LAP).add(2.5F, 0F, 2.5F));
         for (int i = 0; i < WheelPainter.SPECIMENS; i++) place("specimen_" + i, WheelPainter.specimen(i, WheelPainter.SPECIMENS));
     }
@@ -176,14 +180,25 @@ final class WheelBehavior extends WorkstationBehavior {
         if (wheel == null) return;
         CutWork work = shown();
         Hands.operator(wheel.operator());
-        boolean animate = ClientConfig.get(ClientConfig.WORKSTATION_ANIMATIONS) || wheel.isWorking();
+        boolean animate = ClientConfig.get(ClientConfig.WORKSTATION_ANIMATIONS);
         renderedProgress = gemProgress.snapshot();
+        view.setLoupeWorkpiece(wheel.hasStone() ? lastStoneCenter : null);
+        Vector3f[] sight = view.lensSightline(FoldingLoupe.WHEEL_DEFAULT_EYE, FoldingLoupe.WHEEL_DEFAULT_TARGET);
+        float loupe = view.loupeProgress();
         WheelPainter.State state = new WheelPainter.State(stoneData(wheel), work, wheel.tier().color, animate ? wheel.renderAngle(partialTick) : 0F,
                 shownSweep, shownHeight, shownDip, work != null ? work.sim().region() : 0, work != null ? work.sim().trim() : 0,
                 ghostCut(), specimens, hoveredSpecimen(), glints, showGuide(work), lever, operating() && (holding || keyApply || toggledApply),
-                stoneSeed(wheel.stone()), renderedProgress, shownSize);
+                stoneSeed(wheel.stone()), renderedProgress, shownSize, loupe, sight[0], sight[1]);
         try {
-            WheelPainter.Rig rig = WheelPainter.draw(geo, state, view.age());
+            var cam = Minecraft.getInstance().gameRenderer.getMainCamera();
+            boolean highDetail = cam == null || cam.getPosition().distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 100.0D;
+            WheelPainter.Rig rig = WheelPainter.draw(geo, state, view.age(), highDetail, operating());
+            lastStoneCenter.set(rig.stone());
+            view.setLoupeWorkpiece(wheel.hasStone() ? lastStoneCenter : null);
+            Vector3f[] updatedSight = view.lensSightline(FoldingLoupe.WHEEL_DEFAULT_EYE, FoldingLoupe.WHEEL_DEFAULT_TARGET);
+            var lens = FoldingLoupe.compute(true, loupe, updatedSight[0], updatedSight[1]);
+            place("loupe", lens.pickPoint());
+            place("lever", StationVisualLayout.lever(lever));
             place("handle", rig.grip());
             place("collar", rig.collar());
             place("stone", rig.stone());
@@ -253,7 +268,8 @@ final class WheelBehavior extends WorkstationBehavior {
         boolean dipping = operating() && now < dipUntil;
         shownDip = smooth(shownDip, dipping ? 1F : 0F, 6F, dt);
         lever = smooth(lever, 0F, 4F, dt);
-        for (int i = 0; i < glints.length; i++) glints[i] = Math.max(0F, glints[i] - dt * 1.6F);
+        for (int i = 0; i < glints.length; i++) glints[i] = Math.max(0F, glints[i] - dt * 5F);
+        view.workLoupe(sim != null && sim.contact() && !dipping, sim != null && !sim.ready() && !dipping, dt);
         sounds(wheel, sim);
         particles(wheel, sim, dt);
         if (!operating()) observe(sim);
@@ -287,12 +303,14 @@ final class WheelBehavior extends WorkstationBehavior {
     private void refreshSpecimens(LapidaryWheelBlockEntity wheel) {
         specimens.clear();
         GemData data = stoneData(wheel);
-        if (data == null) return;
-        JewelryDefinitions defs = JewelryDefinitions.client();
-        GemDefinition gem = defs.gemOrGeneric(data.gem());
-        for (CutDefinition cut : defs.cutsFor(gem)) {
-            if (specimens.size() >= WheelPainter.SPECIMENS) break;
-            specimens.add(cut.id());
+        if (data != null) {
+            JewelryDefinitions defs = JewelryDefinitions.client();
+            for (CutDefinition cut : defs.cutsFor(defs.gemOrGeneric(data.gem()))) {
+                if (specimens.size() >= WheelPainter.SPECIMENS) break;
+                int i = specimens.size();
+                place("specimen_" + i, WheelPainter.specimenCenter(i, cut));
+                specimens.add(cut.id());
+            }
         }
         for (int i = 0; i < WheelPainter.SPECIMENS; i++) {
             int index = i;
@@ -343,18 +361,25 @@ final class WheelBehavior extends WorkstationBehavior {
     }
 
     private void particles(LapidaryWheelBlockEntity wheel, @Nullable FacetSim sim, float dt) {
-        if (sim == null || !sim.contact()) return;
-        particleCredit += dt * 30F * sim.force() * particles();
+        if (sim == null || !sim.contact() || ClientConfig.get(ClientConfig.REDUCED_MOTION)) return;
+        var cam = Minecraft.getInstance().gameRenderer.getMainCamera();
+        if (cam != null && cam.getPosition().distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 100.0D) return;
+        particleCredit += dt * Math.min(10F, 10F * sim.force() * particles());
         if (particleCredit < 1F) return;
-        int n = (int) particleCredit;
-        particleCredit -= n;
+        particleCredit = 0F;
         Vector3f at = WheelPainter.stoneAt(shownSweep, Math.min(shownHeight, FacetSim.CONTACT_HEIGHT), 0F);
         Vector3f radial = new Vector3f(at).sub(WheelPainter.LAP);
         Vector3f tangent = new Vector3f(-radial.z, 0F, radial.x).normalize().mul(9F).add(0F, 2.5F, 0F);
+        int phase = sprayPhase++ % 5;
         GemData data = stoneData(wheel);
-        int color = data == null ? 0xFFB0A898 : 0xFF000000 | JewelryColors.gemColor(JewelryDefinitions.client(), data.gem());
-        view.spawnParticles(WorkEffects.SLURRY, at, tangent, 0.3F, n, 0xC09A9488);
-        if (Util.getNanos() % 3 == 0) view.spawnParticles(WorkEffects.STONE_DUST, at, new Vector3f(tangent).mul(0.3F), 0.4F, 1, color);
+        if (phase == 1 && data != null) {
+            int color = JewelryColors.mineral(JewelryDefinitions.client(), data, .6F)[3];
+            view.spawnParticles(WorkEffects.STONE_DUST, at, tangent, .25F, 1, Geo.opaque(color));
+        } else if (phase == 3) {
+            view.spawnParticles(WorkEffects.WATER_MIST, at, tangent.mul(.7F), .2F, 1, JewelryPalette.MIST_PARTICLE);
+        } else {
+            view.spawnParticles(WorkEffects.SLURRY, at, tangent, .3F, 1, JewelryPalette.FLECK_PARTICLE);
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ input
@@ -389,7 +414,7 @@ final class WheelBehavior extends WorkstationBehavior {
             glints[sim.region()] = 1F;
             sound(ModSounds.WHEEL_FACET.get(), "stone", 0.55F, 1.15F);
             cue(Component.translatable("workstation.immersive_jewelry.cue.face_done", sim.region() + 1).withStyle(ChatFormatting.GREEN));
-            burst(WorkEffects.GLINT, WheelPainter.stoneAt(shownSweep, 0.6F, 0F), new Vector3f(0F, 2F, 0F), 0.4F, 3, 0xFFFFFFFF);
+            burst(WorkEffects.GLINT, WheelPainter.stoneAt(shownSweep, 0.6F, 0F), new Vector3f(0F, 2F, 0F), 0.4F, 2, JewelryPalette.GLINT_HIGHLIGHT);
         }
         if ((events & FacetSim.EVENT_OVER) != 0) {
             sound(ModSounds.WHEEL_FACET.get(), "stone", 0.5F, 0.7F);
@@ -402,7 +427,7 @@ final class WheelBehavior extends WorkstationBehavior {
             if (shake > 0F && !ClientConfig.get(ClientConfig.REDUCED_MOTION)) view.node("work").ifPresent(n -> n.shake(0.35F * shake, 0.3F));
             cue(Component.translatable("workstation.immersive_jewelry.cue.chip").withStyle(ChatFormatting.RED));
             burst(WorkEffects.CHIP, WheelPainter.stoneAt(shownSweep, FacetSim.CONTACT_HEIGHT, 0F), new Vector3f(0F, 6F, 0F), 0.6F,
-                    6, 0xFFE0E0E0);
+                    6, JewelryPalette.TOOL_STEEL[3]);
         }
         if ((events & FacetSim.EVENT_HOT) != 0) {
             cueSound(ModSounds.UI_CUE.get(), "stone", 0.5F, 0.6F);
@@ -540,14 +565,16 @@ final class WheelBehavior extends WorkstationBehavior {
         holding = false;
         height = 1F;
         dipUntil = Util.getNanos() + DIP_NANOS;
+        if (particles() > 0 && !ClientConfig.get(ClientConfig.REDUCED_MOTION))
+            burst(WorkEffects.WATER_MIST, StationVisualLayout.CUP.point(), new Vector3f(0, 2, 0),
+                    0.35F, 3, JewelryPalette.MIST_PARTICLE);
         sound(ModSounds.WHEEL_DIP.get(), "cup", 0.5F, 1F);
-        // The library's own splash style: a look only, left out with a Diegesis that no longer has it.
-        com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.run(com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.Feature.PARTICLES,
-                "the cooling cup's splash", () -> burst(com.pockyl.diegesis.api.client.DiegesisParticles.SPLASH,
-                        new Vector3f(WheelPainter.CUP).add(0F, 0.4F, 0F), new Vector3f(0F, 3F, 0F), 0.6F, 4, 0xFFB8D8E8));
     }
 
-    /** The loupe's notes are an overlay: the library offers no keys under it, so its own key reaches it this way. */
+    @Nullable
+    private InspectionOverlay loupeOverlay;
+
+    /** The loupe's notes are an overlay: its own key reaches it this way (the station's keys rest under an overlay). */
     @Override
     boolean overlayOpen() {
         return inspecting;
@@ -555,24 +582,31 @@ final class WheelBehavior extends WorkstationBehavior {
 
     @Override
     boolean overlayKey(int key, int scan, int modifiers, boolean repeat) {
-        if (!operating() || !is(WorkstationKeys.INSPECT, key, scan)) return false;
-        if (!repeat) inspect();
-        return true;
+        if (!operating()) return false;
+        if (is(WorkstationKeys.INSPECT, key, scan)) {
+            if (!repeat) inspect();
+            return true;
+        }
+        return loupeOverlay != null && loupeOverlay.key(key, scan, repeat);
     }
 
     private void inspect() {
         if (inspecting) {
             view.glanceBack();
-            view.showOverlay(null);
+            showOverlay(null);
+            loupeOverlay = null;
             inspecting = false;
             return;
         }
+        releaseAll();
         inspecting = view.glance("loupe");
         if (!inspecting) inspecting = true;
-        view.showOverlay(new InspectionOverlay(observations(), () -> {
+        loupeOverlay = new InspectionOverlay(observationsReport(), () -> {
             inspecting = false;
+            loupeOverlay = null;
             view.glanceBack();
-        }));
+        });
+        showOverlay(loupeOverlay);
     }
 
     private void finish(@Nullable CutWork work) {
@@ -726,6 +760,17 @@ final class WheelBehavior extends WorkstationBehavior {
         dipUntil = 0L;
     }
 
+    @Override
+    void discardInput() {
+        super.discardInput();
+        predicted = null;
+        seenVersion = -1;
+        inspecting = false;
+        loupeOverlay = null;
+        recutCut = null;
+        roughUntil = recutUntil = 0;
+    }
+
     // ------------------------------------------------------------------------------------------------ hints
 
     @Override
@@ -794,49 +839,112 @@ final class WheelBehavior extends WorkstationBehavior {
         };
     }
 
-    /** What the loupe shows: plain observations about every region of the stone. */
-    private List<Component> observations() {
-        List<Component> out = new ArrayList<>();
+    /** Structured loupe report: highlights the active facet, groups identical facet advice, and keeps individual details accessible. */
+    private InspectionOverlay.Report observationsReport() {
         CutWork work = shown();
         LapidaryWheelBlockEntity wheel = wheel();
         GemData data = wheel == null ? null : stoneData(wheel);
-        if (data == null) return out;
+        if (data == null) return InspectionOverlay.Report.simple(List.of());
         if (work == null) {
-            out.add(Component.translatable("workstation.immersive_jewelry.loupe.stone", data.isCut()
-                    ? Component.translatable("workstation.immersive_jewelry.loupe.cut") : Component.translatable("workstation.immersive_jewelry.loupe.rough")));
-            return out;
+            Component line = Component.translatable("workstation.immersive_jewelry.loupe.stone", data.isCut()
+                    ? Component.translatable("workstation.immersive_jewelry.loupe.cut")
+                    : Component.translatable("workstation.immersive_jewelry.loupe.rough"));
+            return InspectionOverlay.Report.simple(List.of(line));
         }
         FacetSim sim = work.sim();
         FacetParams p = work.params();
         boolean numbers = ClientConfig.get(ClientConfig.NUMERIC_GUIDE);
+        int active = Mth.clamp(sim.region(), 0, Math.max(0, p.regions() - 1));
+
+        List<Component> details = new ArrayList<>(p.regions());
+        Component activeCallout = null;
+        java.util.Map<String, GroupBucket> groupedMap = new java.util.LinkedHashMap<>();
+
         for (int i = 0; i < p.regions(); i++) {
-            Component name = Component.translatable("workstation.immersive_jewelry.loupe.region", regionName(p.pattern(), i), i + 1);
-            List<Component> notes = new ArrayList<>();
-            float d = sim.depth(i);
-            float lo = p.target()[i] - p.window();
-            if (d < 0.02F) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.untouched"));
-            else if (d < lo) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.shallow"));
-            else if (sim.overcut(i)) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.overcut"));
-            else notes.add(Component.translatable("workstation.immersive_jewelry.loupe.good_depth"));
-            if (d > 0.1F && sim.unevenness(i) > (p.pattern() == CutPattern.DOME ? 0.45F : 0.75F)) {
-                notes.add(Component.translatable(p.pattern() == CutPattern.DOME ? "workstation.immersive_jewelry.loupe.flat_spot"
-                        : "workstation.immersive_jewelry.loupe.uneven"));
+            Component regionLabel = regionName(p.pattern(), i);
+            Component name = Component.translatable("workstation.immersive_jewelry.loupe.region", regionLabel, i + 1);
+            MutableComponent advice = facetAdvice(sim, p, i);
+            String groupKey = regionLabel.getString() + "|" + advice.getString();
+            groupedMap.computeIfAbsent(groupKey, k -> new GroupBucket(regionLabel, advice.copy())).indices.add(i + 1);
+
+            MutableComponent fullLine = (i == active ? Component.literal("▶ ") : Component.empty())
+                    .append(name.copy()).append(": ").append(advice.copy());
+            if (numbers) {
+                fullLine.append(Component.literal(String.format(" (%d%%)", Math.round(sim.depth(i) / p.target()[i] * 100F)))
+                        .withStyle(ChatFormatting.DARK_GRAY));
             }
-            if (sim.rock(i) > 0.12F) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.rocked"));
-            if (sim.scratch(i) > 0.05F) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.scratched"));
-            if (sim.chip(i) > 0F) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.chipped").withStyle(ChatFormatting.RED));
-            if (sim.azimuthError(i) > p.azimuthTolerance() && d > 0.1F) {
-                notes.add(Component.translatable("workstation.immersive_jewelry.loupe.turned", key(WorkstationKeys.TRIM_UP), key(WorkstationKeys.TRIM_DOWN)));
+            details.add(fullLine);
+            if (i == active) {
+                MutableComponent callout = Component.literal("▶ ").append(name.copy()).append(": ").append(advice.copy());
+                if (numbers) {
+                    callout.append(Component.literal(String.format(" (%d%%)", Math.round(sim.depth(i) / p.target()[i] * 100F))));
+                }
+                activeCallout = callout;
             }
-            MutableComponent line = name.copy().append(": ");
-            for (int n = 0; n < notes.size(); n++) {
-                if (n > 0) line.append(", ");
-                line.append(notes.get(n));
-            }
-            if (numbers) line.append(Component.literal(String.format(" (%d%%)", Math.round(d / p.target()[i] * 100F))).withStyle(ChatFormatting.DARK_GRAY));
-            out.add(line);
         }
-        if (sim.chips() > 0) out.add(Component.translatable("workstation.immersive_jewelry.loupe.chips", sim.chips()).withStyle(ChatFormatting.RED));
+
+        List<Component> grouped = new ArrayList<>();
+        for (GroupBucket bucket : groupedMap.values()) {
+            Component label = Component.translatable("workstation.immersive_jewelry.loupe.region",
+                    bucket.kind, compactRanges(bucket.indices));
+            grouped.add(Component.empty().append(label).append(": ").append(bucket.advice));
+        }
+        if (sim.chips() > 0) {
+            Component chipLine = Component.translatable("workstation.immersive_jewelry.loupe.chips", sim.chips()).withStyle(ChatFormatting.RED);
+            grouped.add(chipLine);
+            details.add(chipLine);
+        }
+        return new InspectionOverlay.Report(activeCallout, grouped, details, active);
+    }
+
+    private MutableComponent facetAdvice(FacetSim sim, FacetParams p, int i) {
+        List<Component> notes = new ArrayList<>();
+        float d = sim.depth(i);
+        float lo = p.target()[i] - p.window();
+        if (d < 0.02F) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.untouched"));
+        else if (d < lo) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.shallow"));
+        else if (sim.overcut(i)) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.overcut"));
+        else notes.add(Component.translatable("workstation.immersive_jewelry.loupe.good_depth"));
+        if (d > 0.1F && sim.unevenness(i) > (p.pattern() == CutPattern.DOME ? 0.45F : 0.75F)) {
+            notes.add(Component.translatable(p.pattern() == CutPattern.DOME ? "workstation.immersive_jewelry.loupe.flat_spot"
+                    : "workstation.immersive_jewelry.loupe.uneven"));
+        }
+        if (sim.rock(i) > 0.12F) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.rocked"));
+        if (sim.scratch(i) > 0.05F) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.scratched"));
+        if (sim.chip(i) > 0F) notes.add(Component.translatable("workstation.immersive_jewelry.loupe.chipped").withStyle(ChatFormatting.RED));
+        if (sim.azimuthError(i) > p.azimuthTolerance() && d > 0.1F) {
+            notes.add(Component.translatable("workstation.immersive_jewelry.loupe.turned", key(WorkstationKeys.TRIM_UP), key(WorkstationKeys.TRIM_DOWN)));
+        }
+        MutableComponent out = Component.empty();
+        for (int n = 0; n < notes.size(); n++) {
+            if (n > 0) out.append(", ");
+            out.append(notes.get(n));
+        }
         return out;
+    }
+
+    private record GroupBucket(Component kind, Component advice, List<Integer> indices) {
+        GroupBucket(Component kind, Component advice) {
+            this(kind, advice, new ArrayList<>());
+        }
+    }
+
+    static String compactRanges(List<Integer> nums) {
+        if (nums.isEmpty()) return "";
+        StringBuilder sb = new StringBuilder();
+        int start = nums.get(0), prev = start;
+        for (int i = 1; i <= nums.size(); i++) {
+            int cur = i < nums.size() ? nums.get(i) : Integer.MIN_VALUE;
+            if (cur == prev + 1) {
+                prev = cur;
+            } else {
+                if (sb.length() > 0) sb.append(", ");
+                if (start == prev) sb.append(start);
+                else if (prev == start + 1) sb.append(start).append(", ").append(prev);
+                else sb.append(start).append('–').append(prev);
+                start = prev = cur;
+            }
+        }
+        return sb.toString();
     }
 }

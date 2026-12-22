@@ -1,7 +1,13 @@
 {
-  "parent": "minecraft:item/generated",
+  "loader": "immersive_jewelry:masked_item",
+  "parent": "immersive_jewelry:item/jewelry_display",
+  "gui_light": "front",
   "textures": {
     "layer0": "immersive_jewelry:item/gem/cut_cabochon",
-    "layer1": "immersive_jewelry:item/gem/cut_cabochon_sparkle"
+    "layer1": "immersive_jewelry:item/gem/cut_cabochon_sparkle",
+    "layer2": "immersive_jewelry:item/palette/cut_gem_cabochon/g0",
+    "layer3": "immersive_jewelry:item/palette/cut_gem_cabochon/g1",
+    "layer4": "immersive_jewelry:item/palette/cut_gem_cabochon/g3",
+    "particle": "immersive_jewelry:item/palette/cut_gem_cabochon/particle"
   }
 }

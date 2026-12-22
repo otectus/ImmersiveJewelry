@@ -71,7 +71,8 @@ public final class GemGeometry {
         }
         // Build from the cache key itself. Previously the first sample in a coarse bucket decided its shape, so
         // eviction/re-entry could give the same key a different mesh depending on which packet arrived first.
-        return SHAPES.computeIfAbsent(key.toString(), s -> build(profile, seed, ratios, chips, progressStep / 512F));
+        return SHAPES.computeIfAbsent(key.toString(), s -> build(profile, seed, ratios, chips, progressStep / 512F)
+                .artwork(profile, progressStep / 512F));
     }
 
     /** A finished stone of a profile with {@code regions} faces. */

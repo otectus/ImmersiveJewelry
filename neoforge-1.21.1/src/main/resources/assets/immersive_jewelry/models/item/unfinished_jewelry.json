@@ -1,0 +1,40 @@
+{
+  "loader": "immersive_jewelry:masked_item",
+  "parent": "immersive_jewelry:item/jewelry_display",
+  "gui_light": "front",
+  "textures": {
+    "layer0": "immersive_jewelry:item/palette/unfinished_jewelry_ring/m2",
+    "layer1": "immersive_jewelry:item/ring/highlight",
+    "layer2": "immersive_jewelry:item/palette/unfinished_jewelry_ring/tag",
+    "layer3": "immersive_jewelry:item/palette/unfinished_jewelry_ring/m0",
+    "layer4": "immersive_jewelry:item/ring/recess",
+    "layer5": "immersive_jewelry:item/palette/ring/m3",
+    "particle": "immersive_jewelry:item/palette/unfinished_jewelry_ring/particle"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "immersive_jewelry:form": 0.1
+      },
+      "model": "immersive_jewelry:item/unfinished_jewelry_ring"
+    },
+    {
+      "predicate": {
+        "immersive_jewelry:form": 0.2
+      },
+      "model": "immersive_jewelry:item/unfinished_jewelry_amulet"
+    },
+    {
+      "predicate": {
+        "immersive_jewelry:form": 0.3
+      },
+      "model": "immersive_jewelry:item/unfinished_jewelry_bracelet"
+    },
+    {
+      "predicate": {
+        "immersive_jewelry:form": 0.4
+      },
+      "model": "immersive_jewelry:item/unfinished_jewelry_circlet"
+    }
+  ]
+}

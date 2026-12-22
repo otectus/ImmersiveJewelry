@@ -131,7 +131,7 @@ public final class BenchGameTests {
     }
 
     /**
-     * What the scene shows under a carried stack (Diegesis takes_items nodes) is exactly what the custody move then does:
+     * What the scene shows under a carried stack (the scene nodes that take items) is exactly what the custody move then does:
      * wrong targets, occupied and full positions, merging, and an unspecified tray position.
      */
     @GameTest(template = "empty")

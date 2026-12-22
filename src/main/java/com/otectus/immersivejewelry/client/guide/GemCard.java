@@ -43,8 +43,17 @@ public class GemCard extends GuideCard {
             line(g, context, Component.translatable("book.immersive_jewelry.card.gem_missing", String.valueOf(gem)), y);
             return;
         }
-        swatch(g, x, y, def.color());
-        int top = text(g, context, def.name().copy().withStyle(net.minecraft.ChatFormatting.BOLD), x + 12, y, PAGE_WIDTH - 12, context.getHeaderColor()) + 2;
+        swatch(g, x, y + 2, def.color());
+        List<CutDefinition> gemCuts = defs.cutsFor(def);
+        if (!gemCuts.isEmpty()) {
+            CutDefinition favored = gemCuts.get(0);
+            for (CutDefinition c : gemCuts) if (def.favors(c.id())) { favored = c; break; }
+            com.otectus.immersivejewelry.client.screen.VanillaGui.feltSlot(g, x + PAGE_WIDTH - 18, y - 2);
+            context.renderItemStack(g, x + PAGE_WIDTH - 17, y - 1, mouseX, mouseY,
+                    com.otectus.immersivejewelry.item.CutGemItem.create(
+                            com.otectus.immersivejewelry.jewelry.JewelryFactory.sampleCut(def, favored, 0.88F)));
+        }
+        int top = text(g, context, def.name().copy().withStyle(net.minecraft.ChatFormatting.BOLD), x + 12, y + 2, PAGE_WIDTH - 32, context.getHeaderColor()) + 5;
         TraitDefinition trait = defs.traitFor(def);
         if (trait != null) {
             MutableComponent value = trait.name().copy();

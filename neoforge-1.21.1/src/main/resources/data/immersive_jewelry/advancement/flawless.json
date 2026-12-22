@@ -1,0 +1,34 @@
+{
+  "parent": "immersive_jewelry:first_facet",
+  "display": {
+    "icon": {
+      "id": "immersive_jewelry:cut_gem",
+      "components": {
+        "immersive_jewelry:gem_data": {
+          "gem": "immersive_jewelry:sapphire",
+          "size": 0.8,
+          "original_size": 1.0,
+          "natural": 0.7,
+          "inclusions": 0.1,
+          "cut": "immersive_jewelry:brilliant",
+          "cut_quality": 0.95
+        }
+      }
+    },
+    "title": {
+      "translate": "advancements.immersive_jewelry.flawless.title"
+    },
+    "description": {
+      "translate": "advancements.immersive_jewelry.flawless.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "code": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

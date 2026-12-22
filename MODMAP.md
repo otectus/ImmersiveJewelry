@@ -8,6 +8,7 @@ Machine-generated map of this mod. Read this first when picking the project up.
 
 | | |
 |---|---|
+| Loader | forge-1.20.1 |
 | Minecraft | 1.20.1 |
 | Forge | 47.4.23 |
 | Java | 17 |
@@ -31,19 +32,20 @@ com.otectus.immersivejewelry.api.integration         5 files
 com.otectus.immersivejewelry.api.jewelry             5 files
 com.otectus.immersivejewelry.block                   4 files
 com.otectus.immersivejewelry.blockentity             3 files
-com.otectus.immersivejewelry.client                  6 files
+com.otectus.immersivejewelry.client                  7 files
 com.otectus.immersivejewelry.client.compat.jei       6 files
 com.otectus.immersivejewelry.client.compat.ponder    9 files
 com.otectus.immersivejewelry.client.guide            17 files
 com.otectus.immersivejewelry.client.particle         1 file
-com.otectus.immersivejewelry.client.presentation     2 files
+com.otectus.immersivejewelry.client.presentation     4 files
 com.otectus.immersivejewelry.client.presentation.anim 4 files
 com.otectus.immersivejewelry.client.presentation.geo 3 files
-com.otectus.immersivejewelry.client.presentation.worn 4 files
+com.otectus.immersivejewelry.client.presentation.worn 5 files
 com.otectus.immersivejewelry.client.render           2 files
 com.otectus.immersivejewelry.client.screen           4 files
-com.otectus.immersivejewelry.client.workstation      14 files
-com.otectus.immersivejewelry.client.workstation.render 11 files
+com.otectus.immersivejewelry.client.workstation      15 files
+com.otectus.immersivejewelry.client.workstation.render 15 files
+com.otectus.immersivejewelry.client.workstation.scene 18 files
 com.otectus.immersivejewelry.command                 1 file
 com.otectus.immersivejewelry.config                  3 files
 com.otectus.immersivejewelry.data                    7 files
@@ -68,20 +70,20 @@ com.otectus.immersivejewelry.jewelry                 8 files
 com.otectus.immersivejewelry.loot                    1 file
 com.otectus.immersivejewelry.migration               1 file
 com.otectus.immersivejewelry.network                 1 file
-com.otectus.immersivejewelry.network.packet          11 files
+com.otectus.immersivejewelry.network.packet          12 files
 com.otectus.immersivejewelry.particle                1 file
 com.otectus.immersivejewelry.quality                 5 files
 com.otectus.immersivejewelry.recipe                  5 files
 com.otectus.immersivejewelry.registry                12 files
 com.otectus.immersivejewelry.util                    3 files
 com.otectus.immersivejewelry.villager                1 file
-com.otectus.immersivejewelry.workstation             9 files
+com.otectus.immersivejewelry.workstation             10 files
 com.otectus.immersivejewelry.workstation.order       2 files
 com.otectus.immersivejewelry.workstation.sim         8 files
 com.otectus.immersivejewelry.workstation.station     3 files
 ```
 
-## Registered content (63 entries)
+## Registered content (64 entries)
 
 ### Blocks (2)
 
@@ -168,13 +170,14 @@ com.otectus.immersivejewelry.workstation.station     3 files
 | `ui.cue` | `UI_CUE` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
 | `ui.fail` | `ACTION_FAIL` | `SoundEvent` | src/main/java/com/otectus/immersivejewelry/registry/ModSounds.java |
 
-### Particles (3)
+### Particles (4)
 
 | id | field | type | declared in |
 |---|---|---|---|
 | `gem_dust` | `GEM_DUST` | `ParticleType<GemParticleOptions>` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
 | `gem_sparkle` | `GEM_SPARKLE` | `ParticleType<GemParticleOptions>` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
 | `metal_spark` | `METAL_SPARK` | `SimpleParticleType` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
+| `water_mist` | `WATER_MIST` | `SimpleParticleType` | src/main/java/com/otectus/immersivejewelry/registry/ModParticles.java |
 
 ### Recipe types (1)
 
@@ -215,10 +218,10 @@ _No datagen providers detected — assets and data JSON are hand-written._
 | kind | count |
 |---|---|
 | blockstates | 2 |
-| block models | 4 |
-| item models | 47 |
-| block textures | 19 |
-| item textures | 9 |
+| block models | 6 |
+| item models | 52 |
+| block textures | 29 |
+| item textures | 13 |
 | recipes | 9 |
 | block loot tables | 2 |
 | block tags | 0 |
@@ -226,11 +229,15 @@ _No datagen providers detected — assets and data JSON are hand-written._
 | biome modifiers | 0 |
 | lang files | en_us.json, es_es.json, pt_br.json, ru_ru.json, zh_cn.json |
 
-Also: `sounds.json` present.
+Also: `sounds.json` present; access transformer present.
 
 Run `check_mod.py` for a full consistency check (missing models, lang keys, textures).
 
 <!-- MODMAP:AUTO:END — everything below is hand-maintained and preserved -->
+
+
+
+
 
 
 ## Item model sub-models
@@ -243,14 +250,21 @@ overrides in `ring.json`, `cut_gem.json`, ..., written by `tools/generate_resour
 
 ## Current focus
 
-1.2.2 adds the four presentation libraries around the 1.2.x Diegesis stations
-(`Immersive_Jewelry_Patchouli_Ponder_GeckoLib_PlayerAnimator_Diegesis_Integration_Handoff.md`): the Jeweler's Handbook is a
-Patchouli book with live cards (`client/guide`), the demonstrations are Ponder lessons played on the stations' own
-simulations (`client/compat/ponder`), the stations' mechanisms and the bench tools are GeckoLib rigs posed from synced
-state (`client/presentation/geo`), the jeweler's body moves on playerAnimator (`client/presentation/anim`), and worn
-jewelry is drawn on players (`client/presentation/worn`, protocol 4). Asset and dependency inventory:
-`docs/ASSET_MANIFEST.md`. Next is the live two-client session, shader/optimisation stacks and audio checks the automated
-runs cannot cover (`docs/WORKSTATION_VALIDATION.md`, 1.2.2 section).
+1.4.1 shares its station tiles, rig exports, redrawn 16×16 jewelry/gem/tool masks, `ItemPixels`, articulated `FoldingLoupe` kinematics, zero-arm workstation painters, and walnut/parchment/baize-felt/brass UI between Forge 1.20.1 and NeoForge 1.21.1. See `docs/ASSET_MANIFEST.md` and `docs/WORKSTATION_VALIDATION.md`.
+
+1.4.0 introduced the Workshop Visual Overhaul with every station block model, GeckoLib rig, UV-mapped sprite sheet, procedural
+painter (`GemRenderer`, `FrameRenderer`, `WheelPainter`, `BenchPainter`), particle (`water_mist` added), item sprite,
+worn Curios/built-in jewelry clearance, jeweler villager overlay, mod logo, walnut/parchment/brass HUD/overlay/JEI style,
+and Patchouli handbook theme now share one unified palette (`JewelryPalette`) enforced in CI/Gradle `check` via
+`tools/lint_art.py`. Before that, 1.3.2 removed Diegesis: the stations run on the mod's own focus engine
+(`client/workstation/scene`; server opening in the blocks' use, `BenchStorage` for the jars and drawer, `StagingDrawer` poses,
+protocol 7). Earlier, 1.2.2 added the four presentation libraries around the stations: the Jeweler's Handbook is a Patchouli
+book with live cards (`client/guide`), the demonstrations are Ponder lessons played on the stations' own simulations
+(`client/compat/ponder`), the stations' mechanisms and the bench tools are GeckoLib rigs posed from synced state
+(`client/presentation/geo`), the jeweler's body moves on playerAnimator (`client/presentation/anim`), and worn jewelry is
+drawn on players (`client/presentation/worn`, protocol 4). Asset and dependency inventory: `docs/ASSET_MANIFEST.md`. Next is
+the live two-client session, shader/optimisation stacks and audio checks the automated runs cannot cover
+(`docs/WORKSTATION_VALIDATION.md`, 1.2.2 section).
 
 ## Roadmap
 
@@ -267,6 +281,8 @@ runs cannot cover (`docs/WORKSTATION_VALIDATION.md`, 1.2.2 section).
 
 ## Decisions
 
+- Stationary parts use generated integral block faces. The native scene, previews and observers share moving parts and station anchors. Preserve the server placement plane convention and keep both loader exports synchronized.
+
 - Progression hooks are consulted at one authoritative point each: `IJewelryCraftGate` in `BenchOperations.commit`
   (the first closure, before any stone or material is used), `IJewelryWearGate` in `WearerState.refresh` and
   `JewelrySlotsMenu.mayPlace` (both sides, so the gate takes a `Player`), `IJewelryAssistSource` in
@@ -280,51 +296,44 @@ runs cannot cover (`docs/WORKSTATION_VALIDATION.md`, 1.2.2 section).
   (`WorkInputPacket`) and discrete commands (`WorkCommandPacket`). Never add a packet that carries a score or an item.
 - Work persists as data, not sessions: `CutWork` in the stone's NBT, `BenchWork` in the bench or an
   `unfinished_jewelry` carrier. Leases are transient and never saved. Every item move goes through
-  `WheelOperations`/`BenchOperations`, except that since 1.3 the bench's supply jars and staging drawer are also Diegesis
-  slots (`supplies`, `staging`), bound to the bench's own arrays (`JewelersBenchBlockEntity` is the `StationHost`) and gated
-  by `WorkstationLogic.mayPlace/mayTake` (lease, reach, item, drawer open); every other slot and every custom action is
-  refused. Discrete commands carry a per-lease sequence and may name a position's generation (`Gen`): protocol 5.
-- Diegesis: `diegesis_version_range` is the tested release and anything newer (`[1.0.0-beta.11,)`; the lower bound is read at
-  run time as the tested release). Every use of the library is probed at start-up and guarded
-  (`integration/diegesis/DiegesisCompat`, `client/workstation/DiegesisAccess`, `GuardedBehavior`, `SceneComfort.fallback`);
-  `JewelersBenchBlockEntity` and `JewelryStations` import nothing from Diegesis (the library-bound halves are
-  `HostedBenchBlockEntity` and `DiegesisStations`). Never call `DiegesisClient` or a beta-specific `StationView` method
-  directly: go through `DiegesisAccess` or `DiegesisCompat.run(feature, ...)` and add the member to `DiegesisCompat.MEMBERS`
-  (`DiegesisCompatTest` fails until it is there). Adoption checklist in `docs/WORKSTATION_VALIDATION.md`. Beta 11 in use: the bench's two bound groups and the drawer's `placing` with surface
-  transforms and visibility, `hasRoomFor` before a shift-click into the drawer, camera-facing slot counts, `onKey` for station
-  keys (a scoped Forge bridge stays for the stations' own overlays and every release), `mirrorCamera` for the left working
-  side. In use since beta 10: `takes_items` placement nodes whose
-  hints are answered by `WheelOperations.placement` / `BenchOperations.accepts` (GameTests keep them equal to custody),
-  `onScroll`, the drawer filter and `carry_size`, and the recipe-viewer hooks for JEI lookups (`StationLookups`). Keys
-  reach a station only while its own screen is shown, since child screens can cover it; the station takes a key first
-  and only a key it did not use looks up (the turn keys return false when they have nothing to turn or plan, so R, also
-  JEI's show-recipe key, looks up there). JEI gets no GUI on the station's screen. Deliberately unused: menu stations,
-  `hidesBlocks`, `moveCamera`, the hotbar drawer, `setOutlineSeenOnly`, an overlay round the station (reasons in
-  `docs/ARCHITECTURE.md`).
+  `WheelOperations`/`BenchOperations`; the bench's supply jars and staging drawer also take container gestures as station
+  commands (`SLOT`, `STAGE_AT`, `STAGE_POSE`, protocol 7) checked by `BenchStorage` (lease, reach, item, drawer open).
+  Discrete commands carry a per-lease sequence and may name a position's generation (`Gen`).
+- The stations are the mod's own since 1.3.2 (`client/workstation/scene`): `ClientStations` keeps a `StationView` per
+  nearby station, `FocusController` places the camera through Forge events plus an access transformer (`Camera#setPosition`,
+  `Camera#detached`; no mixins), `FocusScreen`/`FocusInput`/`InventoryStrip` own the pointer, keys and the strip,
+  `SceneDefinition` reads `assets/<ns>/workstations/<station>.json`. The server opens a station in the block's use (one
+  decision: put a held item down when the station takes it now, sneak-empty takes, else open) and the lease is the client's
+  only signal; `WorkClosePacket` ends it from the client. Placement nodes (`takes_items`) answer their hints with
+  `WheelOperations.placement` / `BenchOperations.accepts` (GameTests keep them equal to custody). Keys reach a station only
+  while its own screen is shown (child screens such as JEI's page can cover it); the station takes a key first and only a key
+  it did not use looks up. The block entity renderers are the only renderers of a station.
 - Test seams: `WorkstationClient.focusedView()` / `behaviourAt(pos)` let the smoke-test agent hand scene events to the
-  behaviour Diegesis holds; keys go through `KeyboardHandler.keyPress`. GameTests drive the real lease and input path
-  with a `FakePlayer` and their own clock (`TestSupport.Operator`).
+  station's own behaviour; keys go through `KeyboardHandler.keyPress`. GameTests drive the real lease and input path
+  with a `FakePlayer` and their own clock (`TestSupport.Operator`), and the real opening path with a joined player whose
+  packets they read (`TestSupport.LivePlayer`).
 - Definitions are parsed from JSON on both sides; the server syncs the resolved JSON and each side keeps its own
   snapshot (`JewelryDefinitions.server()` / `client()`).
 - Ingredient emptiness always goes through `Inventories.items` / `Inventories.isEmpty`: Forge stands a named Barrier
   in for an empty tag, and `Ingredient#isEmpty` is false for every tag ingredient.
 - JEI subtypes: stones by gem (and cut), blanks by metal, sketches by design, finished pieces by metal and stone in the
   ingredient list but not for recipe lookup, so any ring finds every ring design.
-- Textures and sounds are generated: edit `art/jewelry_art.py` or `art/jewelry_audio.py`, then run
-  `tools/generate_textures.py --write` or `tools/generate_sounds.py --write`. `tools/generate_resources.py` writes the
-  repetitive JSON (item models, blockstates, fallback and Smithing recipes, Smithing forge and anvil patterns, Curios
-  slots, tags, loot, advancements, particles, sounds.json);
-  definitions, designs, crafting recipes, block models and lang are hand-written. Each tool has `--check`.
+- Run `python3 tools/validate_visuals.py` for generated station tiles, geometry, masks, poses, handbook and loader parity.
+  Sounds are generated from `art/jewelry_audio.py` via `tools/generate_sounds.py`,
+  and playerAnimator body clips from `art/jewelry_poses.py` via `tools/generate_poses.py`. `tools/generate_resources.py`
+  writes the repetitive JSON (item models, blockstates, fallback and Smithing recipes, Smithing forge and anvil patterns,
+  Curios slots, tags, loot, advancements, particles, sounds.json); definitions, designs, crafting recipes and lang are authored separately. Each tool has `--check`.
 - Jade joins the dev runtime only for `-PsmokeTest`: see Known issues.
-- Library ownership (1.2.2): Diegesis owns focus, camera, picking and scene lifecycle; GeckoLib owns articulated meshes only
+- Library ownership (1.2.2; the stations' own engine since 1.3.2): the engine owns focus, camera, picking and scene
+  lifecycle; GeckoLib owns articulated meshes only
   (posed every render by `RigClip` at a phase named by synced state, never on GeckoLib's model-wide clock); playerAnimator
   owns the third-person body (first person stays with the scene's own hands); Patchouli owns reading; Ponder owns
   demonstrations, which run the real simulations in its own level only. Common code never imports Patchouli, Ponder or
   playerAnimator (`LibraryResourcesTest` checks it); GeckoLib is common because the station block entities are its
   animatables.
-- Generated assets of 1.2.2: `tools/generate_rigs.py` (rigs, clips, rig textures, body clips from `art/jewelry_rigs.py`
-  and `art/jewelry_poses.py`), `tools/generate_book.py` (the book's structure; its text is lang keys, and `--check` verifies
-  every locale has every key), `tools/generate_ponder.py` (the lesson structures).
+- Generated assets of 1.2.2+: `tools/generate_poses.py` (playerAnimator body clips from `art/jewelry_poses.py`),
+  `tools/generate_book.py` (the book's structure; its text is lang keys, and `--check` verifies every locale has every key),
+  `tools/generate_ponder.py` (the lesson structures).
 
 ## Known issues
 

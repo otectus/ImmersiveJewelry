@@ -1,5 +1,6 @@
 package com.otectus.immersivejewelry.client.workstation.render;
 
+import com.otectus.immersivejewelry.client.workstation.StationVisualLayout;
 import com.mojang.math.Axis;
 import com.otectus.immersivejewelry.ImmersiveJewelry;
 import com.otectus.immersivejewelry.api.gem.GemData;
@@ -9,6 +10,7 @@ import com.otectus.immersivejewelry.api.jewelry.JewelryData;
 import com.otectus.immersivejewelry.api.jewelry.MetalRef;
 import com.otectus.immersivejewelry.api.jewelry.SettingDefect;
 import com.otectus.immersivejewelry.client.JewelryColors;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.client.presentation.geo.JewelryRigs;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.data.cut.CutDefinition;
@@ -31,27 +33,24 @@ import org.joml.Vector3f;
 
 /**
  * The Jeweler's Bench's moving parts in scene pixels: the padded clamp with the support for the piece's form, the piece
- * itself (frame, cups, prongs or bezel rims, stones and finish), the numbered stone tray, the supply jars, the pliers
+ * itself (frame, cups, prongs or bezel rims, stones and finish), the numbered stone tray, the supply wells, the pliers
  * dock, the rack of built-in tools, the folio and the pouch; and the tool in the worker's hand at its working pose. The
  * piece stands upright in the clamp facing the worker; its own frame is mapped into the scene by {@link #toScene}.
  */
 public final class BenchPainter {
-    public static final Vector3f PIECE = new Vector3f(8.0F, 17.0F, 7.6F);
-    public static final float PIECE_SCALE = 0.5F;
-    public static final ResourceLocation FELT = ImmersiveJewelry.id("block/bench_felt");
-    public static final ResourceLocation LEATHER = ImmersiveJewelry.id("block/bench_leather");
-    public static final ResourceLocation BRASS = ImmersiveJewelry.id("block/bench_brass");
-    public static final ResourceLocation STEEL = ImmersiveJewelry.id("block/bench_steel");
-    public static final ResourceLocation WOOD = ImmersiveJewelry.id("block/bench_wood");
-    public static final Vector3f FOLIO = new Vector3f(13.9F, 14.3F, 7.2F);
-    public static final Vector3f POUCH = new Vector3f(1.8F, 14.5F, 11.0F);
-    public static final Vector3f DOCK = new Vector3f(2.0F, 14.2F, 6.4F);
+    public static final Vector3f PIECE = StationVisualLayout.PIECE.point();
+    public static final float PIECE_SCALE = StationVisualLayout.SCALE;
+    private static final ResourceLocation BOARD = ImmersiveJewelry.id("block/drawer");
+    static final float STONE_FRONT = .34F;
+    public static final Vector3f FOLIO = StationVisualLayout.FOLIO.point();
+    public static final Vector3f POUCH = StationVisualLayout.POUCH.point();
+    public static final Vector3f DOCK = StationVisualLayout.DOCK.point();
     /** How far the staging drawer slides (scene pixels, along +z when it shuts into its case). */
-    public static final float DRAWER_TRAVEL = 2.4F;
-    /** The drawer's two compartments are surfaces 0 and 1 of the scene's {@code placing}, written where the drawer stands open. */
+    public static final float DRAWER_TRAVEL = com.otectus.immersivejewelry.workstation.station.StagingDrawer.TRAVEL;
+    /** The drawer's two compartments ({@code StagingDrawer.SURFACES}), written where the drawer stands open. */
     public static final int DRAWER_SURFACES = 2;
     /** Where the work lamp's light comes from: the shade over the back of the bench, aimed at the vise. */
-    public static final Vector3f LAMP_HEAD = new Vector3f(12.6F, 19.6F, 11.4F);
+    public static final Vector3f LAMP_HEAD = StationVisualLayout.LAMP_HEAD.point();
 
     /** The tools on the bench. */
     public enum Tool {
@@ -60,11 +59,11 @@ public final class BenchPainter {
         /** Where the tool rests on the rack (pliers rest in the dock). */
         public Vector3f rest() {
             return switch (this) {
-                case TWEEZERS -> new Vector3f(11.8F, 14.6F, 13.6F);
-                case PUSHER -> new Vector3f(10.2F, 14.6F, 13.6F);
-                case BURNISHER -> new Vector3f(8.6F, 14.6F, 13.6F);
-                case BRUSH -> new Vector3f(7.0F, 14.6F, 13.6F);
-                case CLOTH -> new Vector3f(5.2F, 14.4F, 13.4F);
+                case TWEEZERS -> StationVisualLayout.rear(0);
+                case PUSHER -> StationVisualLayout.rear(1);
+                case BURNISHER -> StationVisualLayout.rear(2);
+                case BRUSH -> StationVisualLayout.rear(3);
+                case CLOTH -> StationVisualLayout.rear(4);
                 case PLIERS -> new Vector3f(DOCK);
                 case NONE -> new Vector3f(PIECE);
             };
@@ -73,106 +72,113 @@ public final class BenchPainter {
 
     /** Where tray position {@code i} is. */
     public static Vector3f tray(int i) {
-        return new Vector3f(14.6F - (i % 4) * 1.2F, 14.3F, 1.6F + (i / 4) * 1.4F);
+        return StationVisualLayout.tray(i);
     }
 
     public static Vector3f supply(int i) {
-        return new Vector3f(1.6F + i * 1.35F, 14.2F, 1.9F);
+        return StationVisualLayout.supply(i);
     }
 
-    /** The library slot pad of supply jar {@code i}: the jar's floor, so its item stands inside the glass. */
     public static Vector3f supplySlot(int i) {
-        Vector3f at = supply(i);
-        return new Vector3f(at.x, 14.1F, at.z);
+        return supply(i);
     }
 
     /** The drawer's handle (its front's middle) at shown position {@code open} (0 shut .. 1 open). */
     public static Vector3f drawerHandle(float open) {
-        return new Vector3f(7.5F, 14.45F, 0.92F + (1F - open) * DRAWER_TRAVEL);
+        return new Vector3f(7.5F, 13.5F, 1F + (1F - open) * DRAWER_TRAVEL);
     }
 
     /** A point of the piece's own frame (x right, y up, z towards the worker) in scene pixels. */
     public static Vector3f toScene(float x, float y, float z) {
-        // The piece faces the worker at -Z: a half turn about y, then the clamp position and scale.
-        return new Vector3f(-x * PIECE_SCALE + PIECE.x, y * PIECE_SCALE + PIECE.y, -z * PIECE_SCALE + PIECE.z);
+        return StationVisualLayout.scene(x, y, z, 0);
     }
 
-    /** A scene point back into the piece's frame (the worker's pointer on the piece's plane). */
     public static Vector3f toPiece(Vector3f scene) {
-        return new Vector3f(-(scene.x - PIECE.x) / PIECE_SCALE, (scene.y - PIECE.y) / PIECE_SCALE, -(scene.z - PIECE.z) / PIECE_SCALE);
+        return StationVisualLayout.piece(scene, 0);
     }
 
     /** Everything the bench draws this frame. */
     public record State(ItemStack clamp, ItemStack[] sockets, ItemStack[] tray, ItemStack[] supplies, ItemStack dock, @Nullable BenchWork work,
                         @Nullable DesignLayout layout, SettingStyle style, int points, float tolerance, Tool tool, @Nullable Vector3f toolAt,
                         float travel, boolean contact, int targetSocket, int targetPoint, int heldTray, float heldTurn, @Nullable Vector3f guide,
-                        boolean highContrast, boolean hands, float relax, float tilt, float drawer, boolean nativeSupplies,
-                        @Nullable ItemStack[] staged) {}
+                        boolean highContrast, boolean hands, float relax, float tilt, float drawer,
+                        float loupe, Vector3f loupeEye, Vector3f loupeTarget) {}
 
     public static void draw(Geo geo, State s, float time) {
+        draw(geo, s, time, true);
+    }
+
+    public static void draw(Geo geo, State s, float time, boolean highDetail) {
         JewelryDefinitions defs = JewelryDefinitions.client();
         clamp(geo, s);
-        piece(geo, s, defs);
-        tray(geo, s, defs);
+        piece(geo, s, defs, highDetail);
+        tray(geo, s, defs, highDetail);
         supplies(geo, s);
         drawer(geo, s.drawer());
-        if (s.staged() != null && s.drawer() > 0.5F) staged(geo, s.staged(), defs);
-        lamp(geo);
         dock(geo, s);
         rack(geo, s);
-        folio(geo);
+        FoldingLoupe.draw(geo, FoldingLoupe.compute(false, s.loupe(), s.loupeEye(), s.loupeTarget()));
         pouch(geo, s);
-        held(geo, s, defs);
+        qualityPips(geo, s, highDetail);
+        held(geo, s, defs, highDetail);
     }
 
     // ------------------------------------------------------------------------------------------------ the clamp and supports
 
     private static void clamp(Geo geo, State s) {
-        // The vise is the bench's GeckoLib rig (jaws closing on the piece, the screw turning); plain parts only as fallback.
-        if (JewelryRigs.vise(geo, s.clamp().isEmpty() ? "" : formPath(s.clamp()), s.relax())) {
-            geo.plain();
+        String form = s.clamp().isEmpty() ? "" : formPath(s.clamp());
+        boolean posts = form.equals("circlet") || form.equals("bracelet");
+        var surface = s.layout() == null ? null : FrameRenderer.surface(s.layout().body());
+        float half = surface == null ? 0.3F : surface.thickness() * PIECE_SCALE * .5F;
+        float bottom = surface == null ? 15 : PIECE.y + (surface.cy() - surface.rOut() * surface.sy()) * PIECE_SCALE;
+        // Keep the lower lip of a pendant in the vise and the stone above the pads.
+        float jawY = Math.min(15, bottom - (form.equals("amulet") ? .30F : 0F));
+        if (s.clamp().getItem() instanceof JewelryItem && s.work() == null) {
+            presentation(geo, form);
             return;
         }
-        // One watchmaker's vise, with small padded inserts suited to the frame. The opening of a ring stays open.
-        geo.texture(STEEL);
-        geo.box(5.8F, 14.0F, 7.0F, 10.2F, 14.35F, 9.0F, 0xFFB8C0C4);
-        geo.box(6.5F, 14.35F, 7.45F, 9.5F, 14.65F, 8.65F, 0xFFCFD3D2);
-        geo.rod(new Vector3f(5.5F, 14.55F, 8.1F), new Vector3f(10.5F, 14.55F, 8.1F), 0.23F, 0xFFFFFFFF);
-        geo.texture(BRASS);
-        geo.centred(10.4F, 14.55F, 8.1F, 0.25F, 0.32F, 0.32F, 0xFFD8C6A5);
-        geo.rod(new Vector3f(10.55F, 14.05F, 8.1F), new Vector3f(10.55F, 15.05F, 8.1F), 0.15F, 0xFFFFFFFF);
-        if (s.clamp().isEmpty()) { geo.plain(); return; }
-        String form = formPath(s.clamp());
-        float open = s.relax() * 0.08F;
-        if (form.equals("circlet")) {
-            // Narrow rear posts catch the two ends of the curved band, leaving its face and settings accessible.
-            for (int side : new int[]{-1, 1}) {
-                float x = PIECE.x + side * 2.05F;
-                geo.texture(STEEL);
-                geo.box(x - 0.2F, 14.35F, 8.15F, x + 0.2F, 17.75F, 8.5F, 0xFFB8C0C4);
-                geo.texture(FELT);
-                geo.box(x - 0.38F, 17.35F, 7.5F, x + 0.38F, 17.8F, 8.25F, 0xFFB2C2AD);
-            }
-        } else if (form.equals("bracelet")) {
-            // Support the side arcs; a central jaw would cover the bracelet's low principal setting.
-            for (int side : new int[]{-1, 1}) {
-                float x = PIECE.x + side * 1.55F;
-                geo.texture(STEEL);
-                geo.box(x - 0.18F, 14.35F, 7.95F, x + 0.18F, 15.7F, 8.35F, 0xFFB8C0C4);
-                geo.texture(FELT);
-                geo.box(x - 0.33F, 15.55F, 7.5F, x + 0.33F, 15.82F, 8.2F, 0xFFB2C2AD);
-            }
-        } else {
-            float y = form.equals("ring") ? 14.85F : 15.05F;
-            // Front and rear jaws meet the bottom edge, rather than filling the space behind the whole piece.
-            geo.texture(STEEL);
-            geo.box(7.0F, 14.6F, 7.15F - open, 9.0F, y + 0.12F, 7.45F - open, 0xFFCFD3D2);
-            geo.box(7.0F, 14.6F, 7.9F + open, 9.0F, y + 0.12F, 8.45F + open, 0xFFB8C0C4);
-            geo.texture(FELT);
-            geo.box(7.05F, y - 0.2F, 7.37F - open, 8.95F, y + 0.22F, 7.55F - open, 0xFFB2C2AD);
-            geo.box(7.05F, y - 0.2F, 7.75F + open, 8.95F, y + 0.22F, 8.02F + open, 0xFFB2C2AD);
-        }
+        boolean rigged = JewelryRigs.vise(geo, form, s.relax(), half, jawY);
         geo.plain();
+        int steel = JewelryPalette.WROUGHT_IRON[2];
+        if (!rigged) {
+            geo.box(6,14,7,7,15,9,steel);
+            geo.box(9,14,7,10,15,9,steel);
+            if (posts || form.isEmpty()) geo.box(7,14,7,9,15,9,steel);
+            geo.box(10,14,7,11,15,8,JewelryPalette.BRASS[1]);
+            if (!posts) {
+                float gap = half + (form.isEmpty() ? 0.5F : s.relax()*0.08F);
+                for (int side : new int[]{-1,1})
+                    geo.centred(8,jawY+0.5F,PIECE.z+side*(gap+0.5F),1,0.5F,0.5F,JewelryPalette.LEATHER[2]);
+            }
+        }
+        if (posts && surface != null) {
+            // The two sliding supports end behind the visible arc, clear of its sockets.
+            float dx = form.equals("bracelet") ? 3.1F : 4.1F;
+            float y = PIECE.y + FrameRenderer.supportY(surface, dx, form.equals("bracelet")) * PIECE_SCALE;
+            for (int side : new int[]{-1,1}) {
+                float x = PIECE.x + side * dx * PIECE_SCALE;
+                float rear = PIECE.z + half;
+                geo.box(x-0.36F,15,rear+0.25F,x+0.36F,y,rear+0.95F,steel);
+                geo.centred(x,y,rear+0.125F,0.4F,0.3F,0.125F,JewelryPalette.LEATHER[1]);
+            }
+        }
+    }
+
+    /** A stepped velvet bust on the vise saddle. Keep the face behind even the deepest gallery. */
+    private static void presentation(Geo geo, String form) {
+        boolean band = form.equals("circlet") || form.equals("bracelet");
+        float span = band ? 2.75F : form.equals("amulet") ? 2.25F : 1.75F;
+        float shoulder = band ? 17.75F : 18.5F;
+        geo.plain();
+        geo.box(6, 14, 7.25F, 10, 14.75F, 10, JewelryPalette.WALNUT[0]);
+        geo.box(6.25F, 14.75F, 7.5F, 9.75F, 15, 9.75F, JewelryPalette.BRASS[2]);
+        geo.box(7, 15, 8, 9, 16, 9.5F, JewelryPalette.FELT[0]);
+        geo.box(8 - span, 16, 8.25F, 8 + span, shoulder, 9.25F, JewelryPalette.FELT[0]);
+        geo.box(8.5F - span, shoulder, 8.25F, 7.5F + span, shoulder + .5F, 9.25F, JewelryPalette.FELT[1]);
+        for (int side : new int[]{-1, 1}) {
+            float x = 8 + side * (band ? 1.5F : form.equals("amulet") ? 1F : .5F);
+            geo.centred(x, band ? 16.5F : 16F, 8F, .25F, .25F, .35F, JewelryPalette.LEATHER[1]);
+        }
     }
 
     private static String formPath(ItemStack stack) {
@@ -183,7 +189,7 @@ public final class BenchPainter {
 
     // ------------------------------------------------------------------------------------------------ the piece
 
-    private static void piece(Geo geo, State s, JewelryDefinitions defs) {
+    private static void piece(Geo geo, State s, JewelryDefinitions defs, boolean highDetail) {
         ItemStack frame = s.clamp();
         if (frame.isEmpty() || s.layout() == null) return;
         MetalRef metal = null;
@@ -196,18 +202,18 @@ public final class BenchPainter {
             BlankData blank = BlankData.get(frame).orElse(null);
             if (blank != null) metal = blank.metal();
         }
-        int metalColor = metal != null ? JewelryColors.metalColor(defs, metal) : 0xB8BCC0;
+        int metalColor = metal != null ? JewelryColors.metalColor(defs, metal) : JewelryPalette.FALLBACK_METAL_RGB;
         BenchWork work = s.work();
         SurfaceSim surface = work != null ? work.surface() : null;
         FinishDefinition shownFinish = finish;
         if (work != null && work.finish() != null) shownFinish = defs.finish(work.finish());
-        int recess = JewelryColors.recess(metalColor, shownFinish);
-        int highlight = JewelryColors.highlight(metalColor, shownFinish);
+        int[] metalStops = JewelryColors.metal(metalColor, shownFinish);
         SurfaceParams.Mode finishedMode = finished != null && surface == null && finish != null
                 ? SurfaceParams.Mode.forFinish(finish.visualProfile()) : null;
         float wear = finished != null ? (1F - finished.integrity()) * 0.6F : 0F;
-        FrameRenderer.Look look = new FrameRenderer.Look(metalColor, recess, highlight, surface, finishedMode, wear);
+        FrameRenderer.Look look = new FrameRenderer.Look(metalStops[2], metalStops[1], metalStops[4], surface, finishedMode, wear);
 
+        if (highDetail) geo.shadow(PIECE.x, 14.02F, PIECE.z, 1.35F, 0.15F);
         geo.pose().pushPose();
         geo.pose().translate(PIECE.x, PIECE.y, PIECE.z);
         geo.pose().mulPose(Axis.YP.rotationDegrees(180F));
@@ -215,12 +221,13 @@ public final class BenchPainter {
         geo.pose().scale(PIECE_SCALE, PIECE_SCALE, PIECE_SCALE);
         FrameRenderer.body(geo, s.layout(), look);
         DesignLayout layout = s.layout();
+        geo.pose().translate(0, 0, FrameRenderer.settingDepth(layout.body()));
         SettingSim sim = work != null ? work.setting() : null;
-        int sockets = layout.sockets().size();
+        int sockets = work != null || finished != null ? layout.sockets().size() : 0;
         for (int i = 0; i < sockets; i++) {
             GemData stone = stoneAt(s, finished, work, i);
-            // An empty cup still shows its prongs open (or its rim) where the stone will go.
-            boolean seated = stone != null;
+            // Blanks acquire their settings only after a design is selected.
+            float seatZ = stone == null ? -.5F : stone(geo, layout.socket(i), stone, defs, sim, i);
             int index = i;
             FrameRenderer.Points points = new FrameRenderer.Points() {
                 @Override
@@ -235,8 +242,7 @@ public final class BenchPainter {
                     return socket == s.targetSocket() && point == s.targetPoint() && (s.tool() == Tool.PLIERS || s.tool() == Tool.PUSHER);
                 }
             };
-            FrameRenderer.setting(geo, layout.socket(i), index, s.style(), s.points(), s.tolerance(), points, look, seated, s.highContrast());
-            if (stone != null) stone(geo, layout.socket(i), stone, defs, sim, i);
+            FrameRenderer.setting(geo, layout.socket(i), index, s.style(), s.points(), s.tolerance(), points, look, seatZ, s.highContrast());
         }
         geo.pose().popPose();
     }
@@ -252,7 +258,7 @@ public final class BenchPainter {
     }
 
     /** A stone in its cup, crown to the worker; a resting, poorly seated stone sits tilted until it is held. */
-    private static void stone(Geo geo, DesignLayout.Socket socket, GemData data, JewelryDefinitions defs, @Nullable SettingSim sim, int i) {
+    private static float stone(Geo geo, DesignLayout.Socket socket, GemData data, JewelryDefinitions defs, @Nullable SettingSim sim, int i) {
         CutDefinition cut = defs.cut(data.cut());
         GemGeometry.Profile profile = cut != null ? GemGeometry.Profile.of(cut.visualProfile()) : GemGeometry.Profile.ROUND;
         GemDamage damage = sim != null && i < sim.params().sockets() && sim.chipped(i) ? data.damage().worse() : data.damage();
@@ -267,32 +273,44 @@ public final class BenchPainter {
             else if (held) tilt = (1F - sim.alignment(i)) * 12F;
         }
         geo.pose().pushPose();
-        geo.pose().translate(socket.x(), socket.y(), 0.05F);
+        geo.pose().translate(socket.x(), socket.y(), STONE_FRONT);
         geo.pose().mulPose(Axis.ZP.rotation(socket.turn()));
         geo.pose().mulPose(Axis.XP.rotationDegrees(90F + tilt));
-        GemRenderer.draw(geo, shape, socket.radius() / 1.05F, JewelryColors.gemBody(defs, data), gem.opaque(),
+        GemRenderer.draw(geo, shape, socket.radius() / 1.05F, JewelryColors.mineral(defs, data, data.cutQuality()), gem.opaque(),
                 profile == GemGeometry.Profile.CABOCHON, data.cutQuality(), GemRenderer.damage(damage));
         geo.pose().popPose();
+        Vector3f rear = new Vector3f(0, 0, -1).rotateX(-(90F + tilt) * Mth.DEG_TO_RAD);
+        return STONE_FRONT - shape.pixels().support(rear) * socket.radius() / 1.05F;
     }
 
     // ------------------------------------------------------------------------------------------------ the bench's things
 
-    private static void tray(Geo geo, State s, JewelryDefinitions defs) {
-        geo.texture(WOOD);
-        geo.box(10.2F, 14.0F, 0.8F, 15.4F, 14.3F, 4.4F, 0xFFFFFFFF);
+    private static void tray(Geo geo, State s, JewelryDefinitions defs, boolean highDetail) {
         for (int i = 0; i < s.tray().length; i++) {
             Vector3f at = tray(i);
-            geo.texture(FELT);
-            geo.box(at.x - 0.5F, 14.25F, at.z - 0.5F, at.x + 0.5F, 14.32F, at.z + 0.5F, 0xFFFFFFFF);
             if (i == s.heldTray() && s.tool() == Tool.TWEEZERS) continue;
             GemData data = CutGemItem.data(s.tray()[i]).orElse(null);
             if (data == null) continue;
-            looseStone(geo, at.add(0F, 0.55F, 0F), data, defs, 0.5F, 0F);
+            if (highDetail) geo.shadow(at.x, 14.015625F, at.z, 0.52F, 0.20F);
+            looseStone(geo, at, data, defs, 0.46F, 0F);
         }
         geo.plain();
     }
 
-    /** A loose cut stone standing crown up. */
+    public static Vector3f trayCenter(int i, ItemStack stack) {
+        Vector3f at = tray(i);
+        CutGemItem.data(stack).ifPresent(data -> at.y += support(data, JewelryDefinitions.client(), 0.46F));
+        return at;
+    }
+
+    private static float support(GemData data, JewelryDefinitions defs, float size) {
+        CutDefinition cut = defs.cut(data.cut());
+        var profile = cut != null ? GemGeometry.Profile.of(cut.visualProfile()) : GemGeometry.Profile.ROUND;
+        return size * GemGeometry.finished(profile, data.gem().hashCode()*31L + Float.floatToIntBits(data.originalSize()),
+                cut != null ? cut.facets() : 6, GemRenderer.damageMask(data.damage())).pixels().support(new Vector3f(0,-1,0));
+    }
+
+    /** A loose cut stone standing crown up, with its lowest vertex on the given plane. */
     static void looseStone(Geo geo, Vector3f at, GemData data, JewelryDefinitions defs, float size, float turn) {
         CutDefinition cut = defs.cut(data.cut());
         GemGeometry.Profile profile = cut != null ? GemGeometry.Profile.of(cut.visualProfile()) : GemGeometry.Profile.ROUND;
@@ -300,101 +318,39 @@ public final class BenchPainter {
                 cut != null ? cut.facets() : 6, GemRenderer.damageMask(data.damage()));
         GemDefinition gem = defs.gemOrGeneric(data.gem());
         geo.pose().pushPose();
-        geo.pose().translate(at.x, at.y, at.z);
-        geo.pose().mulPose(Axis.YP.rotation(turn));
-        GemRenderer.draw(geo, shape, size, JewelryColors.gemBody(defs, data), gem.opaque(), profile == GemGeometry.Profile.CABOCHON,
+        geo.pose().translate(at.x, at.y + support(data, defs, size), at.z);
+        geo.pose().mulPose(Axis.YP.rotation(turn + Mth.PI));
+        GemRenderer.draw(geo, shape, size, JewelryColors.mineral(defs, data, data.cutQuality()), gem.opaque(), profile == GemGeometry.Profile.CABOCHON,
                 data.cutQuality(), GemRenderer.damage(data.damage()));
         geo.pose().popPose();
     }
 
     private static void supplies(Geo geo, State s) {
+        // Match the dark, brass-divided gem tray. Leave the real stacks and counts to BenchItems.
+        geo.plain();
         for (int i = 0; i < s.supplies().length; i++) {
-            Vector3f at = supply(i);
-            ItemStack stack = s.supplies()[i];
-            geo.glass();
-            geo.ring(at.x, at.z, 0.55F, 0.55F, 14.0F, 15.3F, 12, 0x60D8E8F0, false);
-            geo.plain();
-            geo.cylinder(at.x, at.z, 0.58F, 15.3F, 15.55F, 12, 0xFF8A6A48);
-            // In the scene the library's slot draws the real stack in the jar (with its count): one picture of it, never two.
-            if (stack.isEmpty() || s.nativeSupplies()) continue;
-            float fill = Math.min(1F, stack.getCount() / 16F);
-            int color = supplyColor(stack);
-            geo.cylinder(at.x, at.z, 0.48F, 14.05F, 14.1F + 1.1F * fill, 12, color);
+            float x = supply(i).x;
+            geo.box(x - .625F, 14, 1.5F, x + .625F, 14.125F, 2.5F, JewelryPalette.FELT[0]);
+            if (i > 0) geo.box(x - .875F, 14, 1.25F, x - .625F, 14.5F, 2.75F, JewelryPalette.BRASS[2]);
         }
+        for (float z : new float[]{1F, 2.75F})
+            geo.box(.25F, 14, z, 4.75F, 14.5F, z + .25F, JewelryPalette.WALNUT[0]);
+        for (float x : new float[]{.25F, 4.5F})
+            geo.box(x, 14, 1.25F, x + .25F, 14.5F, 2.75F, JewelryPalette.WALNUT[0]);
     }
 
-    /**
-     * The staging drawer and its case in front of the vise: a low walnut case between the supply jars and the stone tray, and a
-     * shallow felt-lined drawer with a brass pull that slides out of it towards the worker ({@code open} 0 shut .. 1 open). Its
-     * two compartments are the placing surfaces; the library draws the staged stacks on them.
-     */
     private static void drawer(Geo geo, float open) {
-        float dz = (1F - open) * DRAWER_TRAVEL;
-        geo.texture(WOOD);
-        // The case: sides, back and a top board; its front is the drawer's own.
-        geo.box(4.95F, 14.0F, 3.4F, 5.15F, 14.9F, 6.5F, 0xFFB89A7A);
-        geo.box(9.85F, 14.0F, 3.4F, 10.05F, 14.9F, 6.5F, 0xFFB89A7A);
-        geo.box(5.15F, 14.0F, 6.3F, 9.85F, 14.9F, 6.5F, 0xFFB89A7A);
-        geo.box(4.95F, 14.75F, 3.4F, 10.05F, 14.9F, 6.5F, 0xFFC8AA88);
-        // The drawer: floor, sides, back, the divider and its front panel (flush with the case's front when shut).
-        geo.box(5.15F, 14.0F, 1.0F + dz, 9.85F, 14.1F, 3.6F + dz, 0xFFA08262);
-        geo.box(5.15F, 14.1F, 1.2F + dz, 5.25F, 14.55F, 3.6F + dz, 0xFFA08262);
-        geo.box(9.75F, 14.1F, 1.2F + dz, 9.85F, 14.55F, 3.6F + dz, 0xFFA08262);
-        geo.box(5.25F, 14.1F, 3.5F + dz, 9.75F, 14.55F, 3.6F + dz, 0xFFA08262);
-        geo.box(7.45F, 14.1F, 1.2F + dz, 7.55F, 14.4F, 3.5F + dz, 0xFFA08262);
-        geo.box(5.15F, 14.0F, 1.0F + dz, 9.85F, 14.72F, 1.2F + dz, 0xFFC8AA88);
-        geo.texture(FELT);
-        geo.box(5.25F, 14.1F, 1.2F + dz, 7.45F, 14.12F, 3.5F + dz, 0xFFFFFFFF);
-        geo.box(7.55F, 14.1F, 1.2F + dz, 9.75F, 14.12F, 3.5F + dz, 0xFFFFFFFF);
-        geo.texture(BRASS);
-        Vector3f pull = drawerHandle(open);
-        geo.centred(pull.x, pull.y, pull.z, 0.55F, 0.09F, 0.1F, 0xFFE8D4A8);
-        geo.plain();
-    }
-
-    /**
-     * Without the scene (a far bench, a demonstration) nobody draws the drawer's stacks as items: a stone stands at its
-     * compartment place as the tray shows stones, anything else as a small block of its colour. Never with the scene, which
-     * draws the real stacks where they were put.
-     */
-    private static void staged(Geo geo, ItemStack[] staged, JewelryDefinitions defs) {
-        for (int i = 0; i < staged.length; i++) {
-            ItemStack stack = staged[i];
-            if (stack.isEmpty()) continue;
-            float x = i % 2 == 0 ? 8.65F : 6.35F;
-            float z = i < 2 ? 1.8F : 2.9F;
-            GemData data = CutGemItem.data(stack).orElse(null);
-            if (data != null) looseStone(geo, new Vector3f(x, 14.55F, z), data, defs, 0.45F, i * 0.7F);
-            else geo.centred(x, 14.4F, z, 0.4F, 0.28F, 0.4F, supplyColor(stack));
-        }
-    }
-
-    /** The work lamp: a weighted brass foot behind the rack, an upright and an arm bringing a small shade over the vise. */
-    private static void lamp(Geo geo) {
-        geo.texture(BRASS);
-        geo.cylinder(14.6F, 14.0F, 0.75F, 14.0F, 14.25F, 12, 0xFFC8B088);
-        geo.rod(new Vector3f(14.6F, 14.25F, 14.0F), new Vector3f(14.6F, 20.2F, 14.0F), 0.12F, 0xFFFFFFFF);
-        geo.rod(new Vector3f(14.6F, 20.2F, 14.0F), new Vector3f(LAMP_HEAD.x, LAMP_HEAD.y + 0.5F, LAMP_HEAD.z), 0.1F, 0xFFFFFFFF);
-        geo.cylinder(LAMP_HEAD.x, LAMP_HEAD.z, 0.65F, LAMP_HEAD.y, LAMP_HEAD.y + 0.6F, 12, 0xFF6A7A52);
-        geo.plain();
-        geo.cylinder(LAMP_HEAD.x, LAMP_HEAD.z, 0.4F, LAMP_HEAD.y - 0.02F, LAMP_HEAD.y, 12, 0xFFFFF2C8);
-    }
-
-    private static int supplyColor(ItemStack stack) {
-        String path = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(stack.getItem()).getPath();
-        if (path.contains("gunpowder")) return 0xFF3A3A3E;
-        if (path.contains("compound")) return 0xFFE0C88C;
-        if (path.contains("gold")) return 0xFFE6C24A;
-        if (path.contains("copper")) return 0xFFC07040;
-        if (path.contains("iron")) return 0xFFC8C8C8;
-        return 0xFFB0A898;
+        geo.pose().pushPose();
+        geo.pose().translate(0, 0, -open * DRAWER_TRAVEL);
+        geo.tileBox(BOARD, 5,13,4,10,14,7);
+        geo.box(6.7F,13.23F,3.77F,8.3F,13.74F,4,JewelryPalette.WROUGHT_IRON[1]);
+        geo.box(6.92F,13.33F,3.5F,8.08F,13.64F,3.77F,JewelryPalette.BRASS[3]);
+        geo.pose().popPose();
     }
 
     private static void dock(Geo geo, State s) {
-        geo.texture(LEATHER);
-        geo.box(DOCK.x - 1.2F, 14.0F, DOCK.z - 1.6F, DOCK.x + 1.2F, 14.15F, DOCK.z + 1.6F, 0xFFFFFFFF);
         if (s.dock().isEmpty() || s.tool() == Tool.PLIERS) return;
-        Tools.pliers(geo, new Vector3f(DOCK.x, 14.4F, DOCK.z), new Vector3f(0F, 0F, 1F), 0.3F, isFine(s.dock()));
+        Tools.draw(geo, Tool.PLIERS, new Vector3f(2,14.5F,4.5F), new Vector3f(0,0,1), 0, false, isFine(s.dock()));
     }
 
     static boolean isFine(ItemStack pliers) {
@@ -402,16 +358,6 @@ public final class BenchPainter {
     }
 
     private static void rack(Geo geo, State s) {
-        geo.texture(WOOD);
-        geo.box(3.0F, 14.0F, 12.6F, 13.2F, 14.4F, 14.8F, 0xFFFFFFFF);
-        // Felt channels and brass end stops give each implement a legible home on the wooden rack.
-        for (Tool tool : new Tool[]{Tool.TWEEZERS, Tool.PUSHER, Tool.BURNISHER, Tool.BRUSH}) {
-            Vector3f rest = tool.rest();
-            geo.texture(FELT);
-            geo.box(rest.x - 0.42F, 14.405F, 12.65F, rest.x + 0.42F, 14.43F, 14.7F, 0xFFBCC8B8);
-            geo.texture(BRASS);
-            geo.box(rest.x - 0.44F, 14.4F, 14.65F, rest.x + 0.44F, 14.55F, 14.78F, 0xFFD8C6A5);
-        }
         for (Tool tool : new Tool[]{Tool.TWEEZERS, Tool.PUSHER, Tool.BURNISHER, Tool.BRUSH, Tool.CLOTH}) {
             if (tool == s.tool()) continue;
             Tools.resting(geo, tool, tool.rest());
@@ -419,60 +365,67 @@ public final class BenchPainter {
         geo.plain();
     }
 
-    private static void folio(Geo geo) {
-        geo.texture(LEATHER);
-        geo.box(FOLIO.x - 1.5F, 14.0F, FOLIO.z - 2.0F, FOLIO.x + 1.5F, 14.5F, FOLIO.z + 2.0F, 0xFF8A4A2A);
-        geo.plain();
-        geo.box(FOLIO.x - 1.35F, 14.1F, FOLIO.z - 1.85F, FOLIO.x + 1.3F, 14.45F, FOLIO.z + 1.85F, 0xFFF0E6D0);
-        geo.texture(BRASS);
-        geo.box(FOLIO.x - 1.55F, 14.15F, FOLIO.z - 0.25F, FOLIO.x - 1.3F, 14.35F, FOLIO.z + 0.25F, 0xFFFFFFFF);
-        geo.plain();
-    }
-
     private static void pouch(Geo geo, State s) {
-        geo.texture(LEATHER);
-        float full = s.work() != null && s.work().irreversible() ? 1F : 0.6F;
-        geo.box(POUCH.x - 0.9F, 14.0F, POUCH.z - 0.7F, POUCH.x + 0.9F, 14.0F + 1.4F * full, POUCH.z + 0.7F, 0xFFFFFFFF);
-        geo.plain();
-        geo.box(POUCH.x - 0.95F, 14.0F + 1.4F * full, POUCH.z - 0.2F, POUCH.x + 0.95F, 14.1F + 1.4F * full, POUCH.z + 0.2F, 0xFF3A2A1A);
+        if (s.work() != null && s.work().irreversible())
+            geo.plain().box(1.5F,15,10.75F,2.5F,15.015625F,11.25F,JewelryPalette.BRASS[3]);
     }
 
-    /** The tool in the worker's hand at its working pose, with the hand and, for tweezers, the stone it carries. */
-    private static void held(Geo geo, State s, JewelryDefinitions defs) {
+    /** Small physical quality pips placed beside the tray on completion of a finished piece (Section 7.3). */
+    private static void qualityPips(Geo geo, State s, boolean highDetail) {
+        if (!highDetail || s.work() != null || s.clamp().isEmpty()) return;
+        JewelryData finished = JewelryData.get(s.clamp()).orElse(null);
+        if (finished == null) return;
+        float q = finished.workmanship();
+        int pips = q >= 0.9F ? 4 : q >= 0.7F ? 3 : q >= 0.45F ? 2 : 1;
+        int color = switch (pips) {
+            case 4 -> JewelryPalette.PIP_MASTERWORK;
+            case 3 -> JewelryPalette.PIP_GOLD;
+            case 2 -> JewelryPalette.PIP_SILVER;
+            default -> JewelryPalette.PIP_BASE;
+        };
+        geo.plain();
+        for (int i = 0; i < pips; i++) {
+            float px = 10.6F + i * 0.45F;
+            geo.box(px, 14F, 5.1F, px + 0.28F, 14.015625F, 5.38F, color);
+        }
+    }
+
+    /** The tool in the worker's hand at its working pose, with contact shadow, hand and held stone. */
+    private static void held(Geo geo, State s, JewelryDefinitions defs, boolean highDetail) {
         if (s.tool() == Tool.NONE || s.toolAt() == null) return;
         Vector3f at = s.toolAt();
+        if (highDetail) {
+            float heightAboveDeck = Math.max(0F, at.y - 14.05F);
+            float shadowAlpha = Mth.clamp(0.25F - heightAboveDeck * 0.033F, 0.04F, 0.25F);
+            geo.shadow(at.x, 14.02F, at.z, 0.72F + heightAboveDeck * 0.08F, shadowAlpha);
+        }
         Vector3f back = Hands.toolBack(-1.4F, 1.1F, -1.6F);
-        switch (s.tool()) {
-            case TWEEZERS -> {
-                Tools.tweezers(geo, at, back, s.heldTray() >= 0 ? 0.35F : 0.55F);
-                if (s.heldTray() >= 0 && s.heldTray() < s.tray().length) {
-                    GemData data = CutGemItem.data(s.tray()[s.heldTray()]).orElse(null);
-                    if (data != null) {
-                        geo.pose().pushPose();
-                        geo.pose().translate(at.x, at.y - 0.35F, at.z);
-                        geo.pose().mulPose(Axis.XP.rotationDegrees(-75F));
-                        looseStone(geo, new Vector3f(), data, defs, 0.5F, s.heldTurn());
-                        geo.pose().popPose();
-                    }
-                }
-            }
-            case PLIERS -> Tools.pliers(geo, at, back, 0.3F + 0.7F * (1F - s.travel()) * (s.contact() ? 0.6F : 1F), isFine(s.dock()));
-            case PUSHER -> Tools.pusher(geo, at, back);
-            case BURNISHER -> Tools.burnisher(geo, at, back);
-            case BRUSH -> Tools.brush(geo, at, back, s.contact());
-            case CLOTH -> Tools.cloth(geo, at, s.contact());
-            default -> {
+        float opening = s.tool() == Tool.PLIERS ? 0.3F + 0.7F * (1F - s.travel()) * (s.contact() ? 0.6F : 1F)
+                : s.heldTray() >= 0 ? 0.35F : 0.55F;
+        Tools.draw(geo, s.tool(), at, back, opening, s.contact(), s.tool() == Tool.PLIERS && isFine(s.dock()));
+        if (s.tool() == Tool.TWEEZERS && s.heldTray() >= 0 && s.heldTray() < s.tray().length) {
+            GemData data = CutGemItem.data(s.tray()[s.heldTray()]).orElse(null);
+            if (data != null) {
+                geo.pose().pushPose();
+                geo.pose().translate(at.x - back.x * 0.05F, at.y - 0.08F - back.y * 0.05F, at.z - back.z * 0.05F);
+                geo.pose().mulPose(Axis.XP.rotationDegrees(-75F));
+                looseStone(geo, new Vector3f(0, -support(data, defs, 0.48F), 0), data, defs, 0.48F, s.heldTurn());
+                geo.pose().popPose();
             }
         }
-        if (s.hands()) Hands.hold(geo, new Vector3f(at).add(new Vector3f(back).mul(s.tool() == Tool.CLOTH ? 0.4F : 2.2F)), back, true);
         if (s.guide() != null) {
             geo.glass();
             Vector3f g = s.guide();
-            int c = s.highContrast() ? 0xC0FFFF00 : 0x90F4D27A;
+            int c = s.highContrast() ? JewelryPalette.GUIDE_BENCH_HC : JewelryPalette.GUIDE_BENCH;
             geo.pose().pushPose();
             geo.pose().translate(g.x, g.y, g.z);
             geo.pose().mulPose(Axis.XP.rotationDegrees(-90F));
             geo.ring(0F, 0F, 0.9F, 0.9F, -0.03F, 0.03F, 20, c, false);
+            for (int tick = 0; tick < 4; tick++) {
+                float a = tick * Mth.HALF_PI;
+                float cx = Mth.cos(a), cz = Mth.sin(a);
+                geo.rod(new Vector3f(cx * 0.78F, 0F, cz * 0.78F), new Vector3f(cx * 1.05F, 0F, cz * 1.05F), 0.06F, c);
+            }
             geo.pose().popPose();
             geo.plain();
         }
@@ -481,7 +434,7 @@ public final class BenchPainter {
     // ------------------------------------------------------------------------------------------------ placement hint
 
     /**
-     * Where a stack carried over the bench would go if let go now (a Diegesis {@code takes_items} node under it): a light
+     * Where a stack carried over the bench would go if let go now (a scene node that takes items under it): a light
      * outline round that tray cell, the dock or the vise, or a ring round that jar. Only the operator sees it.
      */
     public static void placeHint(Geo geo, String group, int index, int argb) {
@@ -489,7 +442,7 @@ public final class BenchPainter {
         switch (group) {
             case BenchOperations.TRAY -> {
                 Vector3f at = tray(index);
-                outline(geo, at.x - 0.56F, at.z - 0.56F, at.x + 0.56F, at.z + 0.56F, 14.33F, 0.08F, argb);
+                outline(geo, at.x - 0.56F, at.z - 0.56F, at.x + 0.56F, at.z + 0.56F, 14.015625F, 0.08F, argb);
             }
             case BenchOperations.SUPPLY -> {
                 Vector3f at = supply(index);

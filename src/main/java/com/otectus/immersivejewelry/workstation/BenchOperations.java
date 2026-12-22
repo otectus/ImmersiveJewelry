@@ -73,7 +73,12 @@ public final class BenchOperations {
 
     // ================================================================================================ walk-up use
 
-    /** Using the bench without working at it: frames, carriers, stones, supplies and pliers in hand; sneak to take. */
+    /**
+     * Using the bench: one decision for every click. Sneak with an empty main hand to take things; a held item the bench takes
+     * right now (a frame or piece into an empty clamp, a carrier, pliers into an empty dock, a stone with room in the tray, a supply
+     * with room in a jar) is put down; anything else, an empty hand among them, starts the work at the bench. So pliers open the
+     * bench once its dock is taken, and every refusal says why, once.
+     */
     public static void use(ServerPlayer player, JewelersBenchBlockEntity bench, InteractionHand hand) {
         if (WorkSessionManager.heldByOther(player, bench.getBlockPos())) {
             Feedback.fail(player, "station_in_use");
@@ -84,14 +89,19 @@ public final class BenchOperations {
             takeAny(player, bench);
             return;
         }
-        if (!held.isEmpty() && place(player, bench, held, null, -1, true)) return;
-        if (!com.otectus.immersivejewelry.workstation.station.JewelryStations.available()) {
-            // The hands-on bench needs Diegesis; everything on the bench and the work in the clamp are kept as they are, and
-            // walking up still places, takes and packs.
-            Feedback.info(player, "hands_on_unavailable", com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat.installedVersion());
+        if (!held.isEmpty() && acceptsAnywhere(bench, held)) {
+            boolean pliers = held.getItem() instanceof PliersItem;
+            // What the bench takes now is put down; the only refusal left (a carrier whose packed work cannot be read) is told.
+            if (place(player, bench, held, null, -1, false) && pliers) Feedback.info(player, "pliers_docked");
             return;
         }
-        Feedback.info(player, bench.clamp().isEmpty() ? "bench_hint" : "bench_work_hint");
+        com.otectus.immersivejewelry.workstation.station.JewelryStations.open(player, bench);
+    }
+
+    /** Whether any place of the bench's work area takes {@code stack} now ({@link #place} with no target would put it down). */
+    public static boolean acceptsAnywhere(JewelersBenchBlockEntity bench, ItemStack stack) {
+        for (String target : new String[]{CLAMP, DOCK, TRAY, SUPPLY}) if (accepts(bench, stack, target, -1)) return true;
+        return false;
     }
 
     /** Whether a stack is something walking up to the bench puts on it (so using the bench with it does not open the scene). */
@@ -325,9 +335,8 @@ public final class BenchOperations {
     }
 
     /**
-     * The library's rule for the {@code supplies} group, which cannot see the bench: anything that is a supply for some
-     * clamped piece (any metal's repair material among them). {@code WorkstationLogic} then asks {@link #isSupply} with the
-     * actual bench, so the library never takes in what this bench has no use for.
+     * Whether a stack could be a supply for some clamped piece (any metal's repair material among them), without asking a bench:
+     * what the staging drawer keeps as the bench's own things. A jar still asks {@link #isSupply} with the real bench.
      */
     public static boolean maybeSupply(ItemStack stack) {
         if (isSupply(stack, null)) return true;
@@ -1220,6 +1229,9 @@ public final class BenchOperations {
             case PREPARE -> prepare(player, bench, ResourceLocation.tryParse(args.getString("Design")),
                     args.contains("Gem", Tag.TAG_STRING) ? ResourceLocation.tryParse(args.getString("Gem")) : null,
                     args.getIntArray("Prefer"), args.getBoolean("FromStaging"));
+            case SLOT -> BenchStorage.slot(player, bench, args);
+            case STAGE_AT -> BenchStorage.stageAt(player, bench, args);
+            case STAGE_POSE -> BenchStorage.stagePose(player, bench, args);
             default -> {
             }
         }
@@ -1242,6 +1254,10 @@ public final class BenchOperations {
                     && has(args, "To", Tag.TAG_STRING);
             case PREPARE -> has(args, "Design", Tag.TAG_STRING) && (!args.contains("Prefer") || has(args, "Prefer", Tag.TAG_INT_ARRAY)
                     && args.getIntArray("Prefer").length <= MAX_PREFERRED);
+            case SLOT -> BenchStorage.slotArgumentsValid(args);
+            case STAGE_AT -> finite(args, "X") && finite(args, "Z") && finite(args, "Turn") && has(args, "Count", Tag.TAG_INT)
+                    && args.getInt("Count") >= 0 && (!args.contains("Index") || has(args, "Index", Tag.TAG_INT));
+            case STAGE_POSE -> has(args, "Index", Tag.TAG_INT) && finite(args, "X") && finite(args, "Z") && finite(args, "Turn");
             default -> true;
         };
     }
@@ -1284,9 +1300,14 @@ public final class BenchOperations {
                 group = CLAMP;
                 index = 0;
             }
-            case MOVE_STAGED -> {
+            case MOVE_STAGED, STAGE_POSE -> {
                 group = STAGING;
                 index = args.getInt("Index");
+            }
+            case SLOT -> {
+                group = BenchStorage.generationGroup(args);
+                index = args.getInt("Index");
+                if (group == null || BenchStorage.GATHER.equals(args.getString("Kind")) || BenchStorage.SPREAD.equals(args.getString("Kind"))) return false;
             }
             default -> {
                 return false;

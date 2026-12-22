@@ -2,5 +2,31 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "immersive_jewelry:item/design_sketch"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "immersive_jewelry:sketch": 0.1
+      },
+      "model": "immersive_jewelry:item/design_sketch_trilogy_ring"
+    },
+    {
+      "predicate": {
+        "immersive_jewelry:sketch": 0.2
+      },
+      "model": "immersive_jewelry:item/design_sketch_halo_amulet"
+    },
+    {
+      "predicate": {
+        "immersive_jewelry:sketch": 0.3
+      },
+      "model": "immersive_jewelry:item/design_sketch_link_bracelet"
+    },
+    {
+      "predicate": {
+        "immersive_jewelry:sketch": 0.4
+      },
+      "model": "immersive_jewelry:item/design_sketch_diadem"
+    }
+  ]
 }

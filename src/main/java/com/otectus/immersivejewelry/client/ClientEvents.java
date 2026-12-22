@@ -1,6 +1,7 @@
 package com.otectus.immersivejewelry.client;
 
-import com.otectus.immersivejewelry.client.screen.JewelryGui;
+import com.otectus.immersivejewelry.ImmersiveJewelry;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.client.screen.VanillaGui;
 import com.otectus.immersivejewelry.config.ClientConfig;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
@@ -17,14 +18,17 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RenderTooltipEvent;
 import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 
-/** Client-only Forge-bus handlers: stone hints in tooltips, the jewelry-slots button and key, and logout cleanup. */
+/** Client-only Forge-bus handlers: stone hints, workshop tooltip framing, jewelry-slots button & key, and logout cleanup. */
 public final class ClientEvents {
 
     @SubscribeEvent
@@ -34,6 +38,18 @@ public final class ClientEvents {
         if (stack.is(ModItems.ROUGH_GEM.get()) || stack.is(ModItems.CUT_GEM.get())) return;
         GemDefinition gem = JewelryDefinitions.client().gemForSource(stack);
         if (gem != null) event.getToolTip().add(Component.translatable("tooltip.immersive_jewelry.gem_source", gem.name()).withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    @SubscribeEvent
+    public static void onTooltipColor(RenderTooltipEvent.Color event) {
+        ItemStack stack = event.getItemStack();
+        if (stack.isEmpty()) return;
+        ResourceLocation key = ForgeRegistries.ITEMS.getKey(stack.getItem());
+        if (key != null && ImmersiveJewelry.MOD_ID.equals(key.getNamespace())) {
+            event.setBackground(JewelryPalette.UI_TOOLTIP_BG);
+            event.setBorderStart(JewelryPalette.UI_TOOLTIP_BORDER_TOP);
+            event.setBorderEnd(JewelryPalette.UI_TOOLTIP_BORDER_BOTTOM);
+        }
     }
 
     @SubscribeEvent
@@ -57,7 +73,7 @@ public final class ClientEvents {
         JewelryColors.clearSamples();
     }
 
-    /** A small vanilla button with a ring on it beside the player preview, following the recipe book's shift. */
+    /** Crisp pixel-art workshop ring button beside the player preview, following the recipe book's shift. */
     private static final class SlotsButton extends Button {
         private final InventoryScreen screen;
 
@@ -73,9 +89,8 @@ public final class ClientEvents {
             setX(screen.getGuiLeft() + 64);
             setY(screen.getGuiTop() + 8);
             boolean hot = isHoveredOrFocused();
-            VanillaGui.row(g, getX(), getY(), getWidth(), getHeight(), active, hot);
-            JewelryGui.ring(g, getX() + 5F, getY() + 5.5F, 2.6F, hot ? VanillaGui.ROW_TEXT_SELECTED : VanillaGui.ROW_TEXT);
-            JewelryGui.diamond(g, getX() + 5F, getY() + 2.5F, 1.5F, 0xFFE0405A);
+            VanillaGui.control(g, getX(), getY(), getWidth(), getHeight(), active, hot, false, false);
+            VanillaGui.ringIcon(g, getX() + 1, getY() + 1);
         }
     }
 

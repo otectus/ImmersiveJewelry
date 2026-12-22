@@ -8,7 +8,7 @@ import com.otectus.immersivejewelry.network.ModNetwork;
 import com.otectus.immersivejewelry.network.packet.WorkLeasePacket;
 import com.otectus.immersivejewelry.recipe.DesignKnowledge;
 import com.otectus.immersivejewelry.util.Feedback;
-import com.otectus.immersivejewelry.workstation.station.JewelryStations;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -43,7 +43,7 @@ public final class WorkSessionManager {
     private static final Map<GlobalPos, Lease> BY_STATION = new HashMap<>();
     private static final Map<UUID, Preferences> PREFERENCES = new HashMap<>();
     private static final Random RANDOM = new Random();
-    /** Discrete commands a lease may send per second, and how many at once (its own budget, apart from the library's). */
+    /** Discrete commands a lease may send per second, and how many at once (its own budget, apart from the input steps'). */
     public static final int COMMAND_RATE = 20, COMMAND_BURST = 20;
     /** Input silence after which a tool still pressed is lifted (plus the player's latency allowance). */
     private static final long HEARTBEAT_MS = 400L;
@@ -165,15 +165,17 @@ public final class WorkSessionManager {
     // ------------------------------------------------------------------------------------------------ granting and ending
 
     /**
-     * Grants {@code player} the station's lease (their previous one ends first). Refused while someone else holds it.
+     * Grants {@code player} a new lease on the station (any lease they held ends first, this station's included). Refused while
+     * someone else holds it.
      */
     @Nullable
     public static Lease acquire(ServerPlayer player, StationBlockEntity station) {
         GlobalPos key = GlobalPos.of(player.level().dimension(), station.getBlockPos());
         Lease existing = BY_STATION.get(key);
         if (existing != null && !existing.player.equals(player.getUUID())) return null;
-        if (existing != null) return existing;
-        release(player.getUUID(), player.server, null, false);
+        // Their lease elsewhere ends first; so does one here (using the station again while holding it: a client that lost its
+        // focus unheard), so the new visit starts with a new token and fresh input and command counters on both sides.
+        release(player.getUUID(), player.server, null);
         long now = Util.getMillis();
         int token;
         do token = RANDOM.nextInt(); while (token == 0);
@@ -188,10 +190,11 @@ public final class WorkSessionManager {
     }
 
     /**
-     * Ends {@code player}'s lease, if any: every tool lifts, the work stays as it is. {@code reason} is shown to the
-     * player; {@code closeScene} also ends their focus at the station (when the lease ends from the server's side).
+     * Ends {@code player}'s lease, if any: every tool lifts, the work stays as it is, and a stack the player was carrying on the
+     * cursor at the station goes back into their inventory (dropped at their feet only when it has no room). The client hears that
+     * the lease ended and leaves the station; {@code reason} is shown to the player.
      */
-    public static void release(UUID player, @Nullable MinecraftServer server, @Nullable Component reason, boolean closeScene) {
+    public static void release(UUID player, @Nullable MinecraftServer server, @Nullable Component reason) {
         Lease lease = BY_PLAYER.remove(player);
         if (lease == null) return;
         BY_STATION.remove(lease.station, lease);
@@ -204,10 +207,23 @@ public final class WorkSessionManager {
         }
         ServerPlayer online = server != null ? server.getPlayerList().getPlayer(player) : null;
         if (online != null) {
+            putAway(online);
             send(online, new WorkLeasePacket(lease.station.pos(), 0));
             if (reason != null) Feedback.fail(online, reason);
-            if (closeScene) JewelryStations.close(online);
         }
+    }
+
+    /**
+     * The stack on the cursor goes back into the inventory (where it fits; the rest drops at the player's feet, as when an
+     * inventory screen closes). Nothing for an empty cursor or while another container is open over the player's own inventory.
+     */
+    public static void putAway(ServerPlayer player) {
+        ItemStack carried = player.inventoryMenu.getCarried();
+        if (carried.isEmpty() || player.containerMenu != player.inventoryMenu) return;
+        player.inventoryMenu.setCarried(ItemStack.EMPTY);
+        if (player.isAlive() && !player.hasDisconnected()) player.getInventory().placeItemBackInInventory(carried);
+        else player.drop(carried, false);
+        player.inventoryMenu.broadcastChanges();
     }
 
     /** Lifts every tool off the station's work at once (no further grinding, squeezing or rubbing). */
@@ -230,55 +246,63 @@ public final class WorkSessionManager {
     // ------------------------------------------------------------------------------------------------ the ways out
 
     public static void onLogout(ServerPlayer player) {
-        release(player.getUUID(), player.server, null, false);
+        release(player.getUUID(), player.server, null);
         PREFERENCES.remove(player.getUUID());
     }
 
     public static void onDeath(ServerPlayer player) {
-        release(player.getUUID(), player.server, Feedback.message("session_interrupted"), true);
+        release(player.getUUID(), player.server, Feedback.message("session_interrupted"));
     }
 
     /** Damage or displacement: release contact and leave at once. */
     public static void onInterrupted(ServerPlayer player) {
         if (BY_PLAYER.containsKey(player.getUUID())) {
-            release(player.getUUID(), player.server, Feedback.message("work_interrupted"), true);
+            release(player.getUUID(), player.server, Feedback.message("work_interrupted"));
         }
     }
 
     public static void onStationRemoved(Level level, BlockPos pos) {
         Lease lease = leaseAt(level, pos);
         if (lease != null && level.getServer() != null) {
-            release(lease.player, level.getServer(), Feedback.message("station_missing"), true);
+            release(lease.player, level.getServer(), Feedback.message("station_missing"));
         }
     }
 
     public static void onStationUnloaded(Level level, BlockPos pos) {
         Lease lease = leaseAt(level, pos);
         if (lease != null && level.getServer() != null) {
-            release(lease.player, level.getServer(), Feedback.message("session_interrupted"), true);
+            release(lease.player, level.getServer(), Feedback.message("session_interrupted"));
         }
     }
 
     /** A datapack reload: active manipulation stops; work continues later with the parameters it was planned with. */
     public static void onReload(MinecraftServer server) {
-        for (Lease lease : all()) release(lease.player, server, Feedback.message("work_reloaded"), true);
+        for (Lease lease : all()) release(lease.player, server, Feedback.message("work_reloaded"));
     }
 
     public static void onServerStopping(MinecraftServer server) {
-        for (Lease lease : all()) release(lease.player, server, null, false);
+        for (Lease lease : all()) release(lease.player, server, null);
         BY_PLAYER.clear();
         BY_STATION.clear();
         PREFERENCES.clear();
     }
 
-    /** Heartbeat: a lease whose input went quiet while a tool was down gets that tool lifted. */
+    /**
+     * Heartbeat: a lease whose input went quiet while a tool was down gets that tool lifted, and a lease whose player can no longer
+     * work the station (carried off by water or a piston, the station's chunk gone) ends, twice a second, input or not.
+     */
     public static void tick(MinecraftServer server) {
         if (BY_PLAYER.isEmpty()) return;
         long now = Util.getMillis();
+        boolean check = server.getTickCount() % 10 == 0;
         for (Lease lease : all()) {
             ServerPlayer player = server.getPlayerList().getPlayer(lease.player);
             if (player == null) {
-                release(lease.player, server, null, false);
+                release(lease.player, server, null);
+                continue;
+            }
+            if (check && (!player.level().dimension().equals(lease.station.dimension()) || !StationAccess.mayWork(player, lease.station.pos()))) {
+                release(lease.player, server, Feedback.message("work_interrupted"));
                 continue;
             }
             int allowance = Math.min(Math.max(player.latency, 0), ServerConfig.get(ServerConfig.MAX_LATENCY_COMPENSATION_MS));

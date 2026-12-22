@@ -3,13 +3,12 @@ package com.otectus.immersivejewelry.client.workstation;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import com.otectus.immersivejewelry.ImmersiveJewelry;
+import com.otectus.immersivejewelry.client.workstation.scene.ClientStations;
+import com.otectus.immersivejewelry.client.workstation.scene.SceneDefinition;
 import com.otectus.immersivejewelry.config.ClientConfig;
 import com.otectus.immersivejewelry.workstation.station.JewelryStations;
 import com.otectus.immersivejewelry.workstation.station.SceneComfort;
-import com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat;
-import com.pockyl.diegesis.api.scene.SceneDefinition;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -18,160 +17,140 @@ import org.jetbrains.annotations.Nullable;
 
 import java.io.Reader;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * The workstations' Diegesis scenes. They are authored as Diegesis scene files under
- * {@code assets/immersive_jewelry/diegesis/stations/<station>.json} (the library's own scene format and schema, so resource
- * packs restyle them as usual), and registered as code scenes after this player's comfort options are applied
- * ({@link SceneComfort}: no zoom, instant transitions, reduced motion, calm loose items, the work lamp). They stay here rather
- * than under the library's auto-loaded {@code diegesis/scenes/}, which would bypass that transform. The library itself is
- * never asked to clear blocks or entities out of the view or to go over to neighbouring stations: the authored files turn
- * those off and the transform enforces it.
+ * The workstations' scenes: {@code assets/immersive_jewelry/workstations/<station>.json} (resource packs restyle them as usual),
+ * read with this player's comfort options applied ({@link SceneComfort}: no zoom, instant transitions, reduced motion, calm loose
+ * items, the work lamp) and handed to the stations ({@link ClientStations#registerScene}). A changed option rebuilds them at once,
+ * the scene of the station in use included. A scene that cannot be read leaves its station without one: using the block then
+ * says so, and everything on it stays put.
  */
-public final class SceneLoader extends SimplePreparableReloadListener<Map<ResourceLocation, JsonObject>> {
+public final class SceneLoader extends SimplePreparableReloadListener<Map<ResourceLocation, SceneLoader.Source>> {
     public static final SceneLoader INSTANCE = new SceneLoader();
-    private static final String DIR = "diegesis/stations/";
-    private Map<ResourceLocation, JsonObject> authored = Map.of();
+    private static final String DIR = "workstations/";
+    static final List<ResourceLocation> STATIONS = List.of(JewelryStations.WHEEL_ID, JewelryStations.BENCH_ID);
 
-    @Override
-    protected Map<ResourceLocation, JsonObject> prepare(ResourceManager manager, ProfilerFiller profiler) {
-        Map<ResourceLocation, JsonObject> out = new HashMap<>();
-        for (ResourceLocation station : new ResourceLocation[]{JewelryStations.WHEEL_ID, JewelryStations.BENCH_ID}) {
-            ResourceLocation file = new ResourceLocation(station.getNamespace(), DIR + station.getPath() + ".json");
-            manager.getResource(file).ifPresent(resource -> {
-                try (Reader reader = resource.openAsReader()) {
-                    out.put(station, JsonParser.parseReader(reader).getAsJsonObject());
-                } catch (Exception e) {
-                    ImmersiveJewelry.LOGGER.error("Could not read workstation scene {}", file, e);
-                }
-            });
-        }
-        return out;
-    }
+    record Source(@Nullable JsonObject json, String problem) {}
 
-    @Override
-    protected void apply(Map<ResourceLocation, JsonObject> loaded, ResourceManager manager, ProfilerFiller profiler) {
-        authored = loaded;
-        refresh();
-    }
-
+    private Map<ResourceLocation, Source> authored = Map.of();
+    private final Map<ResourceLocation, SceneDefinition> built = new HashMap<>();
+    private final Map<ResourceLocation, String> problems = new HashMap<>();
     @Nullable
     private SceneComfort.Options registered;
 
-    /**
-     * Registers both scenes again with the current options (after a resource reload or an options change). Returns whether
-     * the options the scenes are built from changed since they were last registered (the working side is not one of them: it
-     * is applied live).
-     */
+    @Override
+    protected Map<ResourceLocation, Source> prepare(ResourceManager manager, ProfilerFiller profiler) {
+        Map<ResourceLocation, Source> out = new HashMap<>();
+        for (ResourceLocation station : STATIONS) {
+            ResourceLocation file = new ResourceLocation(station.getNamespace(), DIR + station.getPath() + ".json");
+            var resource = manager.getResource(file);
+            if (resource.isEmpty()) {
+                ImmersiveJewelry.LOGGER.warn("Missing workstation scene {}", file);
+                out.put(station, new Source(null, "missing " + file));
+                continue;
+            }
+            try (Reader reader = resource.get().openAsReader()) {
+                out.put(station, new Source(JsonParser.parseReader(reader).getAsJsonObject(), ""));
+            } catch (java.io.IOException | RuntimeException e) {
+                ImmersiveJewelry.LOGGER.error("Could not read workstation scene {}", file, e);
+                out.put(station, new Source(null, "unreadable " + file));
+            }
+        }
+        return Map.copyOf(out);
+    }
+
+    @Override
+    protected void apply(Map<ResourceLocation, Source> loaded, ResourceManager manager, ProfilerFiller profiler) {
+        authored = loaded;
+        rebuild();
+    }
+
+    /** The client options changed: rebuilds the scenes when an option they depend on did; true when one did. */
     public boolean refresh() {
         SceneComfort.Options now = options();
-        boolean changed = registered != null && !registered.equals(now);
-        registered = now;
-        if (!DiegesisAccess.ready()) return changed;
+        if (now.equals(registered)) return false;
+        rebuild();
+        return true;
+    }
+
+    private void rebuild() {
+        SceneComfort.Options options = options();
+        registered = options;
         built.clear();
-        authored.forEach((station, json) -> {
-            Built scene = build(station, json);
-            if (scene != null && DiegesisAccess.registerScene(station, scene.definition())) built.put(station, scene);
-        });
-        return changed;
-    }
-
-    /** A scene as registered: at which {@link SceneComfort.Fallback} level, and whether the drawer and the jar slots are in it. */
-    record Built(SceneDefinition definition, SceneComfort.Fallback level, boolean placing, boolean jarSlots) {}
-
-    private final Map<ResourceLocation, Built> built = new HashMap<>();
-    /** Simplified scenes already reported (an options change rebuilds the scenes; the warning is said once a session). */
-    private static final java.util.Set<String> WARNED = new java.util.HashSet<>();
-
-    /**
-     * The scene with this player's options, at the first fallback level the installed Diegesis reads (the authored one with the
-     * tested release). A level below the authored one is logged, with what the library refused; with no level
-     * read the station gets no scene (it then says so when opened), and nothing else is affected. Each simplification is
-     * logged once a session.
-     */
-    @Nullable
-    private static Built build(ResourceLocation station, JsonObject authoredJson) {
-        String firstError = null;
-        for (SceneComfort.Fallback level : SceneComfort.Fallback.values()) {
-            JsonObject json = SceneComfort.fallback(SceneComfort.apply(authoredJson.deepCopy(), options()), level);
-            var result = SceneDefinition.CODEC.parse(JsonOps.INSTANCE, json);
-            if (result.result().isPresent() && result.error().isEmpty()) {
-                if (level != SceneComfort.Fallback.AUTHORED && WARNED.add(station + "@" + level)) {
-                    ImmersiveJewelry.LOGGER.warn("Immersive Jewelry: Diegesis {} cannot read workstation scene {} as written ({}); using it simplified to {}",
-                            DiegesisCompat.installedVersion(), station, firstError, level);
+        problems.clear();
+        for (ResourceLocation station : STATIONS) {
+            Source source = authored.get(station);
+            SceneDefinition scene = null;
+            if (source == null || source.json() == null) {
+                problems.put(station, source == null ? "scene not loaded" : source.problem());
+            } else {
+                try {
+                    scene = SceneDefinition.parse(SceneComfort.apply(source.json().deepCopy(), options));
+                    built.put(station, scene);
+                } catch (RuntimeException e) {
+                    problems.put(station, e.getMessage() == null ? e.toString() : e.getMessage());
+                    ImmersiveJewelry.LOGGER.error("Could not build workstation scene {}", station, e);
                 }
-                boolean jars = false;
-                if (json.has("nodes")) {
-                    for (var n : json.getAsJsonArray("nodes")) jars |= n.getAsJsonObject().has("slot");
-                }
-                return new Built(result.result().get(), level, json.has("placing"), jars);
             }
-            if (firstError == null) firstError = result.error().map(e -> e.message()).orElse("?");
+            ClientStations.get().registerScene(station, scene);
         }
-        ImmersiveJewelry.LOGGER.error("Immersive Jewelry: Diegesis {} cannot read workstation scene {} even at its simplest ({}); that station"
-                + " opens without its scene", DiegesisCompat.installedVersion(), station, firstError);
-        return null;
     }
 
-    /** Whether a station's scene is registered. */
+    /** Whether a station's scene is there. */
     public boolean hasScene(ResourceLocation station) {
         return built.containsKey(station);
     }
 
-    /** Whether the bench's registered scene has the drawer's physical surfaces (else the drawer is a list). */
+    /** Why a station has no scene ("" when it has one). */
+    public String problem(ResourceLocation station) {
+        return problems.getOrDefault(station, built.containsKey(station) ? "" : "scene not loaded");
+    }
+
+    /** Whether the bench's scene has the drawer's surfaces (else the drawer is its list). */
     public boolean hasPlacing(ResourceLocation station) {
-        Built scene = built.get(station);
-        return scene != null && scene.placing();
+        SceneDefinition scene = built.get(station);
+        return scene != null && scene.placing() != null;
     }
 
-    /** Whether the bench's registered scene shows the jars as library slots (else Jewelry's own clicks move their stacks). */
+    /** Whether the bench's scene shows the jars as slots (else Jewelry's own clicks and placements move their stacks). */
     public boolean hasJarSlots(ResourceLocation station) {
-        Built scene = built.get(station);
-        return scene != null && scene.jarSlots();
+        SceneDefinition scene = built.get(station);
+        if (scene == null) return false;
+        for (SceneDefinition.Node node : scene.nodes()) if (node.slot() != null) return true;
+        return false;
     }
 
-    /** The fallback level a station's scene is registered at, or null without a scene. */
-    @Nullable
-    public SceneComfort.Fallback level(ResourceLocation station) {
-        Built scene = built.get(station);
-        return scene == null ? null : scene.level();
-    }
-
-    /** This player's presentation options, as the comfort transform takes them, and what of the library can be used. */
+    /** This player's presentation options, as the comfort transform takes them. */
     static SceneComfort.Options options() {
-        boolean storage = com.otectus.immersivejewelry.workstation.station.JewelryStations.nativeStorage();
         return new SceneComfort.Options(ClientConfig.get(ClientConfig.NO_ZOOM), ClientConfig.get(ClientConfig.INSTANT_TRANSITIONS),
-                ClientConfig.get(ClientConfig.REDUCED_MOTION), ClientConfig.calmLooseItems(), ClientConfig.get(ClientConfig.WORK_LAMP),
-                storage && DiegesisCompat.has(DiegesisCompat.Feature.DRAWER_MOTION), storage);
+                ClientConfig.get(ClientConfig.REDUCED_MOTION), ClientConfig.calmLooseItems(), ClientConfig.get(ClientConfig.WORK_LAMP));
     }
 
-    /**
-     * The plane the camera is mirrored across for this player ({@code StationView.mirrorCamera}): the block's middle for the
-     * left working side, none (NaN) for the authored right side.
-     */
+    /** The plane the camera is mirrored across for this player: the block's middle for the left working side, none (NaN) else. */
     public static float mirrorPlane() {
-        if (!DiegesisCompat.has(DiegesisCompat.Feature.CAMERA_MIRROR)) return Float.NaN;
         return ClientConfig.get(ClientConfig.WORKING_SIDE) == ClientConfig.WorkingSide.LEFT ? 8F : Float.NaN;
     }
 
     /**
      * The camera a station's scene is seen through now (position and target in scene pixels), for mapping pointer motion: the
-     * authored shot, reflected across {@code mirror} (x' = 2p - x, NaN: as authored) when the library mirrors it.
+     * authored shot, reflected across {@code mirror} (x' = 2p - x; NaN: as authored).
      */
     @Nullable
     public float[] camera(ResourceLocation station, float mirror) {
-        float[] authored = camera(station);
-        if (authored == null || !Float.isFinite(mirror)) return authored;
-        authored[0] = 2F * mirror - authored[0];
-        authored[3] = 2F * mirror - authored[3];
-        return authored;
+        float[] authoredShot = camera(station);
+        if (authoredShot == null || !Float.isFinite(mirror)) return authoredShot;
+        authoredShot[0] = 2F * mirror - authoredShot[0];
+        authoredShot[3] = 2F * mirror - authoredShot[3];
+        return authoredShot;
     }
 
     /** The authored camera of a station's scene (position and target in scene pixels). */
     @Nullable
     public float[] camera(ResourceLocation station) {
-        JsonObject json = authored.get(station);
+        Source source = authored.get(station);
+        JsonObject json = source == null ? null : source.json();
         if (json == null || !json.has("camera")) return null;
         JsonObject camera = json.getAsJsonObject("camera");
         if (!camera.has("position") || !camera.has("target")) return null;

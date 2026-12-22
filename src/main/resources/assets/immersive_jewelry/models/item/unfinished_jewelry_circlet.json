@@ -1,8 +1,14 @@
 {
-  "parent": "minecraft:item/generated",
+  "loader": "immersive_jewelry:masked_item",
+  "parent": "immersive_jewelry:item/jewelry_display",
+  "gui_light": "front",
   "textures": {
-    "layer0": "immersive_jewelry:item/blank/circlet_frame",
-    "layer1": "immersive_jewelry:item/blank/circlet_frame_highlight",
-    "layer2": "immersive_jewelry:item/unfinished_tag"
+    "layer0": "immersive_jewelry:item/circlet/frame",
+    "layer1": "immersive_jewelry:item/circlet/highlight",
+    "layer2": "immersive_jewelry:item/palette/unfinished_jewelry_circlet/tag",
+    "layer3": "immersive_jewelry:item/palette/unfinished_jewelry_circlet/m0",
+    "layer4": "immersive_jewelry:item/palette/unfinished_jewelry_circlet/m1",
+    "layer5": "immersive_jewelry:item/palette/circlet/m3",
+    "particle": "immersive_jewelry:item/palette/unfinished_jewelry_circlet/particle"
   }
 }

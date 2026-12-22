@@ -1,0 +1,20 @@
+{
+  "name": "book.immersive_jewelry.title",
+  "landing_text": "book.immersive_jewelry.landing",
+  "subtitle": "book.immersive_jewelry.subtitle",
+  "version": 1,
+  "use_resource_pack": true,
+  "i18n": true,
+  "dont_generate_book": true,
+  "custom_book_item": "immersive_jewelry:jewelers_handbook",
+  "model": "immersive_jewelry:jewelers_handbook",
+  "show_progress": false,
+  "pause_game": false,
+  "use_blocky_font": false,
+  "book_texture": "immersive_jewelry:textures/gui/handbook_book.png",
+  "filler_texture": "immersive_jewelry:textures/gui/handbook_filler.png",
+  "text_color": "17131A",
+  "header_color": "4A2E20",
+  "nameplate_color": "E8C55A",
+  "creative_tab": "none"
+}

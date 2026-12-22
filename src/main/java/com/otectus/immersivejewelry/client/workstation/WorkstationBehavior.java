@@ -1,13 +1,15 @@
 package com.otectus.immersivejewelry.client.workstation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.client.workstation.render.Geo;
 import com.otectus.immersivejewelry.config.ClientConfig;
-import com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat;
 import com.otectus.immersivejewelry.workstation.WorkCommand;
 import com.otectus.immersivejewelry.workstation.sim.WorkSample;
-import com.pockyl.diegesis.api.client.StationBehavior;
-import com.pockyl.diegesis.api.client.StationView;
+import com.otectus.immersivejewelry.client.workstation.scene.FocusScreen;
+import com.otectus.immersivejewelry.client.workstation.scene.ScreenOverlay;
+import com.otectus.immersivejewelry.client.workstation.scene.StationBehavior;
+import com.otectus.immersivejewelry.client.workstation.scene.StationView;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -33,25 +35,24 @@ import java.util.WeakHashMap;
  * frontend. A behaviour exists for every station shown on this client (worked by us, worked by someone else, or idle
  * near us) and draws all of them the same way from the synced state; only the operator's adds prediction and input.
  *
- * <p>Keys (Diegesis 1.0.0-beta.11): with nothing laid over the scene, a key reaches the station through the library's own
- * {@link #onKey} hook, before the library's keys; the station takes what it uses, and a key it has no use for may look up the
- * stack under the cursor in a recipe viewer. While one of the station's overlays is open (the folio, the loupe's notes, the
- * drawer's list) the library offers no keys at all, so {@code WorkstationClient} hands them to {@link #overlayKey} /
- * {@link #overlayChar} from Forge's screen events instead; releases always come that way (the library has no release hook).
- * A held key's repeats never run a one-shot action twice: only the press that started it does, and its repeats are swallowed
- * when it was taken.</p>
+ * <p>Keys: with nothing laid over the scene, a key reaches the station through {@link #onKey}, before the screen's own keys;
+ * the station takes what it uses, and a key it has no use for may look up the stack under the pointer in a recipe viewer. While
+ * one of the station's overlays is open (the folio, the loupe's notes, the drawer's list) {@code WorkstationClient} hands the
+ * keys to {@link #overlayKey} / {@link #overlayChar} from Forge's screen events, before the screen; releases always come that
+ * way. A held key's repeats never run a one-shot action twice: only the press that started it does, and its repeats are
+ * swallowed when it was taken.</p>
  *
  * <p>Camera side: the player's working side mirrors the camera across the block's middle ({@code StationView.mirrorCamera});
  * pointer mapping is always rebuilt from the camera actually used ({@link #cameraChanged}). A change of side waits until no
  * tool is pressed, lets everything go, then switches.</p>
  */
 abstract class WorkstationBehavior implements StationBehavior {
-    private static final Map<StationView, WorkstationBehavior> BY_VIEW = new WeakHashMap<>();
+    private static final Map<StationView, java.lang.ref.WeakReference<WorkstationBehavior>> BY_VIEW = new WeakHashMap<>();
 
     protected final StationView view;
     protected final BlockPos pos;
     protected final InputRecorder recorder = new InputRecorder();
-    /** The scene node under the cursor (Diegesis' hover), also while a stack is carried over a node that takes items. */
+    /** The scene node under the pointer, also while a stack is carried over a node that takes items. */
     @Nullable
     protected String hovered;
     private Component lastHint = Component.empty();
@@ -68,12 +69,13 @@ abstract class WorkstationBehavior implements StationBehavior {
     protected WorkstationBehavior(StationView view) {
         this.view = view;
         this.pos = view.pos().immutable();
-        BY_VIEW.put(view, this);
+        BY_VIEW.put(view, new java.lang.ref.WeakReference<>(this));
     }
 
     @Nullable
     static WorkstationBehavior of(StationView view) {
-        return BY_VIEW.get(view);
+        var reference = BY_VIEW.get(view);
+        return reference == null ? null : reference.get();
     }
 
     /** Whether this client operates the station (holds its lease and works here now). */
@@ -85,19 +87,15 @@ abstract class WorkstationBehavior implements StationBehavior {
 
     @Override
     public void onSceneReady(StationView view) {
-        view.node("work").ifPresent(node -> node.setPainter(this::paint));
+        var work = view.node("work").orElseThrow(() -> new IllegalStateException("missing workstation work node"));
+        work.setPainter(this::paint);
         applyMirror();
     }
 
     /** Sets the player's working side on the view and rebuilds the pointer mapping for it. */
     protected void applyMirror() {
-        float plane = SceneLoader.mirrorPlane();
-        mirror = Float.NaN;
-        // A Diegesis without mirroring keeps the authored side; the mapping then follows the authored camera.
-        DiegesisCompat.run(DiegesisCompat.Feature.CAMERA_MIRROR, "the working side", () -> {
-            view.mirrorCamera(plane);
-            mirror = view.cameraMirror();
-        });
+        view.mirrorCamera(SceneLoader.mirrorPlane());
+        mirror = view.cameraMirror();
         cameraChanged();
     }
 
@@ -113,9 +111,17 @@ abstract class WorkstationBehavior implements StationBehavior {
 
     private void paint(PoseStack pose, MultiBufferSource buffers, int light) {
         net.minecraft.world.level.block.entity.BlockEntity entity = view.level().getBlockEntity(pos);
-        com.otectus.immersivejewelry.client.presentation.geo.JewelryRigs.drawing(
-                entity instanceof com.otectus.immersivejewelry.blockentity.StationBlockEntity station ? station : null,
-                () -> draw(new Geo(pose, buffers, light), Minecraft.getInstance().getFrameTime()));
+        // A tool or item renderer can fail several transforms deep: the caller's stack is returned as it was, also when the
+        // failure turns the behaviour off.
+        PoseStack.Pose caller = pose.last();
+        pose.pushPose();
+        try {
+            com.otectus.immersivejewelry.client.presentation.geo.JewelryRigs.drawing(
+                    entity instanceof com.otectus.immersivejewelry.blockentity.StationBlockEntity station ? station : null,
+                    () -> draw(new Geo(pose, buffers, light), Minecraft.getInstance().getFrameTime()));
+        } finally {
+            while (pose.last() != caller && !pose.clear()) pose.popPose();
+        }
     }
 
     /** Draws the station's moving parts and work in scene pixels (north-facing block space). */
@@ -128,22 +134,27 @@ abstract class WorkstationBehavior implements StationBehavior {
         releaseAll();
         forgetKeys();
         applyMirror();
-        // The compact drawer lists what this station can use, unless the player wants everything there.
+        // The inventory strip lists what this station can use, unless the player wants everything there.
         view.setInventoryFilter(stack -> ClientConfig.get(ClientConfig.DRAWER_SHOWS_EVERYTHING) || usable(stack));
-        if (!SceneLoader.INSTANCE.hasScene(stationId())) {
-            // The installed Diegesis could not read even the simplest scene: say so; the work is kept, Escape leaves.
-            Minecraft.getInstance().gui.getChat().addMessage(Component.translatable("workstation.immersive_jewelry.no_scene",
-                    DiegesisCompat.installedVersion()).withStyle(net.minecraft.ChatFormatting.GOLD));
-        }
+        onLeaseGranted();
     }
 
+    /** This player leaves: the last samples go out (the lease is still held), then nothing of this visit is kept. */
     @Override
     public void onClose(StationView view) {
         releaseAll();
         forgetKeys();
         flush(true);
-        view.loopSound("work", null, 0F, 1F);
-        view.loopSound("motor", null, 0F, 1F);
+        discardInput();
+        stopSounds();
+    }
+
+    final void stopSounds() {
+        try {
+            view.loopSound("work", null, 0F, 1F);
+        } finally {
+            view.loopSound("motor", null, 0F, 1F);
+        }
     }
 
     @Override
@@ -189,7 +200,7 @@ abstract class WorkstationBehavior implements StationBehavior {
     }
 
     protected void command(WorkCommand command, CompoundTag args) {
-        WorkstationClient.command(pos, workId(), command, args);
+        if (operating()) WorkstationClient.command(pos, workId(), command, args);
     }
 
     protected void command(WorkCommand command) {
@@ -204,17 +215,24 @@ abstract class WorkstationBehavior implements StationBehavior {
         releaseAll();
     }
 
-    void onLeaseEnded() {
+    /** Local-only cleanup: held input, keys, the recorder and the cue go; nothing is flushed. */
+    void discardInput() {
         releaseAll();
         forgetKeys();
+        recorder.reset();
+        cue = null;
+        hovered = null;
     }
 
-    /** The client options changed while working here: let go, and say that scene options show on the next visit. */
+    void showOverlay(@Nullable ScreenOverlay overlay) {
+        view.showOverlay(overlay);
+    }
+
+    /** The client options changed while working here (the scene is rebuilt with them at once): let go of everything held. */
     void onOptionsChanged() {
         releaseAll();
         forgetKeys();
         flush(true);
-        if (operating()) view.showCaption(Component.translatable("workstation.immersive_jewelry.cue.options_next_visit"), 3F);
     }
 
     /** Forgets which keys are down (a child screen, focus lost, the lease or the station ended). */
@@ -224,16 +242,15 @@ abstract class WorkstationBehavior implements StationBehavior {
     }
 
     /**
-     * A key went down with nothing laid over the scene (Diegesis' hook, before its own keys). Taken: a key this station uses
-     * now, or one a recipe viewer looks up the stack under the cursor with. A repeat runs nothing; it is swallowed when the
-     * press was taken.
+     * A key went down with nothing laid over the scene (before the screen's own keys). Taken: a key this station uses now, or one
+     * a recipe viewer looks up the stack under the pointer with. A repeat runs nothing; it is swallowed when the press was taken.
      */
     @Override
     public boolean onKey(StationView view, int key, int scan, int modifiers) {
         return stationKey(key, scan, modifiers);
     }
 
-    /** A key for the station with nothing laid over the scene: from {@link #onKey}, or Forge's event with a Diegesis without it. */
+    /** A key for the station with nothing laid over the scene. */
     boolean stationKey(int key, int scan, int modifiers) {
         if (!operating()) return false;
         if (!down.add(key)) return taken.contains(key);
@@ -244,12 +261,6 @@ abstract class WorkstationBehavior implements StationBehavior {
         }
         if (took) taken.add(key);
         return took;
-    }
-
-    /** No field to type into while nothing is laid over the scene: characters stay the library's. */
-    @Override
-    public boolean onChar(StationView view, char character, int modifiers) {
-        return false;
     }
 
     /** Whether one of this station's overlays is open (it then gets the keys through {@link #overlayKey}). */
@@ -296,9 +307,8 @@ abstract class WorkstationBehavior implements StationBehavior {
     }
 
     /**
-     * The mouse wheel over the scene, offered first to the station (Diegesis gives it to an open overlay instead, and not
-     * during a stroke or over the drawer): {@code node} is the one under the cursor, {@code amount} positive away from the
-     * player.
+     * The mouse wheel over the scene, offered first to the station (an open overlay takes it instead, and nothing does during a
+     * stroke or over the inventory strip): {@code node} is the one under the pointer, {@code amount} positive away from the player.
      */
     @Override
     public boolean onScroll(StationView view, @Nullable String node, double amount) {
@@ -323,10 +333,10 @@ abstract class WorkstationBehavior implements StationBehavior {
         return ItemStack.EMPTY;
     }
 
-    /** What is under the cursor: the drawer's stack there, or the station's own stack at the hovered node. */
+    /** What is under the pointer: a stack of the inventory strip, a jar or the drawer, or the station's own stack at the hovered node. */
     ItemStack stackUnderCursor() {
-        ItemStack inDrawer = DiegesisAccess.hoveredStack();
-        if (!inDrawer.isEmpty()) return inDrawer;
+        ItemStack listed = FocusScreen.hoveredStack();
+        if (!listed.isEmpty()) return listed;
         return hovered == null ? ItemStack.EMPTY : shownStack(hovered);
     }
 
@@ -336,9 +346,9 @@ abstract class WorkstationBehavior implements StationBehavior {
         return player == null || !operating() ? ItemStack.EMPTY : player.containerMenu.getCarried();
     }
 
-    /** The colour of a placement hint: the guide's gold, or yellow in high contrast. */
+    /** The colour of a placement hint: Section 5.1 brass gold, or luminous glint in high contrast. */
     protected static int hintColor() {
-        return ClientConfig.get(ClientConfig.HIGH_CONTRAST_MINIGAMES) ? 0xC0FFFF00 : 0x90F4D27A;
+        return ClientConfig.get(ClientConfig.HIGH_CONTRAST_MINIGAMES) ? JewelryPalette.GUIDE_BENCH_HC : JewelryPalette.GUIDE_BENCH;
     }
 
     // ------------------------------------------------------------------------------------------------ hints, cues, sound
@@ -397,7 +407,7 @@ abstract class WorkstationBehavior implements StationBehavior {
     protected void burst(ResourceLocation effect, Vector3f at, Vector3f velocity, float spread, int count, int color) {
         float density = particles();
         if (effect.equals(WorkEffects.GLINT)) density *= (float) ClientConfig.get(ClientConfig.GEM_SPARKLE_INTENSITY);
-        int scaled = Math.round(count * density);
+        int scaled = Math.min(count, Math.round(count * density));
         if (scaled > 0) view.spawnParticles(effect, at, velocity, spread, scaled, color);
     }
 

@@ -39,10 +39,11 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = SmokeTestAgent.MOD_ID, value = Dist.CLIENT)
 public final class WorkstationBenchmark {
     private static final String LABEL = System.getenv("IJ_WORKSTATION_BENCHMARK");
-    private static final String[] SCENES = {"empty", "bench_empty", "bench_occupied", "wheel_empty", "wheel_occupied",
+    private static final boolean ROWS = System.getenv("IJ_BENCHMARK_ROWS") != null;
+    private static final String[] SCENES = ROWS ? new String[]{"idle_1","active_1","idle_2","active_2","idle_3","active_3"} : new String[]{"empty", "bench_empty", "bench_occupied", "wheel_empty", "wheel_occupied",
             "wheel_working", "workshop_idle", "workshop_working", "workshop_approach", "workshop_circle"};
     private static final BlockPos BASE = new BlockPos(0, -60, 0);
-    private static final int WARMUP = 100, SAMPLE = 120;
+    private static final int WARMUP = 100, SAMPLE = ROWS ? 1200 : 120;
     private static final List<Double> cpu = new ArrayList<>(), frames = new ArrayList<>(), gpu = new ArrayList<>();
     private static final Map<String, Object> result = new LinkedHashMap<>(), scenes = new LinkedHashMap<>();
     private static int scene = -1, ticks, frame, queryStart, queryEnd;
@@ -67,7 +68,7 @@ public final class WorkstationBenchmark {
             result.put("opengl", GL11.glGetString(GL11.GL_VERSION));
             result.put("gpu_timer_supported", GL.getCapabilities().OpenGL33 || GL.getCapabilities().GL_ARB_timer_query);
             result.put("resolution", mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight());
-            result.put("settings", "vsync off; unlimited FPS (260 slider maximum); render 8; simulation 5; seed 20260925; 5s warmup + 6s sample per scene");
+            result.put("settings", "vsync off; unlimited FPS (260 slider maximum); render 8; simulation 5; seed 20260925; 5s warmup + " + SAMPLE / 20 + "s sample per scene");
             result.put("graphics", mc.options.graphicsMode().get().toString());
             result.put("mipmaps", mc.options.mipmapLevels().get());
             if (GL.getCapabilities().OpenGL33 || GL.getCapabilities().GL_ARB_timer_query) {
@@ -81,7 +82,7 @@ public final class WorkstationBenchmark {
         // Keep desktop mouse motion and key state out of the comparison.
         mc.mouseHandler.releaseMouse();
         net.minecraft.client.KeyMapping.releaseAll();
-        if (scene < 8) camera(mc, 0, scene >= 6 ? 10 : 3, 0, scene >= 6 ? 28 : 30);
+        if (scene < 8) camera(mc, 0, ROWS || scene >= 6 ? 10 : 3, 0, ROWS || scene >= 6 ? 28 : 30);
         if (ticks == WARMUP) { sampling = true; previousFrame = 0; }
         if (scene >= 8 && ticks >= WARMUP) {
             double t = (ticks - WARMUP) / (double) SAMPLE;
@@ -144,7 +145,7 @@ public final class WorkstationBenchmark {
             return;
         }
         ticks = 0;
-        int selected = scene;
+        int selected = ROWS ? 6 + scene % 2 : scene;
         mc.getSingleplayerServer().execute(() -> {
             var server = mc.getSingleplayerServer();
             var level = server.overworld();
@@ -184,7 +185,7 @@ public final class WorkstationBenchmark {
     }
 
     private static void camera(Minecraft mc, double x, double z, float yaw, float pitch) {
-        mc.player.setPos(.5 + x, BASE.getY() + (scene >= 6 ? 4 : 1), .5 + z);
+        mc.player.setPos(.5 + x, BASE.getY() + (ROWS || scene >= 6 ? 4 : 1), .5 + z);
         mc.player.xo = mc.player.getX(); mc.player.yo = mc.player.getY(); mc.player.zo = mc.player.getZ();
         mc.player.setYRot(180 + yaw); mc.player.yRotO = 180 + yaw;
         mc.player.setXRot(pitch); mc.player.xRotO = pitch;

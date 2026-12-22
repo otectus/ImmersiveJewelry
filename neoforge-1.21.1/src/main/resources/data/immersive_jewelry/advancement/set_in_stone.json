@@ -1,0 +1,48 @@
+{
+  "parent": "immersive_jewelry:bench",
+  "display": {
+    "icon": {
+      "id": "immersive_jewelry:ring",
+      "components": {
+        "immersive_jewelry:jewelry_data": {
+          "form": "immersive_jewelry:ring",
+          "metal": {
+            "id": "minecraft:gold",
+            "color": 15910209
+          },
+          "gems": [
+            {
+              "gem": "immersive_jewelry:ruby",
+              "size": 1.0,
+              "original_size": 1.2,
+              "natural": 0.8,
+              "inclusions": 0.1,
+              "cut": "immersive_jewelry:brilliant",
+              "cut_quality": 0.9
+            }
+          ],
+          "finish": "immersive_jewelry:polished",
+          "smithing_quality": 0.9,
+          "setting_quality": 0.9,
+          "workmanship": 0.9,
+          "integrity": 1.0
+        }
+      }
+    },
+    "title": {
+      "translate": "advancements.immersive_jewelry.set_in_stone.title"
+    },
+    "description": {
+      "translate": "advancements.immersive_jewelry.set_in_stone.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "code": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

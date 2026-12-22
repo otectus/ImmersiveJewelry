@@ -44,5 +44,18 @@ public enum WorkCommand {
      * Bench: move exactly the stones design {@code Design} still needs into the tray: of gem {@code Gem} (optional), preferred
      * inventory slots {@code Prefer} first, staged stones too with {@code FromStaging}. The server counts and chooses.
      */
-    PREPARE
+    PREPARE,
+    // Added in protocol 7 (1.3.2): the bench's jars and drawer, and the cursor, without Diegesis.
+    /**
+     * Bench: a slot gesture on a jar or a staged stack ({@link BenchStorage}): {@code Group} supply or staging, {@code Index},
+     * {@code Button} 0 or 1, {@code Kind} pickup, quick (shift-click), gather (double click), wheel ({@code Amount}) or spread
+     * ({@code Targets}); {@code Gen} optional.
+     */
+    SLOT,
+    /** Bench: put {@code Count} (0 = all) of the carried stack into the open drawer at {@code X}, {@code Z}, {@code Turn}. */
+    STAGE_AT,
+    /** Bench: move or turn staged stack {@code Index} to {@code X}, {@code Z}, {@code Turn}; {@code Gen} optional. */
+    STAGE_POSE,
+    /** Either station: the stack carried on the cursor goes back into the inventory. */
+    PUT_AWAY
 }

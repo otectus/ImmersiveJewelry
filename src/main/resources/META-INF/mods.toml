@@ -26,13 +26,6 @@ Jewelry is made, not crafted. Cut rough stones on the Lapidary Wheel, forge the 
     ordering="NONE"
     side="BOTH"
 
-[[dependencies.${mod_id}]]
-    modId="diegesis"
-    mandatory=true
-    versionRange="${diegesis_version_range}"
-    ordering="AFTER"
-    side="BOTH"
-
 # The Jeweler's Handbook is a Patchouli book (registered from data on both sides).
 [[dependencies.${mod_id}]]
     modId="patchouli"

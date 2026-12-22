@@ -23,32 +23,37 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The Jeweler's Bench: walk up with a frame, a carrier, stones, supplies or pliers to put them on the bench; sneak-use
  * with an empty hand to take things (packing committed work into a carrier). Using it otherwise opens the station
- * scene, where pieces are designed, set, finished and reworked by hand (see {@code workstation.BenchOperations}).
+ * station, where pieces are designed, set, finished and reworked by hand (see {@code workstation.BenchOperations}).
  * The Jeweler's workstation.
  */
 public class JewelersBenchBlock extends StationBlock {
 
     public JewelersBenchBlock(Properties properties) {
         super(properties, Shapes.or(
-                Block.box(0, 11, 4.5, 16, 14, 15),
-                Block.box(0, 11, 1, 5.5, 14, 4.5),
-                Block.box(10.5, 11, 1, 16, 14, 4.5),
-                Block.box(6.5, 12.65, -0.25, 9.5, 13.45, 4.5),
-                Block.box(1, 0, 2, 3, 11, 4),
-                Block.box(13, 0, 2, 15, 11, 4),
-                Block.box(1, 0, 12, 3, 11, 14),
-                Block.box(13, 0, 12, 15, 11, 14),
-                Block.box(3, 8, 8, 13, 11, 14),
-                Block.box(4.15, 7.5, 1.5, 11.85, 8.8, 6.5),
+                Block.box(0, 11, 5, 16, 14, 16),
+                Block.box(0, 11, 1, 5, 14, 5),
+                Block.box(11, 11, 1, 16, 14, 5),
+                Block.box(0, 14, 15, 16, 15, 16),
+                Block.box(6.5, 12.5, 0, 9.5, 13.5, 5),
+                Block.box(1, 0, 1, 4, 1, 4),
+                Block.box(12, 0, 1, 15, 1, 4),
+                Block.box(1, 0, 12, 4, 1, 15),
+                Block.box(12, 0, 12, 15, 1, 15),
+                Block.box(1.5, 1, 1.5, 3.5, 11, 3.5),
+                Block.box(12.5, 1, 1.5, 14.5, 11, 3.5),
+                Block.box(1.5, 1, 12.5, 3.5, 11, 14.5),
+                Block.box(12.5, 1, 12.5, 14.5, 11, 14.5),
+                Block.box(3, 8, 8, 13, 11, 15),
+                Block.box(4.5, 7.5, 1.5, 11.5, 8.5, 7.5),
                 Block.box(3, 14, 12.6, 13.2, 14.6, 14.8),
                 Block.box(12.4, 14, 5.2, 15.4, 14.5, 9.2),
-                Block.box(6.2, 14, 6.6, 9.8, 15.5, 8.8)));
+                Block.box(5.6, 14, 6.8, 10.4, 15.5, 9.2)));
     }
 
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return JewelersBenchBlockEntity.create(pos, state);
+        return new JewelersBenchBlockEntity(pos, state);
     }
 
     @Nullable

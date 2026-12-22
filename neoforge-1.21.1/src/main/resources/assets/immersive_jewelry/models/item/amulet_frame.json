@@ -1,0 +1,13 @@
+{
+  "loader": "immersive_jewelry:masked_item",
+  "parent": "immersive_jewelry:item/jewelry_display",
+  "gui_light": "front",
+  "textures": {
+    "layer0": "immersive_jewelry:item/blank/amulet_frame",
+    "layer1": "immersive_jewelry:item/blank/amulet_frame_highlight",
+    "layer2": "immersive_jewelry:item/palette/amulet/m0",
+    "layer3": "immersive_jewelry:item/amulet/recess",
+    "layer4": "immersive_jewelry:item/palette/amulet/m3",
+    "particle": "immersive_jewelry:item/palette/amulet_frame/particle"
+  }
+}

@@ -29,12 +29,19 @@ public class LapidaryWheelBlock extends StationBlock {
 
     public LapidaryWheelBlock(Properties properties) {
         super(properties, Shapes.or(
-                Block.box(1, 0, 1.5, 15, 1.5, 14.5),
-                Block.box(1.5, 1.5, 2, 14.5, 10, 14),
+                Block.box(1, 0, 1, 4, 1, 4),
+                Block.box(12, 0, 1, 15, 1, 4),
+                Block.box(1, 0, 12, 4, 1, 15),
+                Block.box(12, 0, 12, 15, 1, 15),
+                Block.box(1.5, 1, 1.5, 3.5, 10, 3.5),
+                Block.box(12.5, 1, 1.5, 14.5, 10, 3.5),
+                Block.box(1.5, 1, 12.5, 3.5, 10, 14.5),
+                Block.box(12.5, 1, 12.5, 14.5, 10, 14.5),
+                Block.box(2, 4, 3, 14, 10, 13),
                 Block.box(0.5, 10, 0.5, 15.5, 11, 15.5),
-                Block.box(3.5, 11, 3, 14.5, 13.1, 14),
-                Block.box(0.6, 11, 10.1, 3, 17.6, 12.5),
-                Block.box(5, 11, 14.1, 11, 13, 15.4)));
+                Block.box(3.5, 11, 3, 14.5, 13, 14),
+                Block.box(0.8, 11, 9.3, 2.8, 19, 12.3),
+                Block.box(4.5, 11, 10.5, 5.5, 17, 14.5)));
     }
 
     @Nullable

@@ -24,12 +24,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class StorageProtocolTest {
 
     @Test
-    void protocolFiveKeepsEveryOlderCommandAtItsOrdinal() {
-        assertEquals("5", ModNetwork.VERSION);
+    void ownStationsKeepEveryOlderCommandAtItsOrdinal() {
+        assertEquals("7", ModNetwork.VERSION, "the stations without Diegesis need a matching client and server");
         WorkCommand[] expected = {WorkCommand.PLAN_CUT, WorkCommand.CLEAR_PLAN, WorkCommand.FINISH_CUT, WorkCommand.TAKE_STONE, WorkCommand.PLACE,
                 WorkCommand.TAKE, WorkCommand.SELECT_DESIGN, WorkCommand.SELECT_FINISH, WorkCommand.SEAT, WorkCommand.LIFT, WorkCommand.CANCEL_PLAN,
                 WorkCommand.BEGIN, WorkCommand.FINISH_WORK, WorkCommand.PACK, WorkCommand.DRAWER, WorkCommand.STAGE_IN, WorkCommand.MOVE_STAGED,
-                WorkCommand.PREPARE};
+                WorkCommand.PREPARE, WorkCommand.SLOT, WorkCommand.STAGE_AT, WorkCommand.STAGE_POSE, WorkCommand.PUT_AWAY};
         assertEquals(expected.length, WorkCommand.values().length);
         for (int i = 0; i < expected.length; i++) assertEquals(i, expected[i].ordinal(), expected[i].name());
     }
@@ -63,6 +63,14 @@ class StorageProtocolTest {
         prepare.put("Prefer", new net.minecraft.nbt.IntArrayTag(new int[com.otectus.immersivejewelry.workstation.BenchOperations.MAX_PREFERRED]));
         prepare.putBoolean("FromStaging", true);
         assertTrue(prepare.sizeInBytes() <= WorkCommandPacket.MAX_ARGS_BYTES, "prepare " + prepare.sizeInBytes());
+        CompoundTag spread = new CompoundTag();
+        spread.putString("Group", "staging");
+        spread.putInt("Index", 3);
+        spread.putInt("Button", 1);
+        spread.putString("Kind", "spread");
+        spread.put("Targets", new net.minecraft.nbt.IntArrayTag(new int[]{0, 1, 2, 3, 0, 1, 2}));
+        spread.putInt("Gen", Integer.MAX_VALUE);
+        assertTrue(spread.sizeInBytes() <= WorkCommandPacket.MAX_ARGS_BYTES, "spread " + spread.sizeInBytes());
         CompoundTag move = new CompoundTag();
         move.putInt("Index", 3);
         move.putInt("Count", 64);
@@ -78,7 +86,7 @@ class StorageProtocolTest {
     }
 
     private static JsonObject bench() throws IOException {
-        return JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/immersive_jewelry/diegesis/stations/jewelers_bench.json")))
+        return JsonParser.parseString(Files.readString(Path.of("src/main/resources/assets/immersive_jewelry/workstations/jewelers_bench.json")))
                 .getAsJsonObject();
     }
 
@@ -88,20 +96,18 @@ class StorageProtocolTest {
         assertTrue(authored.getAsJsonObject("placing").has("physics"));
         JsonObject calm = SceneComfort.apply(bench(), new SceneComfort.Options(false, false, false, true, false));
         assertFalse(calm.getAsJsonObject("placing").has("physics"), "calm: stacks stand as put");
-        assertEquals(authored.getAsJsonObject("placing").get("group"), calm.getAsJsonObject("placing").get("group"), "same group");
-        assertEquals(authored.getAsJsonObject("placing").get("surfaces"), calm.getAsJsonObject("placing").get("surfaces"), "same surfaces");
+        assertEquals(authored.getAsJsonObject("placing").get("item_size"), calm.getAsJsonObject("placing").get("item_size"), "same look");
+        assertEquals(authored.get("nodes").getAsJsonArray().size(), calm.get("nodes").getAsJsonArray().size(), "same pick zones");
         boolean lit = false;
         for (var n : calm.getAsJsonArray("nodes")) {
             JsonObject node = n.getAsJsonObject();
             if (node.get("id").getAsString().equals(SceneComfort.LAMP)) lit = node.has("light");
         }
         assertFalse(lit, "the lamp's light is off");
-        for (JsonObject scene : new JsonObject[]{authored, calm}) {
-            JsonObject neighbors = scene.getAsJsonObject("camera").getAsJsonObject("neighbors");
-            assertFalse(neighbors.get("enabled").getAsBoolean() || neighbors.get("keys").getAsBoolean(), "never goes over to a neighbour");
-            assertFalse(scene.getAsJsonObject("clear_view").get("blocks").getAsBoolean(), "nothing cleared");
-            assertEquals(1, scene.getAsJsonObject("camera").get("interactive_at") == null ? 1
-                    : scene.getAsJsonObject("camera").get("interactive_at").getAsInt());
-        }
+        JsonObject reduced = SceneComfort.apply(bench(), SceneComfort.Options.CALM);
+        assertFalse(reduced.getAsJsonObject("hud").get("slide").getAsBoolean(), "reduced motion: the HUD is hidden at once");
+        JsonObject instant = SceneComfort.apply(bench(), new SceneComfort.Options(true, true, false, false, true));
+        assertEquals(0, instant.getAsJsonObject("camera").get("transition").getAsInt(), "instant transitions cut");
+        assertEquals(0, instant.getAsJsonObject("camera").get("fov").getAsInt(), "no zoom keeps the player's field of view");
     }
 }

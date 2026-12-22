@@ -1,7 +1,6 @@
 package com.otectus.immersivejewelry.smoketest;
 
 import com.otectus.immersivejewelry.config.ClientConfig;
-import com.pockyl.diegesis.impl.client.render.SmoothPass;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.world.level.GameType;
@@ -11,7 +10,6 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -19,7 +17,6 @@ import java.nio.file.Path;
 @Mod.EventBusSubscriber(modid = SmokeTestAgent.MOD_ID, value = Dist.CLIENT)
 public final class ShowcaseCapture {
     private static final boolean ENABLED = System.getenv("IJ_CURSEFORGE_SCREENSHOTS") != null;
-    private static Field overlay;
 
     static boolean enabled() { return ENABLED; }
     static boolean overviewOnly() { return System.getenv("IJ_SHOWCASE_OVERVIEW_ONLY") != null; }
@@ -43,19 +40,10 @@ public final class ShowcaseCapture {
     /** Keep the actual world/scene render, while omitting the focus screen's inventory strip and hover labels. */
     @SubscribeEvent
     public static void cleanFocusFrame(ScreenEvent.Render.Pre event) {
-        if (!ENABLED || !event.getScreen().getClass().getName().equals("com.pockyl.diegesis.impl.client.focus.FocusScreen")) return;
-        try {
-            if (overlay == null) {
-                overlay = event.getScreen().getClass().getDeclaredField("overlay");
-                overlay.setAccessible(true);
-            }
-            // The loupe and design folio are real features, so retain their interface when demonstrating them.
-            if (overlay.get(null) != null) return;
-            SmoothPass.draw();
-            event.setCanceled(true);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("Unable to prepare the clean showcase frame", e);
-        }
+        if (!ENABLED || !(event.getScreen() instanceof com.otectus.immersivejewelry.client.workstation.scene.FocusScreen)) return;
+        // The loupe and design folio are real features, so retain their interface when demonstrating them.
+        if (com.otectus.immersivejewelry.client.workstation.scene.FocusScreen.covered()) return;
+        event.setCanceled(true);
     }
 
     static void overview(Minecraft mc) { overview(mc, 0); }

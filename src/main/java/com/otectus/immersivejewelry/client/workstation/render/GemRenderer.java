@@ -1,19 +1,19 @@
 package com.otectus.immersivejewelry.client.workstation.render;
 
-import com.otectus.immersivejewelry.config.ClientConfig;
 import com.otectus.immersivejewelry.api.gem.GemDamage;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
+import com.otectus.immersivejewelry.config.ClientConfig;
 import net.minecraft.util.Mth;
 import org.joml.Vector3f;
 
-import java.util.List;
 
 /**
- * Draws a stone's {@link Polyhedron}: the rough skin matte and dull, ground regions in the gem's colour with their
- * state readable on them (fresh faces bright, a face in its window catching the light, scratches greyed, chips dark),
- * the table brightest, domes smoothly shaded. Opaque by default; see-through only with the client's gem-translucency
- * option, so it reads without shaders.
+ * Draws a stone's {@link Polyhedron}: the rough skin matte and dull, ground regions in the gem's colour with
+ * directional top-left planar contrast and specular flashes on completed facets, broad stepped highlights on domes.
+ * Opaque by default; see-through only with the client's gem-translucency option, so it reads without shaders.
  */
 public final class GemRenderer {
+    private static final Vector3f LIGHT_DIR = new Vector3f(-0.45F, 0.78F, -0.43F).normalize();
 
     public static int damageMask(GemDamage damage) {
         return switch (damage) {
@@ -45,74 +45,91 @@ public final class GemRenderer {
      * @param size     girdle radius in pixels
      * @param color    the gem's colour (RGB)
      * @param opaque   the gem is opaque by nature (onyx, lapis): never see-through
-     * @param smooth   dome shading (cabochon)
+     * @param smooth   broad dome planes (cabochon)
      * @param sparkle  0..1 extra brightness of worked faces (cut quality)
      */
-    public static void draw(Geo geo, Polyhedron shape, float size, int color, boolean opaque, boolean smooth, float sparkle, Regions regions) {
+    public static void draw(Geo geo, Polyhedron shape, float size, int[] color, boolean opaque, boolean smooth, float sparkle, Regions regions) {
         boolean see = !opaque && ClientConfig.get(ClientConfig.GEM_TRANSLUCENCY);
         if (see) geo.glass();
         else geo.plain();
         int alpha = see ? 0xD8 : 0xFF;
         float sparkleScale = (float) ClientConfig.get(ClientConfig.GEM_SPARKLE_INTENSITY);
-        for (Polyhedron.Face face : shape.faces()) {
-            List<Vector3f> pts = face.points();
-            int tint = faceColor(face, color, sparkle * sparkleScale, regions,
-                    ClientConfig.get(ClientConfig.REDUCED_MOTION) ? 0F : sparkleScale);
-            int argb = (alpha << 24) | (tint & 0xFFFFFF);
-            Vector3f a = scaled(pts.get(0), size);
-            for (int i = 1; i + 1 < pts.size(); i += 2) {
-                Vector3f b = scaled(pts.get(i), size);
-                Vector3f c = scaled(pts.get(i + 1), size);
-                Vector3f d = i + 2 < pts.size() ? scaled(pts.get(i + 2), size) : c;
-                if (smooth && face.tag() >= 0) {
-                    geo.quadSmooth(a, b, c, d, dome(a), dome(b), dome(c), dome(d), argb);
-                } else {
-                    geo.quad(a, b, c, d, face.normal(), argb, 0F, 0F, 1F, 1F);
-                }
-            }
+        int[] tints = new int[shape.faces().size()];
+        float flash = ClientConfig.get(ClientConfig.REDUCED_MOTION) ? 0F : sparkleScale;
+        for (int i = 0; i < tints.length; i++) {
+            tints[i] = faceColor(shape.faces().get(i), color, smooth, sparkle * sparkleScale, regions, flash);
         }
-        geo.plain();
+        // Ink belongs to the silhouette of the three-dimensional shell, never a second enlarged mesh.
+        geo.pose().pushPose();
+        try {
+            geo.pose().scale(size, size, size);
+            Geo.Pixels batch = geo.new Pixels();
+            Vector3f eye = batch.eye();
+            int[] drawing = new int[5];
+            for (int k = 0; k < 5; k++) drawing[k] = Geo.opaque(color[k]);
+            // Avoid shading the item's darkest stop a second time under Minecraft's directional light.
+            drawing[0] = Geo.mix(drawing[0], drawing[2], .35F);
+            drawing[1] = Geo.mix(drawing[1], drawing[2], .18F);
+            if (sparkleScale <= 0) drawing[4] = drawing[2];
+            for (var pixel : shape.pixels().tiles) {
+                if (pixel.normal().dot(eye) <= 0) continue;
+                int tag = shape.faces().get(pixel.face()).tag();
+                int tint = drawing[pixel.stop()];
+                if (tag == Polyhedron.CHIP) tint = drawing[0];
+                else if (tag >= 0) {
+                    float feedback = regions.highlighted(tag) || regions.inWindow(tag) || regions.over(tag) ? .68F : .18F;
+                    tint = Geo.mix(tint, tints[pixel.face()], feedback);
+                    if (regions.glint(tag) * flash > .1F) tint = drawing[4];
+                } else if (tag == Polyhedron.ROUGH) tint = Geo.mix(tint, tints[pixel.face()], .16F);
+                batch.face(pixel.a(), pixel.b(), pixel.c(), pixel.d(), pixel.normal(), Geo.argb(alpha, tint));
+            }
+        } finally {
+            geo.pose().popPose();
+            geo.plain();
+        }
     }
 
-    private static Vector3f scaled(Vector3f p, float size) {
-        return new Vector3f(p).mul(size);
-    }
-
-    private static Vector3f dome(Vector3f p) {
-        return new Vector3f(p.x, Math.max(0.2F, p.y + 0.4F), p.z).normalize();
-    }
-
-    private static int faceColor(Polyhedron.Face face, int color, float sparkle, Regions regions, float glintScale) {
-        int base = 0xFF000000 | color;
+    private static int faceColor(Polyhedron.Face face, int[] stops, boolean dome, float sparkle,
+                                 Regions regions, float glintScale) {
         int tag = face.tag();
-        if (tag == Polyhedron.ROUGH) return Geo.scale(Geo.mix(base, 0xFF8A8478, 0.5F), 0.72F);
-        if (tag == Polyhedron.CHIP) return Geo.scale(Geo.mix(base, 0xFF3A3530, 0.45F), 0.7F);
-        if (tag == Polyhedron.PAVILION) return Geo.scale(base, 0.78F);
-        if (tag == Polyhedron.GIRDLE) return Geo.scale(Geo.mix(base, 0xFFFFFFFF, 0.1F), 0.86F);
-        if (tag == Polyhedron.TABLE) return Geo.mix(base, 0xFFFFFFFF, 0.18F + 0.25F * sparkle);
-        float scratch = Mth.clamp(regions.scratch(tag) * 1.5F, 0F, 0.6F);
-        int c = Geo.mix(base, 0xFFFFFFFF, 0.06F + 0.18F * sparkle);
-        if (regions.inWindow(tag)) c = Geo.mix(c, 0xFFFFFFFF, 0.12F);
-        if (regions.over(tag)) c = Geo.scale(c, 0.85F);
-        if (scratch > 0F) c = Geo.mix(c, 0xFF9A958C, scratch);
-        float glint = Mth.clamp(regions.glint(tag), 0F, 1F) * glintScale;
-        if (glint > 0F) c = Geo.mix(c, 0xFFFFFFFF, 0.55F * glint);
-        if (regions.highlighted(tag)) c = Geo.mix(c, 0xFFFFE6A0, 0.25F);
+        float light = face.normal().dot(LIGHT_DIR);
+        if (tag == Polyhedron.ROUGH) return Geo.mix(Geo.opaque(stops[light > .35F ? 2 : 1]), JewelryPalette.ROUGH_SKIN_MIX, .28F);
+        if (tag == Polyhedron.CHIP) return Geo.opaque(stops[0]);
+        if (tag == Polyhedron.PAVILION) return Geo.opaque(stops[light > .3F ? 1 : 0]);
+        if (tag == Polyhedron.GIRDLE) return Geo.opaque(stops[light > .5F ? 3 : 1]);
+        if (tag == Polyhedron.TABLE) return Geo.opaque(stops[3]);
+        int plane = light < -.35F ? 0 : light < .12F ? 1 : light < (dome ? .6F : .48F) ? 2 : 3;
+        if (light > .88F && sparkle > .3F) plane = 4;
+        if (regions.inWindow(tag)) plane = Math.max(3, plane);
+        if (regions.over(tag)) plane = Math.max(0, plane - 1);
+        int c = Geo.opaque(stops[plane]);
+        float scratch = Mth.clamp(regions.scratch(tag) * 1.5F, 0F, .6F);
+        if (scratch > 0F) c = Geo.mix(c, JewelryPalette.SCRATCH_MIX, scratch);
+        if (regions.glint(tag) * glintScale > .1F) c = Geo.opaque(stops[4]);
+        if (regions.highlighted(tag)) c = Geo.mix(c, JewelryPalette.FACET_HIGHLIGHT, .28F);
         return c;
     }
 
-    /** The planned shape as thin gold edges over the stone: a guide, plainly not the stone itself. */
-    public static void guide(Geo geo, Polyhedron target, float size, int argb) {
+    /** Trace the selected cut on the live crown and base, including when the entire target is inside the rough. */
+    static void guide(Geo geo, Polyhedron live, GemGeometry.Profile cut, float size, int argb) {
+        String mask = ItemPixels.gem(cut);
+        float pitch = PixelStone.STEP * size;
+        float width = pitch * .18F;
         geo.glass();
-        float thickness = 0.05F;
-        for (Polyhedron.Face face : target.faces()) {
-            if (face.tag() < 0 && face.tag() != Polyhedron.TABLE) continue;
-            List<Vector3f> pts = face.points();
-            for (int i = 0; i < pts.size(); i++) {
-                Vector3f a = new Vector3f(pts.get(i)).mul(size * 1.01F);
-                Vector3f b = new Vector3f(pts.get((i + 1) % pts.size())).mul(size * 1.01F);
-                geo.rod(a, b, thickness, argb);
-            }
+        for (var tile : live.pixels().tiles) {
+            if (tile.normal().y == 0) continue;
+            float x = tile.a().x * size;
+            float z = Math.min(tile.a().z, tile.c().z) * size;
+            int i = Math.round(x/pitch + 7.5F) + 16*Math.round(z/pitch + 7.5F);
+            if (mask.charAt(i) != '0') continue;
+            // All item silhouettes have a transparent margin. Offset the inlay by a fraction of a cell.
+            float y = tile.a().y*size + tile.normal().y*width;
+            if (mask.charAt(i-1) == '.') geo.box(x,y-width/2,z,x+width,y+width/2,z+pitch,argb);
+            if (mask.charAt(i+1) == '.') geo.box(x+pitch-width,y-width/2,z,x+pitch,y+width/2,z+pitch,argb);
+            float left = mask.charAt(i-1) == '.' ? x+width : x;
+            float right = mask.charAt(i+1) == '.' ? x+pitch-width : x+pitch;
+            if (mask.charAt(i-16) == '.') geo.box(left,y-width/2,z,right,y+width/2,z+width,argb);
+            if (mask.charAt(i+16) == '.') geo.box(left,y-width/2,z+pitch-width,right,y+width/2,z+pitch,argb);
         }
         geo.plain();
     }

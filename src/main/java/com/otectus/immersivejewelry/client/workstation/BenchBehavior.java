@@ -3,13 +3,14 @@ package com.otectus.immersivejewelry.client.workstation;
 import com.otectus.immersivejewelry.api.gem.GemData;
 import com.otectus.immersivejewelry.api.jewelry.JewelryData;
 import com.otectus.immersivejewelry.blockentity.JewelersBenchBlockEntity;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.client.workstation.render.BenchPainter;
 import com.otectus.immersivejewelry.client.workstation.render.DesignLayout;
+import com.otectus.immersivejewelry.client.workstation.render.FoldingLoupe;
 import com.otectus.immersivejewelry.client.workstation.render.FrameRenderer;
 import com.otectus.immersivejewelry.client.workstation.render.Geo;
 import com.otectus.immersivejewelry.client.workstation.render.Hands;
 import com.otectus.immersivejewelry.config.ClientConfig;
-import com.otectus.immersivejewelry.integration.diegesis.DiegesisCompat;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
 import com.otectus.immersivejewelry.item.CutGemItem;
 import com.otectus.immersivejewelry.item.JewelryBlankItem;
@@ -26,8 +27,8 @@ import com.otectus.immersivejewelry.workstation.sim.SurfaceParams;
 import com.otectus.immersivejewelry.workstation.sim.SurfaceSim;
 import com.otectus.immersivejewelry.workstation.sim.WorkSample;
 import com.otectus.immersivejewelry.workstation.station.JewelryStations;
-import com.pockyl.diegesis.api.client.StationView;
-import com.pockyl.diegesis.api.event.SceneEvent;
+import com.otectus.immersivejewelry.client.workstation.scene.SceneEvent;
+import com.otectus.immersivejewelry.client.workstation.scene.StationView;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -54,12 +55,13 @@ import java.util.Map;
  * work the surface. The pointer is followed onto the piece's own plane, so targets and contact are where they are drawn.
  * Every action has a key as well. The operator's samples are predicted and replayed on every confirmed state.
  *
- * <p>Storage (1.3): the three supply jars are Diegesis slots bound to the bench's own supplies (picked up, put down, split,
- * scrolled, spread and shift-clicked as any container slot, the library's counts facing the camera), so no Jewelry click
- * handles them any more. The staging drawer in front of the vise holds four loose stacks on two surfaces of the scene's
- * {@code placing}: its surfaces, the stacks on them and its handle slide with the drawer, and they are hidden and take nothing
- * while it is shut (the server refuses them then as well). Its list ({@link DrawerOverlay}) reaches every staged stack by keys,
- * open or shut. The tray, the clamp, the sockets and the dock stay Jewelry's own.</p>
+ * <p>Storage (1.3): the three supply jars are slots of the bench's own supplies (picked up, put down, split, scrolled, spread
+ * and shift-clicked as any container slot, their stacks and counts drawn facing the viewer), whose gestures the scene sends as
+ * slot commands ({@code BenchStorage}), so no click here handles them. The staging drawer in front of the vise holds four loose
+ * stacks on its two compartments ({@code StagingDrawer}): the compartments, the stacks on them and its handle slide with the
+ * drawer, and they are hidden and take nothing while it is shut (the server refuses them then as well). Its list
+ * ({@link DrawerOverlay}) reaches every staged stack by keys, open or shut. The tray, the clamp, the sockets and the dock stay
+ * Jewelry's own.</p>
  */
 final class BenchBehavior extends WorkstationBehavior {
     private static final float TRAVEL_PX = 1.6F;
@@ -144,7 +146,7 @@ final class BenchBehavior extends WorkstationBehavior {
         place("folio", BenchPainter.FOLIO);
         place("pouch", BenchPainter.POUCH);
         place("dock", BenchPainter.DOCK);
-        place("loupe", new Vector3f(3.6F, 14.6F, 13.6F));
+        place("loupe", FoldingLoupe.BENCH_PARKED_LENS);
         for (int i = 0; i < JewelersBenchBlockEntity.TRAY; i++) place("tray_" + i, BenchPainter.tray(i));
         for (int i = 0; i < JewelersBenchBlockEntity.SUPPLIES; i++) place("supply_" + i, jarSlots() ? BenchPainter.supplySlot(i) : BenchPainter.supply(i));
         place(com.otectus.immersivejewelry.workstation.station.SceneComfort.LAMP, BenchPainter.LAMP_HEAD);
@@ -172,37 +174,32 @@ final class BenchBehavior extends WorkstationBehavior {
     // ------------------------------------------------------------------------------------------------ the staging drawer
 
     /**
-     * Puts the drawer where it is shown now: both surfaces (written open) moved back by what is still shut, with the stacks on
-     * them; the handle with them. Shown and taking stacks only once it is open at all; the items are hidden every frame it is
-     * shut away (the library forgets that each frame), and nothing is said about counts of a shut drawer.
+     * Puts the drawer where it is shown now: both compartments (written open) moved back by what is still shut, with the stacks on
+     * them; the handle with them. Shown and taking stacks only once it is open at all, and nothing is said about counts of a shut
+     * drawer.
      */
     private void applyDrawer() {
         if (physicalDrawer()) {
             float shut = (1F - drawer) * BenchPainter.DRAWER_TRAVEL;
             surfaceMove.identity().translate(0F, 0F, shut);
             boolean shown = drawer > 0.02F;
-            DiegesisCompat.run(DiegesisCompat.Feature.DRAWER_MOTION, "the staging drawer", () -> {
-                for (int i = 0; i < BenchPainter.DRAWER_SURFACES; i++) view.setSurfaceTransform(i, surfaceMove);
-                if (surfacesShown == null || surfacesShown != shown) {
-                    for (int i = 0; i < BenchPainter.DRAWER_SURFACES; i++) view.setSurfaceVisible(i, shown);
-                    surfacesShown = shown;
-                }
-                view.setPlacingVisible(shown);
-            });
+            for (int i = 0; i < BenchPainter.DRAWER_SURFACES; i++) view.setSurfaceTransform(i, surfaceMove);
+            if (surfacesShown == null || surfacesShown != shown) {
+                for (int i = 0; i < BenchPainter.DRAWER_SURFACES; i++) view.setSurfaceVisible(i, shown);
+                surfacesShown = shown;
+            }
+            view.setPlacingVisible(shown);
         }
         Vector3f handle = BenchPainter.drawerHandle(drawer);
         view.node("drawer").ifPresent(n -> n.moveTo(handle.x, handle.y, handle.z, 0F));
     }
 
-    /**
-     * Whether the drawer is physical here: the registered scene has its surfaces and the library can move and hide them. Else
-     * the drawer is its list, and the painter draws the staged stacks in it.
-     */
+    /** Whether the drawer is physical here: the scene has its look (else the drawer is its list, and its stacks show only open). */
     boolean physicalDrawer() {
-        return SceneLoader.INSTANCE.hasPlacing(JewelryStations.BENCH_ID) && DiegesisCompat.has(DiegesisCompat.Feature.DRAWER_MOTION);
+        return SceneLoader.INSTANCE.hasPlacing(JewelryStations.BENCH_ID);
     }
 
-    /** Whether the jars are the library's slots here (else Jewelry's own clicks and placements move their stacks). */
+    /** Whether the jars are slots in the scene (else Jewelry's own clicks and placements move their stacks). */
     boolean jarSlots() {
         return SceneLoader.INSTANCE.hasJarSlots(JewelryStations.BENCH_ID);
     }
@@ -225,11 +222,11 @@ final class BenchBehavior extends WorkstationBehavior {
         if (bench() == null) return;
         closeFolio();
         drawerList = new DrawerOverlay(this, () -> drawerList = null);
-        view.showOverlay(drawerList);
+        showOverlay(drawerList);
     }
 
     void closeDrawerList() {
-        if (drawerList != null) view.showOverlay(null);
+        if (drawerList != null) showOverlay(null);
         drawerList = null;
     }
 
@@ -250,18 +247,17 @@ final class BenchBehavior extends WorkstationBehavior {
         if (bench == null) return;
         Hands.operator(bench.operator());
         try {
-            BenchPainter.draw(geo, state(bench), view.age());
+            BenchPainter.State state = state(bench);
+            BenchPainter.draw(geo, state, view.age());
+            var lens = FoldingLoupe.compute(false, state.loupe(), state.loupeEye(), state.loupeTarget());
+            place("loupe", lens.pickPoint());
+            for (int i = 0; i < JewelersBenchBlockEntity.TRAY; i++)
+                place("tray_" + i, BenchPainter.trayCenter(i, bench.tray(i)));
             Target place = placement(bench);
             if (place != null) BenchPainter.placeHint(geo, place.group(), place.index(), hintColor());
         } finally {
             Hands.operator(null);
         }
-    }
-
-    private static ItemStack[] staged(JewelersBenchBlockEntity bench) {
-        ItemStack[] out = new ItemStack[JewelersBenchBlockEntity.STAGING];
-        for (int i = 0; i < out.length; i++) out[i] = bench.staged(i);
-        return out;
     }
 
     BenchPainter.State state(JewelersBenchBlockEntity bench) {
@@ -278,10 +274,11 @@ final class BenchBehavior extends WorkstationBehavior {
         int points = sim != null ? sim.params().points() : design(bench, work) != null ? design(bench, work).pointsPerStone() : 4;
         float tolerance = sim != null ? sim.params().tolerance() : 0.1F;
         boolean mine = operating();
+        Vector3f[] sight = view.lensSightline(FoldingLoupe.BENCH_DEFAULT_EYE, FoldingLoupe.BENCH_DEFAULT_TARGET);
         return new BenchPainter.State(bench.clamp(), sockets, tray, supplies, bench.dock(), work, layout, style, points, tolerance,
                 mine ? tool : BenchPainter.Tool.NONE, mine ? toolAt() : null, travel, pressing || keyApply || toggledApply, targetSocket, targetPoint,
                 mine ? heldTray : -1, heldTurn, mine ? guide(bench) : null, ClientConfig.get(ClientConfig.HIGH_CONTRAST_MINIGAMES),
-                mine && tool != BenchPainter.Tool.NONE, relax, tilt, drawer, jarSlots(), physicalDrawer() ? null : staged(bench));
+                mine && tool != BenchPainter.Tool.NONE, relax, tilt, drawer, view.loupeProgress(), sight[0], sight[1]);
     }
 
     @Nullable
@@ -313,6 +310,9 @@ final class BenchBehavior extends WorkstationBehavior {
         // A clamped piece stays still. Inspection is supplied by the loupe, not by rocking inside closed jaws.
         tilt = smooth(tilt, 0F, 2F, dt);
         view.node("piece").ifPresent(n -> n.setTooltip(Component.empty()));
+        if (inspecting && view.currentGlance().isEmpty()) inspecting = false;
+        view.workLoupe(work != null && (work.surface() != null && work.surface().contact()
+                || work.setting() != null && (pressing || keyApply || toggledApply)), work != null, dt);
         sounds(work);
         particles(work, dt);
     }
@@ -366,7 +366,8 @@ final class BenchBehavior extends WorkstationBehavior {
         particleCredit -= n;
         Vector3f at = toolAt();
         if (at == null) return;
-        int color = work.surface().params().mode() == SurfaceParams.Mode.PATINA && work.surface().phase() == 0 ? 0xC03A3A3E : 0xC0E8E0D0;
+        int color = work.surface().params().mode() == SurfaceParams.Mode.PATINA && work.surface().phase() == 0
+                ? JewelryPalette.WORK_BENCH_PATINA : JewelryPalette.WORK_BENCH_CLOTH;
         view.spawnParticles(WorkEffects.FLECK, at, new Vector3f(0F, 1.5F, 0F), 0.3F, n, color);
     }
 
@@ -374,14 +375,12 @@ final class BenchBehavior extends WorkstationBehavior {
 
     /** The pointer on the piece's plane, in the piece's frame, from a stroke point on the camera-facing plane. */
     @Nullable
-    private Vector3f onPiece(Vector3f strokePoint) {
-        Vector3f dir = new Vector3f(strokePoint).sub(camera).normalize();
-        Vector3f normal = new Vector3f(0F, 0F, -1F);
-        float denom = dir.dot(normal);
-        if (Math.abs(denom) < 1.0E-4F) return null;
-        float t = new Vector3f(BenchPainter.PIECE).sub(camera).dot(normal) / denom;
-        Vector3f hit = new Vector3f(camera).add(new Vector3f(dir).mul(t));
-        return BenchPainter.toPiece(hit);
+    private Vector3f onPiece(JewelersBenchBlockEntity bench, Vector3f strokePoint) {
+        DesignLayout layout = layout(bench, shown());
+        float depth = layout == null ? 0F : FrameRenderer.settingDepth(layout.body());
+        if (tool == BenchPainter.Tool.PLIERS || tool == BenchPainter.Tool.PUSHER || tool == BenchPainter.Tool.TWEEZERS)
+            depth += .5F;
+        return StationVisualLayout.intersect(camera, strokePoint, tilt, depth);
     }
 
     /** Finds the prong, rim sector or socket nearest the pointer, within the (scaled) capture distance. */
@@ -399,8 +398,9 @@ final class BenchBehavior extends WorkstationBehavior {
             if (tool == BenchPainter.Tool.PLIERS && style == SettingStyle.PRONG) {
                 for (int q = 0; q < points; q++) {
                     float a = Mth.PI / points + q * Mth.TWO_PI / points + socket.turn();
-                    float px = socket.x() + Mth.cos(a) * (socket.radius() + 0.1F);
-                    float py = socket.y() + Mth.sin(a) * (socket.radius() + 0.1F);
+                    float r = FrameRenderer.prongRadius(socket.radius(), closure(sim, s, q));
+                    float px = socket.x() + Mth.cos(a) * r;
+                    float py = socket.y() + Mth.sin(a) * r;
                     float d = Mth.sqrt((local.x - px) * (local.x - px) + (local.y - py) * (local.y - py));
                     if (d < best && d < 0.9F * scale) {
                         best = d;
@@ -422,6 +422,11 @@ final class BenchBehavior extends WorkstationBehavior {
         }
     }
 
+    private static float closure(@Nullable SettingSim sim, int socket, int point) {
+        return sim != null && socket < sim.params().sockets() && point < sim.params().points()
+                ? sim.closure(socket, point) : 0;
+    }
+
     /** Where the tool's working end is, in scene pixels. */
     @Nullable
     private Vector3f toolAt() {
@@ -429,19 +434,44 @@ final class BenchBehavior extends WorkstationBehavior {
         if (bench == null || tool == BenchPainter.Tool.NONE) return null;
         BenchWork work = shown();
         DesignLayout layout = layout(bench, work);
+        float frontZ = layout == null ? 0.45F : FrameRenderer.settingDepth(layout.body());
+        boolean contact = pressing || keyApply || toggledApply;
         if (tool == BenchPainter.Tool.PLIERS && layout != null && targetSocket < layout.sockets().size()) {
             DesignLayout.Socket socket = layout.socket(targetSocket);
             int points = work != null && work.setting() != null ? work.setting().params().points() : 4;
             float a = Mth.PI / points + targetPoint * Mth.TWO_PI / points + socket.turn();
-            float r = socket.radius() + 0.25F;
-            return BenchPainter.toScene(socket.x() + Mth.cos(a) * r, socket.y() + Mth.sin(a) * r, 0.75F);
+            float amount = closure(work == null ? null : work.setting(), targetSocket, targetPoint);
+            float r = FrameRenderer.prongRadius(socket.radius(), amount);
+            return StationVisualLayout.scene(socket.x() + Mth.cos(a) * r, socket.y() + Mth.sin(a) * r,
+                    frontZ + FrameRenderer.prongHeight(amount), tilt);
         }
         if (tool == BenchPainter.Tool.PUSHER && layout != null && targetSocket < layout.sockets().size()) {
             DesignLayout.Socket socket = layout.socket(targetSocket);
-            float r = socket.radius() + 0.2F - travel * 0.35F;
-            return BenchPainter.toScene(socket.x() + Mth.cos(theta) * r, socket.y() + Mth.sin(theta) * r, 0.7F);
+            float activeClosure = Math.max(closure(work == null ? null : work.setting(), targetSocket, targetPoint), contact ? travel : 0F);
+            float r = socket.radius() * 0.95F - Mth.clamp(activeClosure, 0F, 1.4F) * 0.105F;
+            return StationVisualLayout.scene(socket.x() + Mth.cos(theta) * r, socket.y() + Mth.sin(theta) * r, frontZ + 0.44F, tilt);
         }
-        if (pointer != null) return BenchPainter.toScene(pointer.x, pointer.y, tool == BenchPainter.Tool.TWEEZERS ? 1.2F : 0.75F);
+        if (tool.ordinal() >= BenchPainter.Tool.CLOTH.ordinal()) {
+            Vector3f pt = pointer != null ? pointer : (layout != null ? surfacePoint(layout, u, v) : null);
+            if (pt != null) {
+                return StationVisualLayout.scene(pt.x, pt.y, frontZ + (contact ? 0.02F : 0.10F), tilt);
+            }
+        }
+        if (tool == BenchPainter.Tool.TWEEZERS) {
+            if (pointer != null) {
+                return StationVisualLayout.scene(pointer.x, pointer.y, frontZ + 0.95F, tilt);
+            }
+            if (heldTray >= 0 && layout != null && targetSocket < layout.sockets().size()) {
+                DesignLayout.Socket socket = layout.socket(targetSocket);
+                return StationVisualLayout.scene(socket.x(), socket.y(), frontZ + 0.95F, tilt);
+            }
+            if (hovered != null && hovered.startsWith("tray_")) {
+                int idx = Integer.parseInt(hovered.substring(5));
+                if (idx >= 0 && idx < JewelersBenchBlockEntity.TRAY) {
+                    return BenchPainter.trayCenter(idx, bench.tray(idx)).add(0F, 0.45F, 0F);
+                }
+            }
+        }
         return tool.rest();
     }
 
@@ -451,8 +481,9 @@ final class BenchBehavior extends WorkstationBehavior {
         if (tool != BenchPainter.Tool.TWEEZERS || heldTray < 0 || pointer == null) return null;
         int socket = nearestFreeSocket(bench, pointer);
         if (socket < 0) return null;
-        DesignLayout.Socket s = layout(bench, shown()).socket(socket);
-        return BenchPainter.toScene(s.x(), s.y(), 0.9F);
+        DesignLayout layout = layout(bench, shown());
+        DesignLayout.Socket s = layout.socket(socket);
+        return StationVisualLayout.scene(s.x(), s.y(), FrameRenderer.settingDepth(layout.body()) + .9F, tilt);
     }
 
     private int nearestFreeSocket(JewelersBenchBlockEntity bench, Vector3f local) {
@@ -520,7 +551,7 @@ final class BenchBehavior extends WorkstationBehavior {
         if ((setting & SettingSim.EVENT_SECURED) != 0) {
             cueSound(ModSounds.UI_CUE.get(), "piece", 0.5F, 1.4F);
             cue(Component.translatable("workstation.immersive_jewelry.cue.stone_secured").withStyle(ChatFormatting.GREEN));
-            burst(WorkEffects.GLINT, settingAt(), new Vector3f(0F, 1F, -0.5F), 0.25F, 3, 0xFFFFE5AF);
+            burst(WorkEffects.METAL_SPARK, settingAt(), new Vector3f(0F, 1F, -0.5F), 0.25F, 2, JewelryPalette.WORK_BENCH_GLINT);
         }
         if ((setting & SettingSim.EVENT_OVER) != 0) {
             sound(ModSounds.BENCH_BEND.get(), "piece", 0.6F, 0.9F);
@@ -529,7 +560,7 @@ final class BenchBehavior extends WorkstationBehavior {
         if ((setting & SettingSim.EVENT_CHIP) != 0) {
             sound(ModSounds.WHEEL_CHIP.get(), "piece", 0.7F, 1.4F);
             cue(Component.translatable("workstation.immersive_jewelry.cue.chip").withStyle(ChatFormatting.RED));
-            burst(WorkEffects.CHIP, settingAt(), new Vector3f(0F, 3F, -2F), 0.4F, 4, 0xFFD1D8D8);
+            burst(WorkEffects.CHIP, settingAt(), new Vector3f(0F, 3F, -2F), 0.4F, 4, JewelryPalette.WORK_BENCH_CHIP);
         }
         if ((setting & SettingSim.EVENT_OPENED) != 0) {
             sound(ModSounds.BENCH_PRONG.get(), "piece", 0.5F, 0.8F);
@@ -539,7 +570,7 @@ final class BenchBehavior extends WorkstationBehavior {
         if ((surface & SurfaceSim.EVENT_PHASE) != 0) cue(Component.translatable("workstation.immersive_jewelry.cue.patina_wipe"));
         if ((surface & SurfaceSim.EVENT_DONE) != 0) {
             sound(ModSounds.BENCH_FINISH.get(), "piece", 0.6F, 1.1F);
-            burst(WorkEffects.GLINT, BenchPainter.PIECE, new Vector3f(0F, 1.5F, 0F), 1.4F, 8, 0xFFFFE5AF);
+            burst(WorkEffects.GLINT, BenchPainter.PIECE, new Vector3f(0F, 1.5F, 0F), 1.4F, 2, JewelryPalette.WORK_BENCH_GLINT);
         }
     }
 
@@ -549,7 +580,7 @@ final class BenchBehavior extends WorkstationBehavior {
         int socket = predicted != null && predicted.setting() != null ? predicted.setting().gripSocket() : -1;
         if (layout == null || socket < 0 || socket >= layout.sockets().size()) return new Vector3f(BenchPainter.PIECE);
         var at = layout.socket(socket);
-        return BenchPainter.toScene(at.x(), at.y(), at.radius() * 0.4F);
+        return StationVisualLayout.scene(at.x(), at.y(), FrameRenderer.settingDepth(layout.body()) + .5F, tilt);
     }
 
     @Override
@@ -570,12 +601,12 @@ final class BenchBehavior extends WorkstationBehavior {
 
     private void stroke(JewelersBenchBlockEntity bench, SceneEvent.Stroke stroke) {
         Vector3f point = new Vector3f(stroke.point());
-        Vector3f local = onPiece(point);
+        Vector3f local = onPiece(bench, point);
         if (local == null) return;
         BenchWork work = shown();
         switch (stroke.phase()) {
             case HOVER -> {
-                // Diegesis sends hover even when the mouse is stationary. It must not reset a keyboard-driven
+                // The scene sends hover every frame, also while the mouse rests. It must not reset a keyboard-driven
                 // stroke or retarget the prong being worked on each frame. A mouse press still takes its own path.
                 boolean surfaceTool = tool.ordinal() >= BenchPainter.Tool.CLOTH.ordinal();
                 if (keyLeft || keyRight || keyLower || keyRaise
@@ -698,7 +729,7 @@ final class BenchBehavior extends WorkstationBehavior {
                 take(BenchOperations.TRAY, i);
             }
         } else if (node.startsWith("supply_") && !jarSlots()) {
-            // Jars that are no library slots (a Diegesis without native storage): a click takes the stack back.
+            // Jars that are no slots in the scene (a resource pack's scene without them): a click takes the stack back.
             take(BenchOperations.SUPPLY, Integer.parseInt(node.substring(7)));
         } else if (node.startsWith("tool_")) {
             pick(BenchPainter.Tool.valueOf(node.substring(5).toUpperCase(java.util.Locale.ROOT)));
@@ -776,8 +807,8 @@ final class BenchBehavior extends WorkstationBehavior {
     /**
      * Shift-click on an inventory stack: where the bench's work area takes it (the tray, a supply jar, the clamp, the dock),
      * as before; a stack the work area has no place for goes into the open staging drawer, but only when the drawer shows room
-     * for it ({@code hasRoomFor}, a look at the surfaces, not a promise: the server moves only what fits and leaves the rest
-     * where it was). The library's own shift-click never runs here, so one click is one transfer.
+     * for it ({@code hasRoomFor}: a free place; the server moves only what fits and leaves the rest where it was). One click is
+     * one transfer.
      */
     @Override
     public boolean onInventoryShiftClick(StationView view, int slot, ItemStack stack) {
@@ -804,15 +835,9 @@ final class BenchBehavior extends WorkstationBehavior {
         return true;
     }
 
-    /**
-     * Whether the drawer shows room for one more stack: the library's look at its surfaces, when the drawer is physical and the
-     * library can be asked; otherwise yes (the drawer is a list of four places, and the server moves only what fits).
-     */
+    /** Whether the drawer has room for one more stack (a free place; the server moves only what fits). */
     private boolean roomFor(ItemStack stack) {
-        if (!physicalDrawer() || !DiegesisCompat.has(DiegesisCompat.Feature.ROOM_QUERY)) return true;
-        boolean[] room = {true};
-        DiegesisCompat.run(DiegesisCompat.Feature.ROOM_QUERY, "the drawer's room query", () -> room[0] = view.hasRoomFor(stack));
-        return room[0];
+        return view.hasRoomFor(stack);
     }
 
     /** Whether any place of the work area would take the stack now (what a shift-click there would do). */
@@ -854,8 +879,8 @@ final class BenchBehavior extends WorkstationBehavior {
 
     /**
      * A custody target ({@link BenchOperations} group and position) that a placement node of the scene stands for. The supply
-     * jars are one only when they are no library slots ({@code jarSlots} false); as library slots, the library's click is their
-     * only transfer.
+     * jars are one only when they are no slots in the scene ({@code jarSlots} false); as slots, their slot gestures are their only
+     * transfer.
      */
     record Target(String group, int index) {
         @Nullable
@@ -885,11 +910,11 @@ final class BenchBehavior extends WorkstationBehavior {
         releaseAll();
         drawerList = null;
         folio = new FolioOverlay(this, () -> folio = null);
-        view.showOverlay(folio);
+        showOverlay(folio);
     }
 
     void closeFolio() {
-        if (folio != null) view.showOverlay(null);
+        if (folio != null) showOverlay(null);
         folio = null;
     }
 
@@ -899,17 +924,29 @@ final class BenchBehavior extends WorkstationBehavior {
 
 
     private void inspect(JewelersBenchBlockEntity bench) {
-        view.glance("loupe");
+        if (inspecting) {
+            view.glanceBack();
+            showOverlay(null);
+            loupeOverlay = null;
+            inspecting = false;
+            return;
+        }
+        releaseAll();
         folio = null;
         drawerList = null;
-        inspecting = true;
-        view.showOverlay(new InspectionOverlay(observations(bench), () -> {
+        inspecting = view.glance("loupe");
+        if (!inspecting) inspecting = true;
+        loupeOverlay = new InspectionOverlay(observationsReport(bench), () -> {
             inspecting = false;
+            loupeOverlay = null;
             view.glanceBack();
-        }));
+        });
+        showOverlay(loupeOverlay);
     }
 
     private boolean inspecting;
+    @Nullable
+    private InspectionOverlay loupeOverlay;
 
     @Override
     boolean overlayOpen() {
@@ -926,11 +963,12 @@ final class BenchBehavior extends WorkstationBehavior {
         if (!operating()) return false;
         if (folio != null) return folio.key(key, scan, modifiers, repeat);
         if (drawerList != null) return drawerList.key(key, scan, repeat);
-        // The loupe's notes: its own key puts them away again; the library closes them on Escape.
+        // The loupe's notes: its own key puts them away again; Escape closes them as any overlay.
         if (inspecting && !repeat && is(WorkstationKeys.INSPECT, key, scan)) {
-            view.showOverlay(null);
+            inspect(bench());
             return true;
         }
+        if (loupeOverlay != null && loupeOverlay.key(key, scan, repeat)) return true;
         return false;
     }
 
@@ -939,45 +977,85 @@ final class BenchBehavior extends WorkstationBehavior {
         return folio != null && folio.typed(codePoint, modifiers);
     }
 
-    private List<Component> observations(JewelersBenchBlockEntity bench) {
-        List<Component> out = new ArrayList<>();
+    private InspectionOverlay.Report observationsReport(JewelersBenchBlockEntity bench) {
+        if (bench == null) return InspectionOverlay.Report.simple(List.of());
         BenchWork work = shown();
         JewelryData finished = JewelryData.get(bench.clamp()).orElse(null);
         SettingSim sim = work != null ? work.setting() : null;
+        List<Component> grouped = new ArrayList<>();
+        List<Component> details = new ArrayList<>();
+        Component activeCallout = null;
+        int activeSocket = -1;
+
         if (sim != null) {
+            activeSocket = Mth.clamp(targetSocket, 0, Math.max(0, sim.params().sockets() - 1));
+            java.util.Map<String, java.util.Map.Entry<Component, List<Integer>>> buckets = new java.util.LinkedHashMap<>();
             for (int s = 0; s < sim.params().sockets(); s++) {
+                Component line;
+                Component summaryBody;
                 if (!sim.seated(s)) {
-                    out.add(Component.translatable("workstation.immersive_jewelry.loupe.socket_empty", s + 1));
-                    continue;
+                    line = Component.translatable("workstation.immersive_jewelry.loupe.socket_empty", s + 1);
+                    summaryBody = line;
+                } else {
+                    int loose = 0, bent = 0;
+                    for (int q = 0; q < sim.params().points(); q++) {
+                        float c = sim.closure(s, q);
+                        if (c < 1F - sim.params().tolerance()) loose++;
+                        else if (c > 1F + sim.params().tolerance()) bent++;
+                    }
+                    Component state = loose > 0 ? Component.translatable("workstation.immersive_jewelry.loupe.points_loose", loose)
+                            : bent > 0 ? Component.translatable("workstation.immersive_jewelry.loupe.points_bent", bent)
+                            : Component.translatable("workstation.immersive_jewelry.loupe.points_secure");
+                    Component seat = sim.seat(s) < 0.6F ? Component.translatable("workstation.immersive_jewelry.loupe.seat_off")
+                            : Component.translatable("workstation.immersive_jewelry.loupe.seat_good");
+                    Component level = sim.alignment(s) < 0.7F ? Component.translatable("workstation.immersive_jewelry.loupe.tilted")
+                            : Component.translatable("workstation.immersive_jewelry.loupe.level");
+                    line = Component.translatable("workstation.immersive_jewelry.loupe.socket", s + 1, state, seat, level);
+                    summaryBody = Component.translatable("workstation.immersive_jewelry.loupe.socket", "%RANGE%", state, seat, level);
                 }
-                int loose = 0, bent = 0;
-                for (int q = 0; q < sim.params().points(); q++) {
-                    float c = sim.closure(s, q);
-                    if (c < 1F - sim.params().tolerance()) loose++;
-                    else if (c > 1F + sim.params().tolerance()) bent++;
+                Component detailRow = s == activeSocket ? Component.literal("▶ ").append(line) : line;
+                details.add(detailRow);
+                if (s == activeSocket) activeCallout = Component.literal("▶ ").append(line);
+                String key = summaryBody.getString();
+                buckets.computeIfAbsent(key, k -> java.util.Map.entry(line, new ArrayList<>())).getValue().add(s + 1);
+                if (sim.chipped(s)) {
+                    Component chipped = Component.translatable("workstation.immersive_jewelry.loupe.socket_chipped", s + 1).withStyle(ChatFormatting.RED);
+                    details.add(chipped);
                 }
-                Component state = loose > 0 ? Component.translatable("workstation.immersive_jewelry.loupe.points_loose", loose)
-                        : bent > 0 ? Component.translatable("workstation.immersive_jewelry.loupe.points_bent", bent)
-                        : Component.translatable("workstation.immersive_jewelry.loupe.points_secure");
-                Component seat = sim.seat(s) < 0.6F ? Component.translatable("workstation.immersive_jewelry.loupe.seat_off")
-                        : Component.translatable("workstation.immersive_jewelry.loupe.seat_good");
-                Component level = sim.alignment(s) < 0.7F ? Component.translatable("workstation.immersive_jewelry.loupe.tilted")
-                        : Component.translatable("workstation.immersive_jewelry.loupe.level");
-                out.add(Component.translatable("workstation.immersive_jewelry.loupe.socket", s + 1, state, seat, level));
-                if (sim.chipped(s)) out.add(Component.translatable("workstation.immersive_jewelry.loupe.socket_chipped", s + 1).withStyle(ChatFormatting.RED));
+            }
+            if (sim.params().sockets() <= 1) {
+                activeCallout = null;
+                grouped.addAll(details);
+                details.clear();
+            } else {
+                for (var entry : buckets.entrySet()) {
+                    List<Integer> ids = entry.getValue().getValue();
+                    if (ids.size() == 1) {
+                        grouped.add(entry.getValue().getKey());
+                    } else {
+                        grouped.add(Component.literal(entry.getKey().replace("%RANGE%", WheelBehavior.compactRanges(ids))));
+                    }
+                }
+                for (int s = 0; s < sim.params().sockets(); s++) {
+                    if (sim.chipped(s)) {
+                        grouped.add(Component.translatable("workstation.immersive_jewelry.loupe.socket_chipped", s + 1).withStyle(ChatFormatting.RED));
+                    }
+                }
             }
         }
         if (work != null && work.surface() != null) {
-            out.add(Component.translatable("workstation.immersive_jewelry.loupe.surface", Math.round(work.surface().progress() * 100F),
-                    Math.round(work.surface().evenness() * 100F)));
+            Component surf = Component.translatable("workstation.immersive_jewelry.loupe.surface",
+                    Math.round(work.surface().progress() * 100F), Math.round(work.surface().evenness() * 100F));
+            grouped.add(surf);
+            if (!details.isEmpty()) details.add(surf);
         }
         if (finished != null && work == null) {
-            out.add(Component.translatable("workstation.immersive_jewelry.loupe.finished",
+            grouped.add(Component.translatable("workstation.immersive_jewelry.loupe.finished",
                     com.otectus.immersivejewelry.quality.WorkmanshipGrade.of(finished.workmanship()).displayName()));
-            for (var defect : finished.defects()) out.add(defect.displayName());
+            for (var defect : finished.defects()) grouped.add(defect.displayName());
         }
-        if (out.isEmpty()) out.add(Component.translatable("workstation.immersive_jewelry.loupe.nothing"));
-        return out;
+        if (grouped.isEmpty()) grouped.add(Component.translatable("workstation.immersive_jewelry.loupe.nothing"));
+        return new InspectionOverlay.Report(activeCallout, grouped, details, activeSocket);
     }
 
     // ------------------------------------------------------------------------------------------------ keyboard
@@ -1180,12 +1258,15 @@ final class BenchBehavior extends WorkstationBehavior {
     }
 
     @Override
-    public void onClose(StationView view) {
-        super.onClose(view);
+    void discardInput() {
+        super.discardInput();
+        predicted = null;
+        seenVersion = -1;
         tool = BenchPainter.Tool.NONE;
         heldTray = -1;
         folio = null;
         drawerList = null;
+        loupeOverlay = null;
         inspecting = false;
     }
 

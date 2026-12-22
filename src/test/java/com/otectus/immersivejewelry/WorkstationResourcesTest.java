@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 class WorkstationResourcesTest {
     private static final String ROOT = "/assets/immersive_jewelry/";
-    private static final List<String> MODELS = List.of("jewelers_bench", "lapidary_wheel", "lapidary_wheel_parts", "lapidary_wheel_full");
+    private static final List<String> MODELS = List.of("jewelers_bench", "jewelers_bench_parts", "jewelers_bench_full", "lapidary_wheel", "lapidary_wheel_parts", "lapidary_wheel_full");
     private static final String[] FACES = {"west", "east", "down", "up", "north", "south"};
     private static final Pattern FORMAT = Pattern.compile("%(?:(\\d+)\\$)?([s%])");
 
@@ -82,6 +82,19 @@ class WorkstationResourcesTest {
         assertEquals(elements, full.getAsJsonArray("elements"));
         for (var variant : json("blockstates/lapidary_wheel.json").getAsJsonObject("variants").entrySet()) {
             assertEquals("immersive_jewelry:block/lapidary_wheel", variant.getValue().getAsJsonObject().get("model").getAsString());
+        }
+    }
+
+    @Test
+    void benchItemContainsExactlyTheMachineAndItsPartsAtRest() throws IOException {
+        JsonObject frame = json("models/block/jewelers_bench.json");
+        JsonObject disc = json("models/block/jewelers_bench_parts.json");
+        JsonObject full = json("models/block/jewelers_bench_full.json");
+        var elements = frame.getAsJsonArray("elements").deepCopy();
+        elements.addAll(disc.getAsJsonArray("elements"));
+        assertEquals(elements, full.getAsJsonArray("elements"));
+        for (var variant : json("blockstates/jewelers_bench.json").getAsJsonObject("variants").entrySet()) {
+            assertEquals("immersive_jewelry:block/jewelers_bench", variant.getValue().getAsJsonObject().get("model").getAsString());
         }
     }
 

@@ -22,9 +22,9 @@ public class LapItem extends Item {
      * @param cooling   how fast heat bleeds off between passes
      */
     public enum Tier {
-        SANDSTONE(1.0F, 1.0F, 1.0F, 1.0F, 0x9D8B6A),
-        EMERY(1.2F, 1.12F, 1.15F, 1.1F, 0x5A5E66),
-        DIAMOND(1.35F, 1.28F, 1.35F, 1.3F, 0x9FE2E6);
+        SANDSTONE(1.0F, 1.0F, 1.0F, 1.0F, 0xCDBB90),
+        EMERY(1.2F, 1.12F, 1.15F, 1.1F, 0x8F7E76),
+        DIAMOND(1.35F, 1.28F, 1.35F, 1.3F, 0xCFDCE8);
 
         public final float speed;
         public final float precision;

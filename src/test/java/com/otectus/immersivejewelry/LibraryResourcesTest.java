@@ -77,9 +77,15 @@ class LibraryResourcesTest {
                 JsonObject bone = b.getAsJsonObject();
                 if (bone.has("parent")) assertTrue(present.contains(bone.get("parent").getAsString()), rig.getKey() + ": orphan " + bone);
             }
-            assertTrue(Files.exists(ASSETS.resolve("textures/rig/" + rig.getKey() + ".png")), rig.getKey() + " texture");
+            Path tex = switch (rig.getKey()) {
+                case "lapidary_wheel" -> ASSETS.resolve("textures/block/station_lapidary_wheel.png");
+                case "jewelers_bench" -> ASSETS.resolve("textures/block/station_jewelers_bench.png");
+                case "bench_tools" -> ASSETS.resolve("textures/block/bench_tools_sheet.png");
+                default -> throw new IllegalStateException("unmapped rig texture: " + rig.getKey());
+            };
+            assertTrue(Files.exists(tex), rig.getKey() + " texture");
         }
-        assertTrue(Files.exists(ASSETS.resolve("textures/rig/bench_tools_fine.png")));
+        assertTrue(Files.exists(ASSETS.resolve("textures/block/bench_tools_fine_sheet.png")));
         Matcher clip = Pattern.compile("\"(lap_seat|lever_pull|clamp_close|pliers_squeeze|brush_dab|cloth_rub)\"").matcher(rigs);
         Set<String> used = new TreeSet<>();
         while (clip.find()) used.add(clip.group(1));
@@ -256,9 +262,11 @@ class LibraryResourcesTest {
     @Test
     void theLibrariesAreDeclaredWithTheirSides() throws IOException {
         String toml = Files.readString(Path.of("src/main/resources/META-INF/mods.toml"), StandardCharsets.UTF_8);
-        for (String both : List.of("patchouli", "geckolib", "diegesis")) {
+        for (String both : List.of("patchouli", "geckolib")) {
             assertTrue(Pattern.compile("modId=\"" + both + "\"\\s+mandatory=true[\\s\\S]*?side=\"BOTH\"").matcher(toml).find(), both);
         }
+        // Since 1.3.2 the stations are Jewelry's own: Diegesis is no dependency of any kind.
+        assertFalse(toml.contains("diegesis"), "mods.toml names Diegesis");
         // Optional since 1.3.0: the game runs without them (OptionalLibraries), and with them only the tested ranges.
         for (String client : List.of("ponder", "flywheel", "playeranimator")) {
             assertTrue(Pattern.compile("modId=\"" + client + "\"\\s+mandatory=false[\\s\\S]*?side=\"CLIENT\"").matcher(toml).find(), client);

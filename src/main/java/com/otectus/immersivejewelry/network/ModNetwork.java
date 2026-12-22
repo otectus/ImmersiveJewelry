@@ -12,6 +12,7 @@ import com.otectus.immersivejewelry.network.packet.WorkInputPacket;
 import com.otectus.immersivejewelry.network.packet.WorkLeasePacket;
 import com.otectus.immersivejewelry.network.packet.WorkPrefsPacket;
 import com.otectus.immersivejewelry.network.packet.WornAppearancePacket;
+import com.otectus.immersivejewelry.network.packet.WorkClosePacket;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
@@ -30,11 +31,21 @@ import net.minecraftforge.network.simple.SimpleChannel;
  * <p>Protocol 5 (1.3.0): {@link WorkCommandPacket} carries a per-lease command sequence, and four bench commands were added at
  * the end of {@code WorkCommand} (the drawer, staging in, moving a staged stack, preparing a design's stones). A 1.2.x client or
  * server is refused at login.</p>
+ *
+ * <p>Protocol 6 (1.3.1) associated fallback notices with their workstation and acknowledged library closes.</p>
+ *
+ * <p>Protocol 7 (1.3.2): the stations are Jewelry's own, without Diegesis. The server opens one in the block's use and the lease
+ * ({@link WorkLeasePacket}) is the client's signal to go over to it; {@link WorkClosePacket} ends it from the client. The bench's
+ * jars and staging drawer take their slot gestures as {@link WorkCommandPacket}s (three commands added at the end of
+ * {@code WorkCommand}). The close barrier and the notices' fallback position of protocol 6 are gone. A 1.3.1 or older client or
+ * server is refused at login.</p>
  */
 public final class ModNetwork {
-    public static final String VERSION = "5";
-    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(ImmersiveJewelry.id("main"),
-            () -> VERSION, VERSION::equals, VERSION::equals);
+    public static final String VERSION = "7";
+    public static final net.minecraft.resources.ResourceLocation CHANNEL_NAME = ImmersiveJewelry.id("main");
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_NAME, () -> VERSION, VERSION::equals, VERSION::equals);
+    /** The wire indices of the station notice and the lease (the GameTests read them off the connection). */
+    public static final int NOTICE_INDEX = 3, LEASE_INDEX = 4;
 
     public static void register() {
         int id = 0;
@@ -45,8 +56,10 @@ public final class ModNetwork {
                 .encoder(SyncProfilePacket::encode).decoder(SyncProfilePacket::decode).consumerMainThread(SyncProfilePacket::handle).add();
         CHANNEL.messageBuilder(StationEffectPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(StationEffectPacket::encode).decoder(StationEffectPacket::decode).consumerMainThread(StationEffectPacket::handle).add();
+        if (id != NOTICE_INDEX) throw new IllegalStateException("station notices moved on the wire");
         CHANNEL.messageBuilder(StationNoticePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(StationNoticePacket::encode).decoder(StationNoticePacket::decode).consumerMainThread(StationNoticePacket::handle).add();
+        if (id != LEASE_INDEX) throw new IllegalStateException("the lease moved on the wire");
         CHANNEL.messageBuilder(WorkLeasePacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(WorkLeasePacket::encode).decoder(WorkLeasePacket::decode).consumerMainThread(WorkLeasePacket::handle).add();
         CHANNEL.messageBuilder(KnownDesignsPacket.class, id++, NetworkDirection.PLAY_TO_CLIENT)
@@ -62,6 +75,8 @@ public final class ModNetwork {
                 .encoder(WorkCommandPacket::encode).decoder(WorkCommandPacket::decode).consumerNetworkThread(WorkCommandPacket::handle).add();
         CHANNEL.messageBuilder(WorkPrefsPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(WorkPrefsPacket::encode).decoder(WorkPrefsPacket::decode).consumerNetworkThread(WorkPrefsPacket::handle).add();
+        CHANNEL.messageBuilder(WorkClosePacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(WorkClosePacket::encode).decoder(WorkClosePacket::decode).consumerNetworkThread(WorkClosePacket::handle).add();
     }
 
     private ModNetwork() {}

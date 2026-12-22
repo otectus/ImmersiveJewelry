@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * Where a design's stones sit on its frame, in the frame's own pixels: the frame stands upright in the bench clamp facing
- * the worker (+y up, -z towards the camera), centred on its origin and about seven pixels across. Purely visual: the
+ * the worker (+y up, +z towards the worker), centred on its origin and about seven pixels across. Purely visual: the
  * server knows sockets only by index and judges what the tools did in each socket's own normalised coordinates.
  *
  * <p>The ten shipped designs have authored layouts; any other design gets a generic one from its form and stone count,
@@ -49,19 +49,19 @@ public record DesignLayout(Body body, List<Socket> sockets) {
 
     private static DesignLayout authored(String path) {
         return switch (path) {
-            case "solitaire_ring", "bezel_ring" -> new DesignLayout(Body.RING, List.of(new Socket(0F, 4.6F, 1.45F, 0F)));
-            case "trilogy_ring" -> new DesignLayout(Body.RING, List.of(new Socket(0F, 4.7F, 1.3F, 0F),
-                    new Socket(-2.55F, 4.0F, 0.95F, -0.35F), new Socket(2.55F, 4.0F, 0.95F, 0.35F)));
-            case "pendant_amulet" -> new DesignLayout(Body.PENDANT, List.of(new Socket(0F, -0.6F, 1.9F, 0F)));
-            case "locket_amulet" -> new DesignLayout(Body.LOCKET, List.of(new Socket(0F, -0.7F, 1.85F, 0F)));
-            case "halo_amulet" -> new DesignLayout(Body.HALO, List.of(new Socket(0F, -0.4F, 1.35F, 0F),
-                    new Socket(-2.9F, -1.9F, 0.85F, -0.5F), new Socket(2.9F, -1.9F, 0.85F, 0.5F)));
-            case "cuff_bracelet" -> new DesignLayout(Body.CUFF, List.of(new Socket(0F, -2.4F, 1.65F, 0F)));
-            case "link_bracelet" -> new DesignLayout(Body.LINKS, List.of(new Socket(0F, -3.0F, 1.15F, 0F),
-                    new Socket(-3.3F, -1.7F, 1.05F, -0.6F), new Socket(3.3F, -1.7F, 1.05F, 0.6F)));
-            case "simple_circlet" -> new DesignLayout(Body.CIRCLET, List.of(new Socket(0F, 4.3F, 1.45F, 0F)));
-            case "diadem" -> new DesignLayout(Body.DIADEM, List.of(new Socket(0F, 5.0F, 1.3F, 0F),
-                    new Socket(-3.1F, 3.6F, 1.0F, -0.4F), new Socket(3.1F, 3.6F, 1.0F, 0.4F)));
+            case "solitaire_ring", "bezel_ring" -> new DesignLayout(Body.RING, List.of(new Socket(0F, 3.45F, 1.52F, 0F)));
+            case "trilogy_ring" -> new DesignLayout(Body.RING, List.of(new Socket(0F, 3.53F, 1.38F, 0F),
+                    new Socket(-2.48F, 2.82F, 1F, -0.35F), new Socket(2.48F, 2.82F, 1F, 0.35F)));
+            case "pendant_amulet" -> new DesignLayout(Body.PENDANT, List.of(new Socket(0F, -1.02F, 1.90F, 0F)));
+            case "locket_amulet" -> new DesignLayout(Body.LOCKET, List.of(new Socket(0F, -1.04F, 1.76F, 0F)));
+            case "halo_amulet" -> new DesignLayout(Body.HALO, List.of(new Socket(0F, -.88F, 1.44F, 0F),
+                    new Socket(-2.34F, -1.44F, .84F, -0.5F), new Socket(2.34F, -1.44F, .84F, 0.5F)));
+            case "cuff_bracelet" -> new DesignLayout(Body.CUFF, List.of(new Socket(0F, -2.65F, 1.63F, 0F)));
+            case "link_bracelet" -> new DesignLayout(Body.LINKS, List.of(new Socket(0F, -3.10F, 1.16F, 0F),
+                    new Socket(-3.05F, -1.94F, 1.03F, -0.6F), new Socket(3.05F, -1.94F, 1.03F, 0.6F)));
+            case "simple_circlet" -> new DesignLayout(Body.CIRCLET, List.of(new Socket(0F, 3.26F, 1.48F, 0F)));
+            case "diadem" -> new DesignLayout(Body.DIADEM, List.of(new Socket(0F, 3.58F, 1.38F, 0F),
+                    new Socket(-3.04F, 2.62F, 1.01F, -0.4F), new Socket(3.04F, 2.62F, 1.01F, 0.4F)));
             default -> null;
         };
     }
@@ -76,8 +76,13 @@ public record DesignLayout(Body body, List<Socket> sockets) {
             default -> Body.RING;
         };
         boolean top = body == Body.RING || body == Body.CIRCLET;
-        float radius = body == Body.PENDANT ? 2.6F : 4.6F;
-        float centreY = body == Body.PENDANT ? -0.6F : body == Body.CUFF ? 1.8F : 0F;
+        float radius = switch (body) {
+            case RING -> 3.47F;
+            case CIRCLET -> 3.30F;
+            case PENDANT -> 2.30F;
+            default -> 4.45F;
+        };
+        float centreY = body == Body.PENDANT ? -1.02F : body == Body.CUFF ? 1.8F : 0F;
         float stone = Mth.clamp(1.6F - 0.14F * n, 0.6F, 1.6F);
         float spread = n == 1 ? 0F : Math.min(Mth.PI * 0.8F, 0.55F * (n - 1));
         List<Socket> sockets = new ArrayList<>();

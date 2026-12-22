@@ -6,7 +6,7 @@
 
 Generated: item models, blockstates, fallback blank recipes, Curios slots and tags, item/block/POI tags, block loot
 tables, treasure loot modifiers, Immersive Smithing patterns, advancements, particle definitions, sounds.json,
-and the inventory wheel composed from its frame and disc models.
+and both inventory stations composed from their base and parked parts.
 Hand-written (not touched here): definitions (immersive_jewelry/*), designs, crafting recipes, other block models,
 held tool geometry, lang.
 """
@@ -75,28 +75,35 @@ def files():
         out[path] = obj
 
     # ---------------------------------------------------------------------------------------- item models
-    for form, blank in FORMS:
-        frame = {'layer0': f'{MOD}:item/{form}/frame', 'layer1': f'{MOD}:item/{form}/recess', 'layer2': f'{MOD}:item/{form}/highlight'}
-        overrides = [{'predicate': {f'{MOD}:cut': (i + 1) / 10}, 'model': f'{MOD}:item/{form}_{cut}'} for i, cut in enumerate(CUTS)]
-        put(ASSETS / f'models/item/{form}.json', {'parent': 'minecraft:item/generated', 'textures': frame, 'overrides': overrides})
-        for cut in CUTS:
-            textures = dict(frame)
-            textures['layer3'] = f'{MOD}:item/{form}/gem_{cut}'
-            textures['layer4'] = f'{MOD}:item/{form}/sparkle_{cut}'
-            put(ASSETS / f'models/item/{form}_{cut}.json', {'parent': 'minecraft:item/generated', 'textures': textures})
-        put(ASSETS / f'models/item/{blank}.json', {'parent': 'minecraft:item/generated',
-                                                   'textures': {'layer0': f'{MOD}:item/blank/{blank}', 'layer1': f'{MOD}:item/blank/{blank}_highlight'}})
-    put(ASSETS / 'models/item/rough_gem.json', {'parent': 'minecraft:item/generated',
-                                                'textures': {'layer0': f'{MOD}:item/gem/rough', 'layer1': f'{MOD}:item/gem/rough_sheen'}})
-    put(ASSETS / 'models/item/cut_gem.json', {'parent': 'minecraft:item/generated',
-                                              'textures': {'layer0': f'{MOD}:item/gem/cut_round', 'layer1': f'{MOD}:item/gem/cut_round_sparkle'},
-                                              'overrides': [{'predicate': {f'{MOD}:cut': (i + 1) / 10}, 'model': f'{MOD}:item/cut_gem_{cut}'}
-                                                            for i, cut in enumerate(CUTS)]})
-    for cut in CUTS:
-        put(ASSETS / f'models/item/cut_gem_{cut}.json', {'parent': 'minecraft:item/generated',
-                                                         'textures': {'layer0': f'{MOD}:item/gem/cut_{cut}', 'layer1': f'{MOD}:item/gem/cut_{cut}_sparkle'}})
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'art'))
+    sys.path.append(str(Path(__file__).resolve().parents[1] / 'tools'))
+    from jewelry_art import export
+    _, masks = export()
+    for model, layers in masks.items():
+        textures = {f'layer{i}': f'{MOD}:{layer}' for i,layer in enumerate(layers)}
+        textures['particle'] = f'{MOD}:item/palette/{model}/particle'
+        data = dict(loader=f'{MOD}:masked_item', parent=f'{MOD}:item/jewelry_display',
+                    gui_light='front', textures=textures)
+        if model in dict(FORMS):
+            data['overrides'] = [{'predicate': {f'{MOD}:cut': (i+1)/10}, 'model': f'{MOD}:item/{model}_{cut}'}
+                                 for i,cut in enumerate(CUTS)]
+        put(ASSETS / f'models/item/{model}.json',data)
+    for base,variant,prop,targets in [('cut_gem','round','cut',CUTS),('unfinished_jewelry','ring','form',dict(FORMS))]:
+        data = dict(out[ASSETS / f'models/item/{base}_{variant}.json'])
+        data['overrides'] = [{'predicate': {f'{MOD}:{prop}': (i+1)/10}, 'model': f'{MOD}:item/{base}_{target}'}
+                             for i,target in enumerate(targets)]
+        put(ASSETS / f'models/item/{base}.json',data)
     for item in ['emery_lap', 'diamond_lap', 'polishing_compound', 'gem_dust', 'design_sketch', 'jewelers_handbook']:
         put(ASSETS / f'models/item/{item}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{MOD}:item/{item}'}})
+    sketch_variants = ['trilogy_ring', 'halo_amulet', 'link_bracelet', 'diadem']
+    sketch_model = out[ASSETS / 'models/item/design_sketch.json']
+    sketch_model['overrides'] = [
+        {'predicate': {f'{MOD}:sketch': (index + 1) / 10}, 'model': f'{MOD}:item/design_sketch_{name}'}
+        for index, name in enumerate(sketch_variants)
+    ]
+    for name in sketch_variants:
+        put(ASSETS / f'models/item/design_sketch_{name}.json', {
+            'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{MOD}:item/design_sketch_{name}'}})
     for item in ['jewelers_pliers', 'fine_pliers']:
         put(ASSETS / f'models/item/{item}.json', {
             'loader': 'forge:separate_transforms', 'gui_light': 'front',
@@ -105,26 +112,32 @@ def files():
             'perspectives': {'gui': {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{MOD}:item/{item}'}}}})
     # The inventory wheel shows the static machine with its live parts (lap, quill) at rest, composed here so an edit to
     # either model cannot leave a stale block-item silhouette. In the world the live parts are drawn by the station.
-    wheel = json.loads((ASSETS / 'models/block/lapidary_wheel.json').read_text())
-    parts = json.loads((ASSETS / 'models/block/lapidary_wheel_parts.json').read_text())
-    wheel['textures'].update({key: value for key, value in parts['textures'].items() if key not in wheel['textures']})
-    wheel['elements'].extend(parts['elements'])
-    put(ASSETS / 'models/block/lapidary_wheel_full.json', wheel)
+    # Inventory icons are complete parked station models.  Keep the authored base and
+    # movable/parked parts separate for the world renderer, but compose both station
+    # IDs here.  A duplicate texture key is only safe when it resolves identically.
+    for block in ['jewelers_bench', 'lapidary_wheel']:
+        base = json.loads((ASSETS / f'models/block/{block}.json').read_text())
+        parts = json.loads((ASSETS / f'models/block/{block}_parts.json').read_text())
+        base_textures = base.setdefault('textures', {})
+        for key, value in parts.get('textures', {}).items():
+            if key in base_textures and base_textures[key] != value:
+                raise ValueError(f'conflicting texture key {block}:{key}: {base_textures[key]} != {value}')
+            base_textures[key] = value
+        base.setdefault('elements', []).extend(parts.get('elements', []))
+        put(ASSETS / f'models/block/{block}_full.json', base)
     # Unfinished jewelry: its frame's blank with a work tag, by form.
-    for i, (form, blank) in enumerate(FORMS):
-        put(ASSETS / f'models/item/unfinished_jewelry_{form}.json', {'parent': 'minecraft:item/generated', 'textures': {
-            'layer0': f'{MOD}:item/blank/{blank}', 'layer1': f'{MOD}:item/blank/{blank}_highlight', 'layer2': f'{MOD}:item/unfinished_tag'}})
-    ring_blank = FORMS[0][1]
-    put(ASSETS / 'models/item/unfinished_jewelry.json', {'parent': 'minecraft:item/generated', 'textures': {
-        'layer0': f'{MOD}:item/blank/{ring_blank}', 'layer1': f'{MOD}:item/blank/{ring_blank}_highlight', 'layer2': f'{MOD}:item/unfinished_tag'},
-        'overrides': [{'predicate': {f'{MOD}:form': (i + 1) / 10}, 'model': f'{MOD}:item/unfinished_jewelry_{form}'}
-                      for i, (form, blank) in enumerate(FORMS)]})
     for block in ['lapidary_wheel', 'jewelers_bench']:
         # The wheel's lap and quill move in the world (drawn by the station); the item shows them at rest.
-        put(ASSETS / f'models/item/{block}.json', {'parent': f'{MOD}:block/{block}' + ('_full' if block == 'lapidary_wheel' else '')})
+        put(ASSETS / f'models/item/{block}.json', {'parent': f'{MOD}:block/{block}_full'})
         put(ASSETS / f'blockstates/{block}.json', {'variants': {
             f'facing={d}': ({'model': f'{MOD}:block/{block}'} | ({'y': y} if y else {}))
             for d, y in [('north', 0), ('east', 90), ('south', 180), ('west', 270)]}})
+    put(ASSETS / 'models/item/jewelry_display.json', {'display': {
+        'ground': {'translation':[0,2,0], 'scale':[.5]*3},
+        'head': {'rotation':[0,180,0], 'translation':[0,13,7]},
+        'thirdperson_righthand': {'translation':[0,3,1], 'scale':[.55]*3},
+        'firstperson_righthand': {'rotation':[0,-90,25], 'translation':[1.13,3.2,1.13], 'scale':[.68]*3},
+        'fixed': {'rotation':[0,180,0]}}})
 
     # ---------------------------------------------------------------------------------------- fallback blank recipes
     def fallback(metal, blank, pattern, keys, count, unit_condition):
@@ -248,7 +261,8 @@ def files():
     # ---------------------------------------------------------------------------------------- particles and sounds
     put(ASSETS / 'particles/gem_dust.json', {'textures': [f'{MOD}:gem_dust_{i}' for i in range(4)]})
     put(ASSETS / 'particles/gem_sparkle.json', {'textures': [f'{MOD}:gem_sparkle_{i}' for i in range(4)]})
-    put(ASSETS / 'particles/metal_spark.json', {'textures': [f'{MOD}:metal_spark_{i}' for i in range(2)]})
+    put(ASSETS / 'particles/metal_spark.json', {'textures': [f'{MOD}:metal_spark_{i}' for i in range(4)]})
+    put(ASSETS / 'particles/water_mist.json', {'textures': [f'{MOD}:water_mist_{i}' for i in range(4)]})
     sounds = {}
     for name in SOUNDS:
         n = SOUND_VARIANTS.get(name, 1)

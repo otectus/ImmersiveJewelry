@@ -6,6 +6,7 @@ import com.otectus.immersivejewelry.api.jewelry.BlankData;
 import com.otectus.immersivejewelry.api.jewelry.JewelryData;
 import com.otectus.immersivejewelry.api.jewelry.JewelryNbt;
 import com.otectus.immersivejewelry.api.jewelry.MetalRef;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import com.otectus.immersivejewelry.client.screen.JewelryGui;
 import com.otectus.immersivejewelry.config.ClientConfig;
 import com.otectus.immersivejewelry.data.JewelryDefinitions;
@@ -24,18 +25,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.HashMap;
+import com.otectus.immersivejewelry.item.UnfinishedJewelryItem;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Item tints (spec 36-38). Jewelry: layer 0 frame (metal), 1 recesses (finish shade or patina), 2 raised edges (finish
- * highlight), 3 gem body (gem colour), 4 sparkle (brighter for better cuts, dimmer for damaged stones, scaled by the
- * client's sparkle setting). Blanks: metal and highlight. Stones: body and sheen. Nothing per combination is authored.
- */
+/** Resolves the exported item mask indices, preserving the original first channels for resource packs. */
 public final class JewelryColors {
-    private static final int FALLBACK_METAL = 0xB8BCC0;
-    private static final Map<ResourceLocation, Integer> SAMPLED = new HashMap<>();
+    private static final int FALLBACK_METAL = MaterialRamp.FALLBACK;
+    /** Resource-pack sprite samples only. Keep the client cache bounded and never retain stacks or worlds. */
+    private static final Map<ResourceLocation, Integer> SAMPLED = new LinkedHashMap<>(32, 0.75F, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<ResourceLocation, Integer> eldest) { return size() > 256; }
+    };
     private static RenderColors rendering;
 
     /** One item draw can ask for the same tint hundreds of times. Decode its NBT once for that draw only.
@@ -54,26 +55,11 @@ public final class JewelryColors {
         private RenderColors(ItemStack stack, RenderColors previous) {
             this.stack = stack;
             this.previous = previous;
-            if (stack.getItem() instanceof JewelryItem) {
-                JewelryData data = JewelryData.get(stack).orElse(null);
-                colors = new int[5];
-                for (int i = 0; i < colors.length; i++) colors[i] = jewelry(data, i);
-            } else if (stack.getItem() instanceof JewelryBlankItem) {
-                MetalRef metal = BlankData.get(stack).map(BlankData::metal).orElse(null);
-                int color = metal == null ? FALLBACK_METAL : metalColor(JewelryDefinitions.client(), metal);
-                colors = new int[]{color, JewelryGui.mix(color, 0xFFFFFF, 0.45F)};
-            } else if (stack.getItem() instanceof RoughGemItem || stack.getItem() instanceof CutGemItem) {
-                GemData data = GemData.load(JewelryNbt.root(stack)).orElse(null);
-                colors = new int[]{stone(data, 0), stone(data, 1)};
-            } else colors = new int[0];
+            colors = resolve(stack);
         }
 
         @Override
         public void close() { rendering = previous; }
-    }
-
-    private static boolean cached(ItemStack stack, int layer) {
-        return rendering != null && rendering.stack == stack && layer >= 0 && layer < rendering.colors.length;
     }
 
     public static void register(RegisterColorHandlersEvent.Item event) {
@@ -81,48 +67,48 @@ public final class JewelryColors {
         event.register((stack, layer) -> blank(stack, layer), ModItems.RING_BLANK.get(), ModItems.AMULET_FRAME.get(),
                 ModItems.BRACELET_BLANK.get(), ModItems.CIRCLET_FRAME.get());
         event.register((stack, layer) -> stone(stack, layer), ModItems.ROUGH_GEM.get(), ModItems.CUT_GEM.get());
-        // Unfinished jewelry shows its frame's metal; the work tag keeps its own colours.
-        event.register((stack, layer) -> layer >= 2 ? 0xFFFFFF : com.otectus.immersivejewelry.item.UnfinishedJewelryItem.contents(stack)
-                .map(c -> c.frame().getItem() instanceof com.otectus.immersivejewelry.item.JewelryItem ? jewelry(c.frame(), layer) : blank(c.frame(), layer))
-                .orElse(FALLBACK_METAL), ModItems.UNFINISHED_JEWELRY.get());
+        event.register((stack, layer) -> JewelryPalette.ALPHA_MASK | tint(stack, layer), ModItems.UNFINISHED_JEWELRY.get());
     }
 
-    public static int jewelry(ItemStack stack, int layer) {
-        if (cached(stack, layer)) return rendering.colors[layer];
-        return jewelry(JewelryData.get(stack).orElse(null), layer);
-    }
-
-    private static int jewelry(@Nullable JewelryData data, int layer) {
-        if (data == null) return layer <= 2 ? FALLBACK_METAL : 0xFFFFFF;
+    private static int[] resolve(ItemStack stack) {
         JewelryDefinitions defs = JewelryDefinitions.client();
-        int metal = metalColor(defs, data.metal());
-        FinishDefinition finish = defs.finish(data.finish());
-        return switch (layer) {
-            case 0 -> metal;
-            case 1 -> recess(metal, finish);
-            case 2 -> highlight(metal, finish);
-            case 3 -> data.principal() == null ? 0xFFFFFF : gemBody(defs, data.principal());
-            case 4 -> data.principal() == null ? 0xFFFFFF : sparkle(defs, data.principal(), data.cutQuality());
-            default -> 0xFFFFFF;
-        };
+        if (stack.getItem() instanceof RoughGemItem || stack.getItem() instanceof CutGemItem) {
+            GemData data = RoughGemItem.data(stack).orElse(null);
+            int[] g = mineral(defs, data, data != null && data.isCut() ? data.cutQuality() : 0.25F);
+            return new int[]{g[2],g[4],g[0],g[1],g[3]};
+        }
+        boolean carrier = stack.getItem() instanceof UnfinishedJewelryItem;
+        ItemStack frame = carrier ? UnfinishedJewelryItem.contents(stack).map(UnfinishedJewelryItem.Contents::frame)
+                .orElse(ItemStack.EMPTY) : stack;
+        JewelryData data = frame.getItem() instanceof JewelryItem ? JewelryData.get(frame).orElse(null) : null;
+        MetalRef ref = data != null ? data.metal() : BlankData.get(frame).map(BlankData::metal).orElse(null);
+        int[] m = metal(ref == null ? FALLBACK_METAL : metalColor(defs, ref),
+                carrier || data == null ? null : defs.finish(data.finish()));
+        if (carrier) return new int[]{m[2],m[4],JewelryPalette.RGB_MASK,m[0],m[1],m[3]};
+        if (frame.getItem() instanceof JewelryBlankItem) return new int[]{m[2],m[4],m[0],m[1],m[3]};
+        if (data == null || data.principal() == null || !data.principal().isCut())
+            return new int[]{m[2],m[1],m[4],m[0],m[3]};
+        int[] g = mineral(defs, data.principal(), data.cutQuality());
+        return new int[]{m[2],m[1],m[4],g[2],g[4],m[0],m[3],g[0],g[1],g[3],
+                data.gems().size() > 1 ? gemBody(defs, data.gems().get(1)) : m[2],
+                data.gems().size() > 2 ? gemBody(defs, data.gems().get(2)) : m[2]};
     }
 
-    public static int blank(ItemStack stack, int layer) {
-        if (cached(stack, layer)) return rendering.colors[layer];
-        MetalRef metal = BlankData.get(stack).map(BlankData::metal).orElse(null);
-        int color = metal == null ? FALLBACK_METAL : metalColor(JewelryDefinitions.client(), metal);
-        return layer == 0 ? color : JewelryGui.mix(color, 0xFFFFFF, 0.45F);
+    private static int tint(ItemStack stack, int layer) {
+        if (layer < 0 || layer >= 12) return JewelryPalette.RGB_MASK;
+        int[] colors = rendering != null && rendering.stack == stack ? rendering.colors : resolve(stack);
+        return layer < colors.length ? colors[layer] : JewelryPalette.RGB_MASK;
     }
 
-    public static int stone(ItemStack stack, int layer) {
-        if (cached(stack, layer)) return rendering.colors[layer];
-        return stone(GemData.load(JewelryNbt.root(stack)).orElse(null), layer);
-    }
+    public static int jewelry(ItemStack stack, int layer) { return tint(stack, layer); }
+    public static int blank(ItemStack stack, int layer) { return tint(stack, layer); }
+    public static int stone(ItemStack stack, int layer) { return tint(stack, layer); }
 
-    private static int stone(@Nullable GemData data, int layer) {
-        if (data == null) return 0xFFFFFF;
-        JewelryDefinitions defs = JewelryDefinitions.client();
-        return layer == 0 ? gemBody(defs, data) : sparkle(defs, data, data.isCut() ? data.cutQuality() : 0.25F);
+    public static int[] wornColors(ItemStack stack) {
+        int[] layers = resolve(stack);
+        if (layers.length < 12) return new int[]{layers[3],layers[1],layers[0],layers[4],layers[2],
+                layers[0],layers[0],layers[0],layers[0],layers[0]};
+        return new int[]{layers[5],layers[1],layers[0],layers[6],layers[2],layers[7],layers[8],layers[3],layers[9],layers[4]};
     }
 
     public static int metalColor(JewelryDefinitions defs, MetalRef ref) {
@@ -131,35 +117,41 @@ public final class JewelryColors {
         return ref.color() >= 0 ? ref.color() : FALLBACK_METAL;
     }
 
-    public static int recess(int metal, @Nullable FinishDefinition finish) {
-        if (finish != null && finish.recessColor() >= 0) return JewelryGui.mix(metal, finish.recessColor(), 0.7F);
-        float shade = finish != null ? finish.shade() : 0.4F;
-        return JewelryGui.scale(0xFF000000 | metal, 1F - shade) & 0xFFFFFF;
+    public static int[] metal(int seed, @Nullable FinishDefinition finish) {
+        int[] m = MaterialRamp.of(seed);
+        if (finish != null) {
+            m[1] = finish.recessColor() >= 0 ? JewelryGui.mix(m[2], finish.recessColor(), 0.7F)
+                    : JewelryGui.mix(m[1], m[0], finish.shade());
+            m[4] = finish.highlightColor() >= 0 ? finish.highlightColor() : JewelryGui.mix(m[3], m[4], finish.highlightMix());
+        }
+        return m;
     }
 
-    public static int highlight(int metal, @Nullable FinishDefinition finish) {
-        if (finish != null && finish.highlightColor() >= 0) return finish.highlightColor();
-        return JewelryGui.mix(metal, 0xFFFFFF, finish != null ? finish.highlightMix() : 0.5F);
+    public static int[] mineral(JewelryDefinitions defs, @Nullable GemData data, float quality) {
+        if (data == null) return MaterialRamp.of(MaterialRamp.NEUTRAL);
+        GemDefinition gem = defs.gem(data.gem());
+        int[] g = MaterialRamp.of(gemColor(defs, data.gem()));
+        if (data.damage() == GemDamage.CHIPPED || data.damage() == GemDamage.FRACTURED) {
+            for (int i = 0; i < g.length; i++) g[i] = JewelryGui.mix(g[i], JewelryPalette.DAMAGED_GEM_MIX_RGB, 0.25F);
+        }
+        int bright = gem == null ? g[4] : gem.sparkleColor();
+        float intensity = (float) ClientConfig.get(ClientConfig.GEM_SPARKLE_INTENSITY) * (0.25F + 0.75F * quality) * data.damage().potency();
+        g[4] = JewelryGui.mix(g[2], JewelryGui.mix(bright, JewelryPalette.RGB_MASK, 0.35F * quality), intensity);
+        return g;
     }
 
     public static int gemBody(JewelryDefinitions defs, GemData data) {
-        int color = gemColor(defs, data.gem());
-        if (data.damage() == GemDamage.CHIPPED || data.damage() == GemDamage.FRACTURED) color = JewelryGui.mix(color, 0x9A9A9A, 0.25F);
-        return color;
+        return mineral(defs, data, data.cutQuality())[2];
     }
 
     public static int sparkle(JewelryDefinitions defs, GemData data, float quality) {
-        GemDefinition gem = defs.gem(data.gem());
-        int body = gemColor(defs, data.gem());
-        int bright = gem != null ? gem.sparkleColor() : JewelryGui.mix(body, 0xFFFFFF, 0.6F);
-        float intensity = (float) ClientConfig.get(ClientConfig.GEM_SPARKLE_INTENSITY) * (0.25F + 0.75F * quality) * data.damage().potency();
-        return JewelryGui.mix(body, JewelryGui.mix(bright, 0xFFFFFF, 0.35F * quality), intensity);
+        return mineral(defs, data, quality)[4];
     }
 
     /** The gem's colour; for an auto-detected gem, the average colour of its source item's sprite (sampled once). */
     public static int gemColor(JewelryDefinitions defs, ResourceLocation id) {
         GemDefinition gem = defs.gem(id);
-        if (gem == null) return 0xB8C4CC;
+        if (gem == null) return MaterialRamp.NEUTRAL;
         if (!gem.auto()) return gem.color();
         return SAMPLED.computeIfAbsent(id, k -> sample(gem));
     }
@@ -169,8 +161,11 @@ public final class JewelryColors {
             List<ItemStack> sources = Inventories.items(gem.ingredient());
             if (sources.isEmpty()) return gem.color();
             ItemStack source = sources.get(0);
+            if (source.isEmpty() || source.getItem() instanceof RoughGemItem || source.getItem() instanceof CutGemItem
+                    || source.getItem() instanceof JewelryItem) return gem.color();
             TextureAtlasSprite sprite = Minecraft.getInstance().getItemRenderer().getModel(source, null, null, 0).getParticleIcon();
             var image = sprite.contents();
+            if (image.name().getPath().equals("missingno")) return gem.color();
             long r = 0, g = 0, b = 0, n = 0;
             for (int y = 0; y < image.height(); y++) {
                 for (int x = 0; x < image.width(); x++) {
@@ -191,6 +186,7 @@ public final class JewelryColors {
 
     public static void clearSamples() {
         SAMPLED.clear();
+        MaterialRamp.clear();
     }
 
     private JewelryColors() {}

@@ -1,5 +1,6 @@
 package com.otectus.immersivejewelry.client.screen;
 
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
@@ -52,7 +53,7 @@ public final class JewelryGui {
         int r = Mth.clamp(Math.round(((argb >> 16) & 255) * factor), 0, 255);
         int gr = Mth.clamp(Math.round(((argb >> 8) & 255) * factor), 0, 255);
         int b = Mth.clamp(Math.round((argb & 255) * factor), 0, 255);
-        return (argb & 0xFF000000) | (r << 16) | (gr << 8) | b;
+        return (argb & JewelryPalette.ALPHA_MASK) | (r << 16) | (gr << 8) | b;
     }
 
     public static int mix(int a, int b, float t) {

@@ -63,9 +63,15 @@ public class DesignCard extends GuideCard {
             return;
         }
         JewelryDefinitions defs = JewelryDefinitions.client();
+        ItemStack preview = com.otectus.immersivejewelry.client.screen.VanillaGui.previewStack(defs, recipe, null, null, null, null);
+        com.otectus.immersivejewelry.client.screen.VanillaGui.feltSlot(g, x, y - 1);
+        context.renderItemStack(g, x + 1, y, mouseX, mouseY, preview);
         ItemStack blank = recipe.blankItem(defs);
-        if (!blank.isEmpty()) context.renderItemStack(g, x, y, mouseX, mouseY, blank);
-        int top = text(g, context, recipe.name().copy().withStyle(ChatFormatting.BOLD), x + 20, y + 4, PAGE_WIDTH - 20, context.getHeaderColor()) + 6;
+        if (!blank.isEmpty()) {
+            com.otectus.immersivejewelry.client.screen.VanillaGui.slot(g, x + PAGE_WIDTH - 18, y - 1);
+            context.renderItemStack(g, x + PAGE_WIDTH - 17, y, mouseX, mouseY, blank);
+        }
+        int top = text(g, context, recipe.name().copy().withStyle(ChatFormatting.BOLD), x + 20, y + 4, PAGE_WIDTH - 40, context.getHeaderColor()) + 6;
         FormDefinition form = defs.form(recipe.form());
         top = fact(g, context, "form", form != null ? form.name() : Component.literal(recipe.form().getPath()), top);
         top = fact(g, context, "stones", Component.literal(String.valueOf(recipe.stones())), top);

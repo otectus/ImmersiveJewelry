@@ -1,0 +1,31 @@
+{
+  "type": "immersive_smithing:smithing",
+  "neoforge:conditions": [
+    {
+      "type": "immersive_jewelry:smithing_blanks"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/rose_gold"
+      }
+    }
+  ],
+  "material": "c:rose_gold",
+  "metal_units": 12,
+  "result": {
+    "id": "immersive_jewelry:circlet_frame",
+    "components": {
+      "immersive_jewelry:blank_data": {
+        "metal": {
+          "id": "c:rose_gold",
+          "name_json": "{\"translate\": \"metal.forge.rose_gold\"}",
+          "color": 15245966
+        }
+      }
+    }
+  },
+  "forge_pattern": "immersive_jewelry:small_workpiece",
+  "anvil_pattern": "immersive_jewelry:circlet_frame"
+}

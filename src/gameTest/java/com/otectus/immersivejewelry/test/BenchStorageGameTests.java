@@ -1,50 +1,37 @@
 package com.otectus.immersivejewelry.test;
 
 import com.otectus.immersivejewelry.ImmersiveJewelry;
-import com.otectus.immersivejewelry.blockentity.HostedBenchBlockEntity;
 import com.otectus.immersivejewelry.blockentity.JewelersBenchBlockEntity;
-import com.otectus.immersivejewelry.workstation.station.DiegesisStations;
 import com.otectus.immersivejewelry.item.CutGemItem;
 import com.otectus.immersivejewelry.registry.ModItems;
+import com.otectus.immersivejewelry.workstation.BenchOperations;
+import com.otectus.immersivejewelry.workstation.BenchStorage;
 import com.otectus.immersivejewelry.workstation.WorkCommand;
 import com.otectus.immersivejewelry.workstation.WorkSessionManager;
-import com.otectus.immersivejewelry.workstation.station.JewelryStations;
-import com.pockyl.diegesis.api.state.ItemPose;
-import com.pockyl.diegesis.api.state.SlotRef;
-import com.pockyl.diegesis.api.state.StationState;
-import com.pockyl.diegesis.api.station.StationContext;
-import com.pockyl.diegesis.api.station.StationLogic;
-import com.pockyl.diegesis.api.station.StationType;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import com.otectus.immersivejewelry.workstation.station.StagingDrawer;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.IntArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
-import org.joml.Quaternionf;
-
-import java.util.Collection;
-import java.util.List;
 
 import static com.otectus.immersivejewelry.test.TestSupport.STATION;
 
 /**
- * The bench's storage (1.3, Diegesis beta 11): the two native groups bound to the bench's own arrays, the gate the library's
- * gestures pass through, the staging drawer's commands, the preparation of a design's stones, the guards every discrete
- * command passes (sequence, budget, generations, arguments), and saving, loading and dropping with the new fields. Every move
- * is counted: what went in equals what is stored, carried, given back or dropped.
+ * The bench's storage (1.3; Jewelry's own since 1.3.2): the supply jars and the staging drawer take the gestures of any container
+ * slot as station commands ({@link BenchStorage}), checked on the server (the jars take this bench's supplies, the drawer the
+ * bench's own things and only while open); the drawer's stacks stand where the hand let them go, inside its walls and never inside
+ * each other; the staging commands, the preparation of a design's stones, the guards every discrete command passes (sequence,
+ * budget, generations, arguments), and saving, loading (a 1.3.0/1.3.1 bench's poses included) and dropping. Every move is
+ * counted: what went in equals what is stored, carried, given back or dropped.
  */
 @GameTestHolder(ImmersiveJewelry.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -54,91 +41,116 @@ public final class BenchStorageGameTests {
         return BenchGameTests.bench(h, STATION);
     }
 
-    /** The bench as the library's host: with the tested Diegesis every bench is created as one. */
-    private static HostedBenchBlockEntity host(JewelersBenchBlockEntity bench) {
-        if (!(bench instanceof HostedBenchBlockEntity hosted)) throw new IllegalStateException("not a hosted bench: " + bench.getClass());
-        return hosted;
-    }
-
-    /** The station as the library hands it to the logic, for asking the real logic object directly. */
-    private record Context(StationType type, Level level, BlockPos pos, StationState state) implements StationContext {
-        @Override
-        public BlockState blockState() {
-            return level.getBlockState(pos);
-        }
-
-        @Override
-        public Direction facing() {
-            return Direction.NORTH;
-        }
-
-        @Override
-        public Collection<? extends Player> users() {
-            return List.of();
-        }
-
-        @Override
-        public void effect(ResourceLocation effect, String node, CompoundTag data) {
-        }
-    }
-
     private static int count(Player player, net.minecraft.world.item.Item item) {
         int n = 0;
         for (ItemStack s : player.getInventory().items) if (s.is(item)) n += s.getCount();
         return n;
     }
 
+    private static CompoundTag slot(String group, int index, int button, String kind) {
+        return TestSupport.args("Group", group, "Index", index, "Button", button, "Kind", kind);
+    }
+
     @GameTest(template = "empty")
-    public static void theLibrarysGesturesReachOnlyTheTwoBoundGroupsUnderTheLease(GameTestHelper h) {
+    public static void theJarsTakeEveryContainerGesture(GameTestHelper h) {
         JewelersBenchBlockEntity bench = bench(h);
         FakePlayer player = TestSupport.player(h);
-        Context ctx = new Context(DiegesisStations.BENCH, h.getLevel(), bench.getBlockPos(), host(bench).stationState());
-        StationLogic logic = DiegesisStations.BENCH.logic().create(ctx);
-        ItemStack compound = new ItemStack(ModItems.POLISHING_COMPOUND.get());
-        ItemStack stone = BenchGameTests.stone(TestSupport.DIAMOND, "round", 0.8F);
-        SlotRef supply = SlotRef.of(JewelryStations.SUPPLIES, 0);
-        SlotRef staged = SlotRef.of(JewelryStations.STAGING, 0);
-        // No lease: nothing.
-        h.assertFalse(logic.mayPlace(ctx, player, supply, compound), "no lease, no supply placement");
-        h.assertFalse(logic.mayTake(ctx, player, supply), "no lease, no supply pickup");
-        WorkSessionManager.Lease lease = WorkSessionManager.acquire(player, bench);
-        h.assertTrue(lease != null, "lease");
-        h.assertTrue(logic.mayPlace(ctx, player, supply, compound), "compound goes into a jar");
-        h.assertFalse(logic.mayPlace(ctx, player, supply, new ItemStack(Items.DIRT)), "dirt is no supply");
-        h.assertTrue(logic.mayTake(ctx, player, supply), "a jar's stack can be taken back");
-        h.assertFalse(logic.mayPlace(ctx, player, staged, stone), "a shut drawer takes nothing");
-        h.assertFalse(logic.mayTake(ctx, player, staged), "a shut drawer gives nothing by gesture");
-        bench.setDrawerOpen(true);
-        h.assertTrue(logic.mayPlace(ctx, player, staged, stone), "an open drawer takes a stone");
-        h.assertFalse(logic.mayPlace(ctx, player, staged, new ItemStack(Items.DIRT)), "the drawer takes only the bench's own things");
-        h.assertFalse(logic.mayPlace(ctx, player, SlotRef.of(JewelryStations.STAGING, 4), stone), "no fifth drawer place");
-        h.assertFalse(logic.mayPlace(ctx, player, SlotRef.of("tray", 0), stone), "the tray is no library group");
-        // Only the two groups, kept, the right sizes; the drawer's placed, the jars' not.
-        var groups = DiegesisStations.BENCH.schema().slotGroups();
-        h.assertTrue(groups.keySet().equals(java.util.Set.of(JewelryStations.SUPPLIES, JewelryStations.STAGING)), "groups " + groups.keySet());
-        h.assertTrue(groups.get(JewelryStations.SUPPLIES).size() == 3 && !groups.get(JewelryStations.SUPPLIES).rules().returnOnClose()
-                && !groups.get(JewelryStations.SUPPLIES).rules().handPlaced(), "three kept, fixed jars");
-        h.assertTrue(groups.get(JewelryStations.STAGING).size() == 4 && !groups.get(JewelryStations.STAGING).rules().returnOnClose()
-                && groups.get(JewelryStations.STAGING).rules().handPlaced(), "four kept, hand-placed drawer places");
-        h.assertTrue(DiegesisStations.WHEEL.schema().slotGroups().isEmpty(), "the wheel has no library slots");
+        TestSupport.Operator op = TestSupport.operate(h, player, STATION);
+        // Carrying 10 compound: a click puts all of it in the empty jar.
+        player.inventoryMenu.setCarried(new ItemStack(ModItems.POLISHING_COMPOUND.get(), 10));
+        op.command(0L, WorkCommand.SLOT, slot("supply", 0, 0, BenchStorage.PICKUP));
+        h.assertTrue(bench.supply(0).getCount() == 10 && player.inventoryMenu.getCarried().isEmpty(), "all ten in the jar");
+        // The right button takes half back (rounded up), then puts one in again.
+        op.command(0L, WorkCommand.SLOT, slot("supply", 0, 1, BenchStorage.PICKUP));
+        h.assertTrue(bench.supply(0).getCount() == 5 && player.inventoryMenu.getCarried().getCount() == 5, "half taken: 5 and 5");
+        op.command(0L, WorkCommand.SLOT, slot("supply", 0, 1, BenchStorage.PICKUP));
+        h.assertTrue(bench.supply(0).getCount() == 6 && player.inventoryMenu.getCarried().getCount() == 4, "one put back");
+        // The wheel: one in, one back.
+        CompoundTag in = slot("supply", 0, 0, BenchStorage.WHEEL);
+        in.putInt("Amount", -1);
+        op.command(0L, WorkCommand.SLOT, in);
+        CompoundTag back = slot("supply", 0, 0, BenchStorage.WHEEL);
+        back.putInt("Amount", 1);
+        op.command(0L, WorkCommand.SLOT, back);
+        op.command(0L, WorkCommand.SLOT, back);
+        h.assertTrue(bench.supply(0).getCount() == 5 && player.inventoryMenu.getCarried().getCount() == 5, "wheel in, wheel back twice");
+        // A drag over the three jars shares the carried stack out evenly (two jars empty, one with compound).
+        CompoundTag spread = slot("supply", 1, 0, BenchStorage.SPREAD);
+        spread.put("Targets", new IntArrayTag(new int[]{1, 2, 0}));
+        op.command(0L, WorkCommand.SLOT, spread);
+        h.assertTrue(bench.supply(1).getCount() == 1 && bench.supply(2).getCount() == 1 && bench.supply(0).getCount() == 6
+                && player.inventoryMenu.getCarried().getCount() == 2, "spread one each of five over three: "
+                + bench.supply(0).getCount() + "/" + bench.supply(1).getCount() + "/" + bench.supply(2).getCount());
+        // A double click gathers the carried item back from the jars and the inventory.
+        player.getInventory().items.set(5, new ItemStack(ModItems.POLISHING_COMPOUND.get(), 3));
+        op.command(0L, WorkCommand.SLOT, slot("supply", 0, 0, BenchStorage.GATHER));
+        int total = player.inventoryMenu.getCarried().getCount() + bench.supply(0).getCount() + bench.supply(1).getCount()
+                + bench.supply(2).getCount() + count(player, ModItems.POLISHING_COMPOUND.get());
+        h.assertTrue(total == 13, "thirteen compound in all, none made or lost: " + total);
+        h.assertTrue(player.inventoryMenu.getCarried().getCount() == 13, "everything gathered onto the cursor");
+        // A shift-click sends a jar's stack to the inventory.
+        op.command(0L, WorkCommand.SLOT, slot("supply", 0, 0, BenchStorage.PICKUP));
+        op.command(0L, WorkCommand.SLOT, slot("supply", 0, 0, BenchStorage.QUICK));
+        h.assertTrue(bench.supply(0).isEmpty() && count(player, ModItems.POLISHING_COMPOUND.get()) == 13, "shift-click: into the inventory");
+        // A jar never takes what the bench has no use for; a stack of another item swaps in only when it is a supply.
+        player.inventoryMenu.setCarried(new ItemStack(Items.DIRT, 4));
+        op.command(0L, WorkCommand.SLOT, slot("supply", 1, 0, BenchStorage.PICKUP));
+        h.assertTrue(bench.supply(1).isEmpty() && player.inventoryMenu.getCarried().is(Items.DIRT), "dirt is no supply");
+        player.inventoryMenu.setCarried(new ItemStack(Items.GOLD_NUGGET, 2));
+        bench.setSupply(1, new ItemStack(ModItems.POLISHING_COMPOUND.get(), 1));
+        op.command(0L, WorkCommand.SLOT, slot("supply", 1, 0, BenchStorage.PICKUP));
+        h.assertTrue(bench.supply(1).is(Items.GOLD_NUGGET) && player.inventoryMenu.getCarried().is(ModItems.POLISHING_COMPOUND.get()), "swapped");
+        player.inventoryMenu.setCarried(ItemStack.EMPTY);
         TestSupport.cleanup(player);
         h.succeed();
     }
 
     @GameTest(template = "empty")
-    public static void theHostStateIsAWindowOnTheBenchsOwnArrays(GameTestHelper h) {
+    public static void theDrawerTakesStacksWhereTheHandLetsGoAndOnlyWhileOpen(GameTestHelper h) {
         JewelersBenchBlockEntity bench = bench(h);
-        StationState state = host(bench).stationState();
-        h.assertTrue(state.isBound(JewelryStations.SUPPLIES) && state.isBound(JewelryStations.STAGING), "both groups bound");
-        bench.setSupply(1, new ItemStack(ModItems.POLISHING_COMPOUND.get(), 5));
-        h.assertTrue(state.getItem(SlotRef.of(JewelryStations.SUPPLIES, 1)).getCount() == 5, "the state reads the jar");
-        int before = bench.generation("staging", 2);
-        state.setItem(SlotRef.of(JewelryStations.STAGING, 2), new ItemStack(Items.GOLD_NUGGET, 7));
-        h.assertTrue(bench.staged(2).is(Items.GOLD_NUGGET) && bench.staged(2).getCount() == 7, "a library write lands in the drawer array");
-        h.assertTrue(bench.generation("staging", 2) == before + 1, "and raises that place's generation");
-        CompoundTag saved = state.save();
-        CompoundTag slots = saved.getCompound("slots");
-        h.assertFalse(slots.contains(JewelryStations.SUPPLIES) || slots.contains(JewelryStations.STAGING), "the library saves no second inventory");
+        FakePlayer player = TestSupport.player(h);
+        TestSupport.Operator op = TestSupport.operate(h, player, STATION);
+        player.inventoryMenu.setCarried(new ItemStack(Items.GOLD_NUGGET, 8));
+        op.command(0L, WorkCommand.STAGE_AT, TestSupport.args("X", 8.6F, "Z", 2.0F, "Turn", 30F, "Count", 0));
+        h.assertTrue(bench.staged(0).isEmpty() && player.inventoryMenu.getCarried().getCount() == 8, "a shut drawer takes nothing");
+        op.command(0L, WorkCommand.DRAWER, TestSupport.args("Open", true));
+        op.command(0L, WorkCommand.STAGE_AT, TestSupport.args("X", 8.6F, "Z", 2.0F, "Turn", 30F, "Count", 3));
+        h.assertTrue(bench.staged(0).getCount() == 3 && player.inventoryMenu.getCarried().getCount() == 5, "three put down where the hand was");
+        StagingDrawer.Pose first = bench.stagedPose(0);
+        h.assertTrue(Math.abs(first.x() - 8.6F) < 0.01F && Math.abs(first.z() - 2.0F) < 0.01F && Math.abs(first.turn() - 30F) < 0.01F, "at " + first);
+        // Let go on the same spot: the next stack stands beside it, never inside it; and one far outside lands inside the walls.
+        op.command(0L, WorkCommand.STAGE_AT, TestSupport.args("X", 8.6F, "Z", 2.0F, "Turn", 0F, "Count", 1));
+        op.command(0L, WorkCommand.STAGE_AT, TestSupport.args("X", -40F, "Z", 90F, "Turn", 0F, "Count", 1));
+        StagingDrawer.Pose[] poses = bench.stagedPoses();
+        for (int i = 0; i < 3; i++) {
+            h.assertTrue(poses[i] != null && StagingDrawer.clear(poses, i, poses[i].x(), poses[i].z()), "stack " + i + " stands clear: " + poses[i]);
+            h.assertTrue(StagingDrawer.surfaceAt(poses[i].x(), poses[i].z()) != null, "stack " + i + " is inside the walls");
+        }
+        // The fourth place fills, then the drawer is full.
+        op.command(0L, WorkCommand.STAGE_AT, TestSupport.args("X", 6.3F, "Z", 3.0F, "Turn", 0F, "Count", 0));
+        h.assertTrue(bench.firstEmptyStaging() < 0 && player.inventoryMenu.getCarried().isEmpty(), "four stacks staged, nothing carried");
+        int staged = 0;
+        for (int i = 0; i < JewelersBenchBlockEntity.STAGING; i++) staged += bench.staged(i).getCount();
+        h.assertTrue(staged == 8, "eight nuggets staged in all");
+        // The wheel turns a staged stack (STAGE_POSE); a click picks one up, a shift-click sends it to the inventory.
+        op.command(0L, WorkCommand.STAGE_POSE, TestSupport.args("Index", 0, "X", first.x(), "Z", first.z(), "Turn", 45F));
+        h.assertTrue(Math.abs(bench.stagedPose(0).turn() - 45F) < 0.01F, "turned");
+        op.command(0L, WorkCommand.SLOT, slot("staging", 0, 0, BenchStorage.PICKUP));
+        h.assertTrue(bench.staged(0).isEmpty() && player.inventoryMenu.getCarried().getCount() == 3, "picked up");
+        op.command(0L, WorkCommand.SLOT, slot("staging", 1, 0, BenchStorage.QUICK));
+        h.assertTrue(bench.staged(1).isEmpty() && count(player, Items.GOLD_NUGGET) == 1, "shift-click: to the inventory");
+        // Shut: nothing comes out by a click.
+        op.command(0L, WorkCommand.DRAWER, TestSupport.args("Open", false));
+        player.inventoryMenu.setCarried(ItemStack.EMPTY);
+        op.command(0L, WorkCommand.SLOT, slot("staging", 2, 0, BenchStorage.PICKUP));
+        h.assertTrue(!bench.staged(2).isEmpty() && player.inventoryMenu.getCarried().isEmpty(), "a shut drawer gives nothing");
+        // What is not the bench's own is never staged.
+        op.command(0L, WorkCommand.DRAWER, TestSupport.args("Open", true));
+        player.inventoryMenu.setCarried(new ItemStack(Items.DIRT, 2));
+        op.command(0L, WorkCommand.STAGE_AT, TestSupport.args("X", 8.6F, "Z", 2.0F, "Turn", 0F, "Count", 0));
+        h.assertTrue(bench.staged(0).isEmpty() && player.inventoryMenu.getCarried().is(Items.DIRT), "dirt is not staged");
+        player.inventoryMenu.setCarried(ItemStack.EMPTY);
+        TestSupport.cleanup(player);
         h.succeed();
     }
 
@@ -158,6 +170,7 @@ public final class BenchStorageGameTests {
         h.assertTrue(bench.staged(0).getCount() == 2 && count(player, ModItems.POLISHING_COMPOUND.get()) == 3, "two staged, three kept");
         op.command(0L, WorkCommand.STAGE_IN, TestSupport.args("From", 1, "Count", 0));
         h.assertTrue(ItemStack.matches(bench.staged(1), stoneCopy) && player.getInventory().items.get(1).isEmpty(), "the stone staged with its data");
+        h.assertTrue(StagingDrawer.clear(bench.stagedPoses(), 1, bench.stagedPose(1).x(), bench.stagedPose(1).z()), "it stands at a free spot");
         op.command(0L, WorkCommand.STAGE_IN, TestSupport.args("From", 2, "Count", 0));
         h.assertTrue(bench.staged(2).isEmpty(), "an empty slot stages nothing");
         // The compound goes on into a jar; the stone back to the inventory, data unchanged.
@@ -204,12 +217,19 @@ public final class BenchStorageGameTests {
         int staged = bench.staged(0).getCount() - 1;
         h.assertTrue(staged == WorkSessionManager.COMMAND_BURST, "a burst of " + WorkSessionManager.COMMAND_BURST + " commands, got " + staged);
         h.assertTrue(bench.staged(0).getCount() + count(player, ModItems.POLISHING_COMPOUND.get()) == 64, "every item accounted for");
-        // Malformed: a seat with a non-finite offset, a placement from an invalid slot.
+        // Malformed: a seat with a non-finite offset, a placement from an invalid slot, slot gestures out of shape.
         op.clock += 5000L;
         op.command(0L, WorkCommand.SEAT, TestSupport.args("Tray", 0, "Socket", 0, "Dx", Float.NaN, "Dy", 0F, "Turn", 0F));
         op.command(0L, WorkCommand.PLACE, TestSupport.args("From", -2, "Target", "", "Index", -1));
         op.command(0L, WorkCommand.MOVE_STAGED, TestSupport.args("Index", 9, "Count", 0, "To", "work"));
-        h.assertTrue(bench.work() == null && bench.socket(0).isEmpty(), "malformed commands change nothing");
+        op.command(0L, WorkCommand.SLOT, TestSupport.args("Group", "tray", "Index", 0, "Button", 0, "Kind", BenchStorage.PICKUP));
+        op.command(0L, WorkCommand.SLOT, TestSupport.args("Group", "staging", "Index", 0, "Button", 7, "Kind", BenchStorage.PICKUP));
+        op.command(0L, WorkCommand.STAGE_AT, TestSupport.args("X", Float.POSITIVE_INFINITY, "Z", 2F, "Turn", 0F, "Count", 0));
+        int before = bench.staged(0).getCount();
+        op.command(0L, WorkCommand.SLOT, TestSupport.args("Group", "staging", "Index", 0, "Button", 0, "Kind", BenchStorage.PICKUP,
+                "Gen", bench.generation("staging", 0) + 1));
+        h.assertTrue(bench.work() == null && bench.socket(0).isEmpty() && bench.staged(0).getCount() == before
+                && player.inventoryMenu.getCarried().isEmpty(), "malformed and stale commands change nothing");
         TestSupport.cleanup(player);
         h.succeed();
     }
@@ -252,33 +272,29 @@ public final class BenchStorageGameTests {
         JewelersBenchBlockEntity bench = bench(h);
         bench.setSupply(0, new ItemStack(ModItems.POLISHING_COMPOUND.get(), 4));
         bench.setTray(3, BenchGameTests.stone(TestSupport.RUBY, "round", 0.8F));
-        bench.setStaged(0, new ItemStack(Items.GOLD_NUGGET, 9));
+        bench.setStaged(0, new ItemStack(Items.GOLD_NUGGET, 9), StagingDrawer.clamped(8.6F, 2.0F, 30F));
         bench.setStaged(2, BenchGameTests.stone(TestSupport.DIAMOND, "round", 0.6F));
         bench.setDrawerOpen(true);
-        SlotRef pose = SlotRef.of(JewelryStations.STAGING, 0);
-        host(bench).stationState().setPose(pose, new ItemPose(7F, 14.1F, 2F, 0.4F, new Quaternionf(), 1F, -1));
         CompoundTag saved = bench.saveWithoutMetadata();
         h.assertTrue(saved.getInt("Format") == JewelersBenchBlockEntity.FORMAT, "still format 2");
+        h.assertTrue(saved.getList("StagingPoses", 10).size() == 2 && !saved.contains("Station"), "the poses are the bench's own now");
         // A format-2 bench without a clamp (but with tray and supplies) is no 1.1 bench.
-        JewelersBenchBlockEntity loaded = JewelersBenchBlockEntity.create(bench.getBlockPos(), bench.getBlockState());
+        JewelersBenchBlockEntity loaded = new JewelersBenchBlockEntity(bench.getBlockPos(), bench.getBlockState());
         CompoundTag copy = saved.copy();
         // A pose for an empty place is presentation without a stack: dropped on load.
-        ListTag poses = copy.getCompound("Station").getList("poses", 10);
-        CompoundTag stray = new ItemPose(8F, 14.1F, 1F, 0.4F, new Quaternionf(), 1F, -1).save();
-        stray.putString("Group", JewelryStations.STAGING);
-        stray.putInt("Slot", 3);
-        poses.add(stray);
-        copy.getCompound("Station").put("poses", poses);
+        ListTag poses = copy.getList("StagingPoses", 10);
+        poses.add(StagingDrawer.clamped(6.3F, 3F, 0F).save(3));
+        copy.put("StagingPoses", poses);
         loaded.load(copy);
         h.assertTrue(loaded.clamp().isEmpty() && loaded.supply(0).getCount() == 4 && !loaded.tray(3).isEmpty(), "format 2 read as format 2");
         h.assertTrue(loaded.staged(0).getCount() == 9 && ItemStack.matches(loaded.staged(2), bench.staged(2)) && loaded.drawerOpen(), "the drawer");
-        h.assertTrue(host(loaded).stationState().getPose(pose) != null, "the staged stack's pose");
-        h.assertTrue(host(loaded).stationState().getPose(SlotRef.of(JewelryStations.STAGING, 3)) == null, "no pose without a stack");
+        h.assertTrue(loaded.stagedPose(0).equals(bench.stagedPose(0)) && loaded.stagedPose(2).equals(bench.stagedPose(2)), "the poses");
+        h.assertTrue(loaded.stagedPoses()[3] == null, "no pose without a stack");
         // A bench saved by 1.2 has no drawer: empty and shut, nothing copied into it.
         CompoundTag old = saved.copy();
         old.remove("Staging");
         old.remove("DrawerOpen");
-        old.remove("Station");
+        old.remove("StagingPoses");
         JewelersBenchBlockEntity older = new JewelersBenchBlockEntity(bench.getBlockPos(), bench.getBlockState());
         older.load(old);
         boolean empty = !older.drawerOpen();
@@ -300,7 +316,53 @@ public final class BenchStorageGameTests {
         h.succeed();
     }
 
-    /** A client's copy of the bench, fed the server's update tag, names the generations the server checks. */
+    /** A bench saved by 1.3.0 or 1.3.1 (Diegesis' part of its state under {@code Station}) loads with its stacks where they stood. */
+    @GameTest(template = "empty")
+    public static void aDiegesisEraBenchLoadsWithItsStacksWhereTheyStood(GameTestHelper h) {
+        JewelersBenchBlockEntity bench = bench(h);
+        bench.setStaged(0, new ItemStack(Items.GOLD_NUGGET, 5));
+        bench.setStaged(1, new ItemStack(ModItems.POLISHING_COMPOUND.get(), 2));
+        CompoundTag saved = bench.saveWithoutMetadata();
+        saved.remove("StagingPoses");
+        CompoundTag station = new CompoundTag();
+        ListTag poses = new ListTag();
+        poses.add(diegesisPose(0, 6.2F, 2.0F, 90F));
+        poses.add(diegesisPose(1, 8.7F, 2.9F, 0F));
+        poses.add(diegesisPose(3, 8.0F, 2.0F, 0F)); // a place without a stack
+        station.put("poses", poses);
+        station.put("slots", new CompoundTag());
+        saved.put("Station", station);
+        JewelersBenchBlockEntity loaded = new JewelersBenchBlockEntity(bench.getBlockPos(), bench.getBlockState());
+        loaded.load(saved);
+        h.assertTrue(loaded.staged(0).getCount() == 5 && loaded.staged(1).getCount() == 2, "the staged stacks");
+        StagingDrawer.Pose a = loaded.stagedPose(0), b = loaded.stagedPose(1);
+        h.assertTrue(Math.abs(a.x() - 6.2F) < 0.01F && Math.abs(a.z() - 2.0F) < 0.01F && Math.abs(a.turn() - 90F) < 0.5F, "stack 0 where it stood: " + a);
+        h.assertTrue(Math.abs(b.x() - 8.7F) < 0.01F && Math.abs(b.z() - 2.9F) < 0.01F, "stack 1 where it stood: " + b);
+        h.assertTrue(loaded.stagedPoses()[3] == null, "no pose for an empty place");
+        CompoundTag again = loaded.saveWithoutMetadata();
+        h.assertTrue(!again.contains("Station") && again.getList("StagingPoses", 10).size() == 2, "saved the new way from now on");
+        h.succeed();
+    }
+
+    private static CompoundTag diegesisPose(int slot, float x, float z, float yaw) {
+        CompoundTag tag = new CompoundTag();
+        float half = (float) Math.toRadians(yaw) / 2F;
+        tag.putFloat("x", x);
+        tag.putFloat("y", 14.12F);
+        tag.putFloat("z", z);
+        tag.putFloat("lift", 0.4F);
+        tag.putFloat("qx", 0F);
+        tag.putFloat("qy", (float) Math.sin(half));
+        tag.putFloat("qz", 0F);
+        tag.putFloat("qw", (float) Math.cos(half));
+        tag.putFloat("scale", 1F);
+        tag.putInt("on", -1);
+        tag.putString("Group", "staging");
+        tag.putInt("Slot", slot);
+        return tag;
+    }
+
+    /** A client's copy of the bench, fed the server's update tag, names the generations the server checks and shows the poses. */
     @GameTest(template = "empty")
     public static void aSyncedCopyCarriesTheGenerationsCommandsName(GameTestHelper h) {
         JewelersBenchBlockEntity bench = bench(h);
@@ -308,47 +370,18 @@ public final class BenchStorageGameTests {
         BenchGameTests.give(h, player, STATION, BenchGameTests.goldRingBlank());
         BenchGameTests.give(h, player, STATION, new ItemStack(ModItems.JEWELERS_PLIERS.get()));
         BenchGameTests.give(h, player, STATION, BenchGameTests.stone(TestSupport.DIAMOND, "round", 0.9F));
+        bench.setStaged(1, new ItemStack(Items.GOLD_NUGGET, 2), StagingDrawer.clamped(6.4F, 2.2F, 15F));
         TestSupport.Operator op = TestSupport.operate(h, player, STATION);
         op.command(0L, WorkCommand.SELECT_DESIGN, TestSupport.args("Design", ImmersiveJewelry.id("designs/solitaire_ring")));
         JewelersBenchBlockEntity client = new JewelersBenchBlockEntity(bench.getBlockPos(), bench.getBlockState());
         client.handleUpdateTag(bench.getUpdateTag());
         int gen = client.generation("tray", 0);
         h.assertTrue(gen == bench.generation("tray", 0) && gen > 0, "the copy's tray generation " + gen + " is the server's " + bench.generation("tray", 0));
+        h.assertTrue(client.stagedPose(1).equals(bench.stagedPose(1)), "every watcher sees the staged stack where it stands");
         long id = client.work().id();
         op.command(id, WorkCommand.SEAT, TestSupport.args("Tray", 0, "Socket", 0, "Dx", 0F, "Dy", 0F, "Turn", 0F, "Gen", gen));
         h.assertTrue(!bench.socket(0).isEmpty(), "seated with the generation the copy showed");
         TestSupport.cleanup(player);
-        h.succeed();
-    }
-
-    /**
-     * A bench made without the library's host (a Diegesis whose host API changed) still loads and saves everything, keeps the
-     * library's own tag as it was read for a compatible Diegesis later, and drops only the pose of a place whose stack changed.
-     */
-    @GameTest(template = "empty")
-    public static void aBenchWithoutTheLibrarysHostKeepsEverything(GameTestHelper h) {
-        JewelersBenchBlockEntity bench = bench(h);
-        h.assertTrue(bench instanceof HostedBenchBlockEntity, "with the tested Diegesis the world's bench is a host");
-        bench.setStaged(0, new ItemStack(Items.GOLD_NUGGET, 5));
-        bench.setStaged(1, new ItemStack(ModItems.POLISHING_COMPOUND.get(), 2));
-        host(bench).stationState().setPose(SlotRef.of(JewelryStations.STAGING, 0), new ItemPose(6F, 14.1F, 2F, 0.4F, new Quaternionf(), 1F, -1));
-        host(bench).stationState().setPose(SlotRef.of(JewelryStations.STAGING, 1), new ItemPose(8.5F, 14.1F, 2F, 0.4F, new Quaternionf(), 1F, -1));
-        CompoundTag saved = bench.saveWithoutMetadata();
-        JewelersBenchBlockEntity plain = new JewelersBenchBlockEntity(bench.getBlockPos(), bench.getBlockState());
-        h.assertFalse(plain instanceof com.pockyl.diegesis.api.state.StationHost, "the plain bench is no library host");
-        plain.load(saved.copy());
-        h.assertTrue(plain.staged(0).getCount() == 5 && plain.staged(1).getCount() == 2, "the staged stacks");
-        CompoundTag again = plain.saveWithoutMetadata();
-        h.assertTrue(again.getCompound("Station").getList("poses", 10).size() == 2, "both poses kept untouched");
-        plain.setStaged(1, new ItemStack(Items.GOLD_NUGGET, 1));
-        CompoundTag changed = plain.saveWithoutMetadata();
-        ListTag poses = changed.getCompound("Station").getList("poses", 10);
-        h.assertTrue(poses.size() == 1 && poses.getCompound(0).getInt("Slot") == 0, "only the changed place's pose went");
-        // A host reads it back: the kept pose returns, the changed place has none.
-        JewelersBenchBlockEntity back = JewelersBenchBlockEntity.create(bench.getBlockPos(), bench.getBlockState());
-        back.load(changed);
-        h.assertTrue(host(back).stationState().getPose(SlotRef.of(JewelryStations.STAGING, 0)) != null
-                && host(back).stationState().getPose(SlotRef.of(JewelryStations.STAGING, 1)) == null, "poses as kept");
         h.succeed();
     }
 
@@ -362,6 +395,27 @@ public final class BenchStorageGameTests {
         player.setShiftKeyDown(false);
         h.assertTrue(bench.staged(1).isEmpty() && count(player, Items.GOLD_NUGGET) == 3, "sneak-use takes the staged stack back");
         TestSupport.cleanup(player);
+        h.succeed();
+    }
+
+    /** Whatever ends a lease, a stack left on the cursor at the station goes back into the inventory. */
+    @GameTest(template = "empty")
+    public static void theCursorStackGoesBackWheneverALeaseEnds(GameTestHelper h) {
+        JewelersBenchBlockEntity bench = bench(h);
+        TestSupport.LivePlayer p = TestSupport.LivePlayer.join(h, "JewelerCursor");
+        try {
+            p.hold(ItemStack.EMPTY, ItemStack.EMPTY);
+            p.use(h);
+            h.assertTrue(p.lease(h) != null, "working");
+            p.player.inventoryMenu.setCarried(new ItemStack(ModItems.POLISHING_COMPOUND.get(), 6));
+            // The server ends it (a reload, damage): the same as leaving.
+            WorkSessionManager.onInterrupted(p.player);
+            h.assertTrue(p.lease(h) == null && p.player.inventoryMenu.getCarried().isEmpty(), "nothing left on the cursor");
+            h.assertTrue(count(p.player, ModItems.POLISHING_COMPOUND.get()) == 6, "all six are in the inventory");
+            h.assertTrue(BenchOperations.isSupply(new ItemStack(ModItems.POLISHING_COMPOUND.get()), bench), "compound is a supply");
+        } finally {
+            p.leave();
+        }
         h.succeed();
     }
 }

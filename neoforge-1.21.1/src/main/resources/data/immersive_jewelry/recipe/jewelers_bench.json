@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "WNL",
+    "PPP",
+    "F F"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wooden_slabs"
+    },
+    "N": {
+      "tag": "c:nuggets/iron"
+    },
+    "L": {
+      "tag": "c:leathers"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "F": {
+      "tag": "minecraft:logs"
+    }
+  },
+  "result": {
+    "id": "immersive_jewelry:jewelers_bench",
+    "count": 1
+  }
+}

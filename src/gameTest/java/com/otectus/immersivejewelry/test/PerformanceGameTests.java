@@ -98,7 +98,7 @@ public final class PerformanceGameTests {
         }
         h.assertTrue(progress > 0.05F, "the operators really ground (" + progress + ")");
         h.assertTrue(perTickMs < 1.0, "eight operators cost " + perTickMs + " ms a tick (budget 1 ms)");
-        for (Station s : stations) WorkSessionManager.release(s.op().player.getUUID(), h.getLevel().getServer(), null, false);
+        for (Station s : stations) WorkSessionManager.release(s.op().player.getUUID(), h.getLevel().getServer(), null);
         h.succeed();
     }
 

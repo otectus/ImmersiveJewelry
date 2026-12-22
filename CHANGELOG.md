@@ -1,5 +1,127 @@
 # Changelog
 
+## 1.4.1 - Vanilla workshop and jewelry visuals
+
+- Redrew every 16×16 jewelry form (`ring`, `amulet`, `bracelet`, `circlet`), cut mount (`round`, `brilliant`, `emerald`, `cabochon`), 1-stone and 3-stone shoulder variant, loose rough/cut gem, blank, unfinished carrier, pliers, lap, gem dust, polishing compound, handbook, design sketch, and empty slot silhouette at the generator source (`art/jewelry_pixels.py`, `art/workshop_pixels.py`). Enforced 4-connected continuous bands, intentional hollow negative space, enclosed side-stone cups, unified top-left facet lighting, and zero stray pixels/halos across all 7,344 material/finish composites and generated 3D/worn `ItemPixels`.
+- Added an articulated brass-framed folding loupe (`FoldingLoupe`) to both the Lapidary Wheel and the Jeweler's Bench. A rigid two-link steel-and-brass swing arm visibly pivots the stepped brass bezel from its parked corner collar until the clear center aperture aligns directly above the live workpiece, keeping the rim outside the task area and reversing cleanly on exit across all block facings, working sides, interrupted transitions, and reduced-motion settings with zero duplicate parked geometry.
+- Removed all translucent/opaque player arms, hands, and sleeves from every workstation interaction and fallback (`Hands`), while preserving tool motion, mechanical supports, left/right main-hand tool mirroring, and third-person `playerAnimator`/Ponder actors. Slimmed the wheel dop rod/handle out of the crown sightline, matched bench tool contact depths (`FrameRenderer.settingDepth`), elevated workstation task lighting, and replaced oversized yellow AABB wireframes with subtle target-specific brass corner brackets and compact grip reticles.
+- Rebuilt `workshop_hud.png`, cleaned diagonal page noise from `handbook_book.png`, and overhauled `FolioOverlay`, `InspectionOverlay`, `DrawerOverlay`, `InventoryStrip`, `JewelrySlotsScreen`, `StationNotices`, `FocusScreen`, item tooltip borders, JEI recipe outputs, and Patchouli cards around parchment, dark walnut, baize green felt, and restrained brass.
+- Centered and content-sized the design folio with searchable illustrated rows, a 2× green-felt live preview well, illustrated material counts, true metallic finish swatches, and one unmistakable green-felt primary action button. Grouped identical facet/socket observations in the loupe card with an active brass-highlighted callout and `[Tab]` individual details toggle, deduplicated status notices, and shortened contextual workstation prompts across all five locales (`en_us`, `es_es`, `pt_br`, `ru_ru`, `zh_cn`).
+- Preserved all gameplay simulations, world saves, network protocols, and mod integrations across Forge 1.20.1 and NeoForge 1.21.1. Existing packs should follow [the mask migration notes](docs/PACK_AUTHORS.md).
+
+## 1.4.0 - Workshop Visual Overhaul
+
+A complete visual overhaul of Immersive Jewelry across stations, rigs, procedural workpiece shading, particles, items,
+worn equipment, villagers, screens, working-view overlays, JEI and the Patchouli handbook — built to one authored,
+vanilla-consistent standard with zero gameplay changes.
+
+### Unified palette & authored UV-mapped stations
+- Introduced the shared workshop palette (`JewelryPalette`: walnut, slate, wrought iron, tool steel, brass, copper, baize
+  felt, oiled leather, cream parchment, coolant water, emery/diamond laps, sparks/glints, and Line `#17131A`).
+- Replaced all 18 tiling swatch block textures and `textures/rig/*` sheets with four authored, 1:1 UV-mapped texture atlases:
+  `station_lapidary_wheel.png` (`128x64`), `station_jewelers_bench.png` (`128x64`), `bench_tools_sheet.png` (`64x64`), and
+  `bench_tools_fine_sheet.png` (`64x64`), plus `jewelry_common.png` (`32x32`), `fx_shadow.png` (`16x16`), and animated
+  4-frame `wheel_water.png` (`16x64`).
+- Rebuilt both stations and their GeckoLib rigs on a unified 14x14 M6 plinth footing with beveled walnut cabinetry, brass
+  fittings, cast-iron wheel spindle/flywheel yoke, ceramic water cup, goose-neck brass bench lamp, articulated dovetail
+  staging drawer, jeweler's folio, glass supply jars, and cross-arm hinged pliers whose handles and jaws open together.
+
+### Procedural workpieces, shading, particles & LOD
+- Upgraded `GemRenderer` (faceted table highlights, dark pavilions, rough crystal crust, chip pits, top-left directional
+  specular glint, mirror polish progression), `FrameRenderer` (hammered raw matte -> satin burnish -> top-left mirror
+  sheen), `WheelPainter`, and `BenchPainter`.
+- Added soft grounded contact shadows (`fx_shadow.png`), diegetic cutting/setting guide ticks, physical workmanship quality
+  pips alongside tool-tray gems, and a 10-block idle LOD boundary so distant stations stay crisp without fine detail clutter.
+- Upgraded `gem_dust`, `gem_sparkle`, and `metal_spark` to 4 animated 8x8 frames and added `immersive_jewelry:water_mist` for
+  coolant splash droplets, capped at 12/24 live particles per station.
+
+### Held pliers, worn jewelry, villager outfits & UI integration
+- Preserved the existing gem, jewelry, blank, and tool 16x16 item texture sets while rebuilding the 3D held pliers models
+  onto `bench_tools_sheet` / `bench_tools_fine_sheet`, redrawing both jeweler villager profession overlays (`villager` and
+  `zombie_villager`), regenerating `src/main/resources/logo.png`, and tuning worn Curios/slot render clearances
+  (`WornJewelryRenderer`) to eliminate clipping.
+- Unified screens, `FolioOverlay`, `DrawerOverlay`, `InspectionOverlay`, station HUDs, JEI recipe cards, empty slot guides,
+  and the Patchouli Jeweler's Handbook onto `workshop_hud.png`, `handbook_book.png`, and `handbook_filler.png` with walnut/brass
+  frames, cream parchment pages, and >8.5:1 ink contrast.
+
+### Upgrading from 1.3.x & resource-pack notes
+- **Zero gameplay or save changes.** Every block ID, item ID, block entity ID, menu ID, simulation rule, and world save loads
+  and finishes identically to `1.3.2`.
+- **Resource packs:** retired tiling `textures/block/` swatches (`bench_*.png`, `wheel_*.png` except `wheel_water.png`,
+  `tool_materials.png`, `workstation_plain.png`) and `textures/rig/*.png` have moved to the authored sheets documented in
+  `docs/ASSET_MANIFEST.md`.
+- **Verification:** added `tools/lint_art.py` (enforcing palette, pure-greyscale tint templates, 1:1 UV density, model rules,
+  rig contracts, and zero Java inline color literals) wired directly into `./gradlew check`.
+
+## 1.3.2 - The stations without Diegesis
+
+Immersive Jewelry no longer needs Diegesis. The Lapidary Wheel and the Jeweler's Bench run on the mod's own station engine,
+which does everything the stations used from the library: the camera, the scene, picking, the inventory strip, the jars and
+the staging drawer. Every cut, setting, finish, rework and portable piece works as before, and worlds carry over unchanged.
+
+### Upgrading from 1.3.1
+
+- **Diegesis is no longer required or used.** Remove it unless another mod needs it. Immersive Jewelry no longer reads it
+  or registers anything with it.
+- **Network protocol 7.** Client and server must both run 1.3.2.
+- **Saves:** benches keep save format 2. In 1.3.0 and 1.3.1, Diegesis kept the staging drawer's stack positions under
+  `Station`. They are read once, saved as `StagingPoses` from then on, and every stack stands where it stood. A stack that
+  stood on another now stands beside it.
+- **Resource packs:** the station scenes moved from `assets/immersive_jewelry/diegesis/stations/` to
+  `assets/immersive_jewelry/workstations/`. The format is the same; fields that only Diegesis read are ignored.
+- **Commands:** `/immersivejewelry diegesis` is gone. `/jewelryfocus` shows each station's scene and the focus state, and
+  `/jewelryfocus leave` leaves the station.
+
+### Opening a station
+
+- One rule decides every click. A held item the station takes right now is put down. Sneaking with an empty hand takes
+  something. Anything else opens the station, an empty hand included. Pliers now open the bench when its dock is taken
+  (before, they never could), and docking pliers says so.
+- The server opens the station in the block's own use, and the camera goes over when the lease arrives. A refused open no
+  longer flies in and straight back. Each refusal says why, once: someone else is working, you are too far, the place is
+  protected, or the station is out of sight.
+- Automated (fake) players never open a station.
+- A player carried away from a station (by water or a piston) stops working there within half a second, with a message.
+
+### The same as before, now the mod's own
+
+- **The camera:** the flight over and back, the zoom, the loupe's glance and the left working side all work as before. The
+  HUD slides away and comes back exactly as it was, with F1 untouched. The hand, the block outline and the player's own body
+  stay out of the shot, and the player stands still.
+- **The scene:** pick zones with their outline and tooltips, strokes, clicks, the mouse wheel, the station keys, the captions,
+  the folio, the loupe's notes, the drawer's list and JEI pages over a station.
+- **The inventory strip** at the bottom of the screen lists what the station can use. It slides in at the screen's edge or
+  its tab, and Tab pins it. Clicks, splitting, gathering and spreading work as in any inventory, and a shift-click sends a
+  stack to the station.
+- **The supply jars** take clicks, splits, shift-clicks, double-clicks, the mouse wheel and drag spreading. Their stacks
+  stand in the glass with their counts.
+- **The staging drawer:** a carried stack stands over the felt where it would go (the wheel turns it), and a click puts it
+  down (the right button puts down one). Stacks never stand inside each other and settle gently unless motion is calm. Click
+  to pick one up, drag it to move it, shift-click to send it to the inventory. The drawer's list works as before.
+- Particles, the cooling cup's splash, the tools' sounds and the work lamp.
+
+### Fixes
+
+- Station notices (refusals, interruptions) are readable while you work. Before, the hidden HUD hid them too.
+- Grinding grit, chips and the cooling cup's splash fall, and dust and flecks settle. Before, they rose.
+- Changed display options apply at once, also at the station in use. Before, they waited for the next visit.
+- Shift-dragging on a prong now pries, as the bench intends. Before, Shift never reached a stroke.
+- The jars' contents and the drawer's stacks are drawn as themselves at every distance and in the demonstrations. Before,
+  far benches and Ponder showed simplified shapes.
+- A stack left on the cursor at a station always goes back into the inventory, whatever ends the work.
+- The 1.3.1 recovery, readiness and compatibility layers are gone with Diegesis, and so are their failure modes (the IJ-D1
+  report among them).
+
+## 1.3.1 — Workstation focus and HUD recovery
+
+- The Lapidary Wheel and Jeweler’s Bench check that their scene and controls are available before moving the camera.
+  Failed or interrupted entry returns control in the same world and preserves stored items and unfinished work.
+  Exiting restores the previous HUD visibility, including F1.
+- Workstations respect an empty main hand while the offhand holds an item. An opening failure now explains what happened.
+  Use `/jewelryfocus` for local diagnostics after a refusal or `/jewelryfocus leave` to exit a workstation.
+- Multiplayer clients and servers must both update to 1.3.1. The updated protocol handles delayed replies when a player
+  leaves a workstation and immediately visits it again. Tested on Forge 47.4.23 with Diegesis beta.11, beta.13 and beta.14.
+
 ## 1.3.0 - Diegesis beta 11: a staging drawer, supply jars, a searchable folio and a working side
 
 The bench gains a staging drawer for loose stacks and supply jars that work like any container slot, the folio can be

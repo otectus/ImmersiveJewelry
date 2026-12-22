@@ -17,6 +17,21 @@ public final class Polyhedron {
     public record Face(List<Vector3f> points, Vector3f normal, int tag) {}
 
     private final List<Face> faces;
+    private PixelStone pixels;
+    private GemGeometry.Profile profile = GemGeometry.Profile.ROUGH;
+    private float progress;
+
+    Polyhedron artwork(GemGeometry.Profile cut, float amount) {
+        profile = cut;
+        progress = amount;
+        return this;
+    }
+
+    // Only final, displayed hulls build a shell. It expires with the bounded shape cache.
+    PixelStone pixels() {
+        if (pixels == null) pixels = new PixelStone(this, profile, progress);
+        return pixels;
+    }
 
     private Polyhedron(List<Face> faces) {
         this.faces = faces;

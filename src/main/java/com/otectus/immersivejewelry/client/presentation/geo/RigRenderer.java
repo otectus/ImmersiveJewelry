@@ -3,6 +3,7 @@ package com.otectus.immersivejewelry.client.presentation.geo;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.otectus.immersivejewelry.ImmersiveJewelry;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.resources.ResourceLocation;
@@ -32,10 +33,10 @@ public final class RigRenderer extends GeoObjectRenderer<GeoAnimatable> {
     private boolean failed;
     @Nullable
     private String tintBone;
-    private int tint = 0xFFFFFF;
+    private int tint = JewelryPalette.RGB_MASK;
 
-    public RigRenderer(String name) {
-        this(new Model(name));
+    public RigRenderer(String name, ResourceLocation texture) {
+        this(new Model(name, texture));
     }
 
     private RigRenderer(Model model) {
@@ -122,9 +123,9 @@ public final class RigRenderer extends GeoObjectRenderer<GeoAnimatable> {
         @Nullable
         Consumer<BakedGeoModel> pose;
 
-        Model(String name) {
+        Model(String name, ResourceLocation texture) {
             this.model = ImmersiveJewelry.id("geo/" + name + ".geo.json");
-            this.texture = ImmersiveJewelry.id("textures/rig/" + name + ".png");
+            this.texture = texture;
             this.animations = ImmersiveJewelry.id("animations/" + name + ".animation.json");
         }
 

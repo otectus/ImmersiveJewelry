@@ -11,3 +11,5 @@ run-gametest/
 logs/
 *.log
 __pycache__/
+
+/visual-qa/

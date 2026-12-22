@@ -1,0 +1,36 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "immersive_jewelry:fallback_blanks"
+    },
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:tag_empty",
+        "tag": "c:ingots/copper"
+      }
+    }
+  ],
+  "category": "misc",
+  "pattern": [
+    "III"
+  ],
+  "key": {
+    "I": {
+      "tag": "c:ingots/copper"
+    }
+  },
+  "result": {
+    "id": "immersive_jewelry:bracelet_blank",
+    "count": 2,
+    "components": {
+      "immersive_jewelry:blank_data": {
+        "metal": {
+          "id": "minecraft:copper"
+        },
+        "fallback": true
+      }
+    }
+  }
+}

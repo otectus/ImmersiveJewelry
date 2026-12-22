@@ -47,7 +47,7 @@ public abstract class StationBlockEntity extends BlockEntity implements GeoBlock
     protected StationBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         // Tools and the work reach a little past the block; one bounded box, never the whole neighbourhood.
-        renderBounds = new AABB(pos).inflate(2D / 16D).expandTowards(0, 0.4, 0);
+        renderBounds = new AABB(pos).inflate(3D / 16D).expandTowards(0, 0.5, 0);
     }
 
     @Override

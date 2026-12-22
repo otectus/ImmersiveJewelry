@@ -43,6 +43,7 @@ import java.util.List;
 public final class ClientSetup {
     public static final ResourceLocation CUT_PROPERTY = ImmersiveJewelry.id("cut");
     public static final ResourceLocation FORM_PROPERTY = ImmersiveJewelry.id("form");
+    public static final ResourceLocation SKETCH_PROPERTY = ImmersiveJewelry.id("sketch");
     public static final KeyMapping OPEN_SLOTS = new KeyMapping("key.immersive_jewelry.jewelry_slots", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, "key.categories.immersive_jewelry");
 
@@ -52,6 +53,7 @@ public final class ClientSetup {
         modBus.addListener(StationNotices::register);
         modBus.addListener(JewelryColors::register);
         modBus.addListener(ClientSetup::onParticles);
+        modBus.addListener(MaskedItemModel::register);
         modBus.addListener(ClientSetup::onModelsReloaded);
         modBus.addListener(ClientSetup::onKeys);
         MinecraftForge.EVENT_BUS.register(ClientEvents.class);
@@ -80,6 +82,7 @@ public final class ClientSetup {
             }
             ItemProperties.register(ModItems.CUT_GEM.get(), CUT_PROPERTY, (stack, level, entity, seed) -> stoneCut(stack));
             ItemProperties.register(ModItems.UNFINISHED_JEWELRY.get(), FORM_PROPERTY, (stack, level, entity, seed) -> carrierForm(stack));
+            ItemProperties.register(ModItems.DESIGN_SKETCH.get(), SKETCH_PROPERTY, (stack, level, entity, seed) -> sketchDesign(stack));
             MenuScreens.register(ModMenus.JEWELRY_SLOTS.get(), JewelrySlotsScreen::new);
         });
     }
@@ -87,7 +90,7 @@ public final class ClientSetup {
     /** 0 without a stone, else the cut's model index / 10 (round 0.1, brilliant 0.2, emerald 0.3, cabochon 0.4). */
     private static float jewelryCut(ItemStack stack) {
         JewelryData data = JewelryData.get(stack).orElse(null);
-        if (data == null || data.principal() == null) return 0F;
+        if (data == null || data.principal() == null || !data.principal().isCut()) return 0F;
         return cutIndex(data.principal().cut());
     }
 
@@ -111,6 +114,18 @@ public final class ClientSetup {
         return data == null ? 0.1F : cutIndex(data.cut());
     }
 
+    private static float sketchDesign(ItemStack stack) {
+        ResourceLocation id = com.otectus.immersivejewelry.item.DesignSketchItem.design(stack);
+        if (id == null || !ImmersiveJewelry.MOD_ID.equals(id.getNamespace())) return 0F;
+        return switch (id.getPath()) {
+            case "designs/trilogy_ring" -> 0.1F;
+            case "designs/halo_amulet" -> 0.2F;
+            case "designs/link_bracelet" -> 0.3F;
+            case "designs/diadem" -> 0.4F;
+            default -> 0F;
+        };
+    }
+
     private static float cutIndex(ResourceLocation cut) {
         CutDefinition def = JewelryDefinitions.client().cut(cut);
         int index = def != null ? def.modelIndex() : cut == null ? 1 : CutDefinition.modelIndex(cut.getPath());
@@ -126,6 +141,7 @@ public final class ClientSetup {
         event.registerSpriteSet(ModParticles.GEM_DUST.get(), sprites -> new GemParticle.Provider(sprites, GemParticle.Kind.DUST));
         event.registerSpriteSet(ModParticles.GEM_SPARKLE.get(), sprites -> new GemParticle.Provider(sprites, GemParticle.Kind.SPARKLE));
         event.registerSpriteSet(ModParticles.METAL_SPARK.get(), GemParticle.SparkProvider::new);
+        event.registerSpriteSet(ModParticles.WATER_MIST.get(), GemParticle.MistProvider::new);
     }
 
     private static void onModelsReloaded(ModelEvent.BakingCompleted event) {

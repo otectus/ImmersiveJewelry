@@ -1,8 +1,11 @@
 package com.otectus.immersivejewelry.client.workstation;
 
 import com.otectus.immersivejewelry.blockentity.JewelersBenchBlockEntity;
+import com.otectus.immersivejewelry.client.presentation.JewelryPalette;
+import com.otectus.immersivejewelry.client.screen.VanillaGui;
+import com.otectus.immersivejewelry.client.workstation.scene.ScreenOverlay;
 import com.otectus.immersivejewelry.config.ClientConfig;
-import com.pockyl.diegesis.api.client.ScreenOverlay;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -15,19 +18,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The staging drawer's list: its four real stacks, by number, with what can be done to each. It is the way to every staged
- * stack that does not depend on the drawer's surfaces (a shut drawer, a resource pack that changed its geometry, a stack whose
- * model no longer fits, a player who works by keys): it shows the bench's own array, never a copy, and every button sends one
- * validated command naming the position and the generation it showed. Keys: up/down choose, confirm moves the chosen stack to
- * the work area, apply to the inventory, the tool key opens or shuts the drawer, the drawer key or Escape closes the list.
+ * Centered, content-sized keyboard and pointer list for the bench's four-slot green-baize-felt staging drawer.
  */
 final class DrawerOverlay implements ScreenOverlay {
+    private static final int ROW_STEP = 22;
+
     private final BenchBehavior bench;
     private final Runnable onClosed;
     private int selected;
-    private final List<Button> buttons = new ArrayList<>();
+    private final List<Control> controls = new ArrayList<>();
+    private int lastX0, lastY0, lastW, lastH;
 
-    private record Button(int x, int y, int w, int h, Component label, Runnable action, boolean enabled) {
+    private record Control(int x, int y, int w, int h, Component label, Runnable action,
+                           boolean enabled, boolean selected, boolean primary) {
         boolean over(double mx, double my) {
             return mx >= x && mx < x + w && my >= y && my < y + h;
         }
@@ -43,63 +46,113 @@ final class DrawerOverlay implements ScreenOverlay {
         JewelersBenchBlockEntity be = bench.bench();
         Font font = Minecraft.getInstance().font;
         boolean contrast = ClientConfig.get(ClientConfig.HIGH_CONTRAST_MINIGAMES);
-        int w = Math.min(260, g.guiWidth() - 24);
-        int h = 30 + JewelersBenchBlockEntity.STAGING * 18 + 26;
-        int x0 = 10, y0 = 10;
-        g.fill(x0, y0, x0 + w, y0 + h, contrast ? 0xF0000000 : 0xE6201810);
-        g.renderOutline(x0, y0, w, h, contrast ? 0xFFFFFFFF : 0xFFB08A50);
-        buttons.clear();
+        int w = Math.min(284, Math.max(210, g.guiWidth() - 24));
+        int h = 34 + JewelersBenchBlockEntity.STAGING * ROW_STEP + 20;
+        int x0 = Math.max(4, (g.guiWidth() - w) / 2);
+        int y0 = Math.max(4, (g.guiHeight() - h) / 2);
+        lastX0 = x0;
+        lastY0 = y0;
+        lastW = w;
+        lastH = h;
+
+        if (contrast) {
+            g.fill(x0, y0, x0 + w, y0 + h, JewelryPalette.UI_HC_BG);
+            g.renderOutline(x0, y0, w, h, JewelryPalette.UI_HC_TEXT);
+        } else {
+            VanillaGui.panel(g, x0, y0, w, h);
+            VanillaGui.rule(g, x0 + 6, y0 + 28, w - 12);
+            VanillaGui.rule(g, x0 + 6, y0 + h - 16, w - 12);
+        }
+
+        controls.clear();
         if (be == null) return;
-        g.drawString(font, Component.translatable("workstation.immersive_jewelry.drawer.title"), x0 + 6, y0 + 6, 0xFFE8C46A, false);
+        int headerColor = contrast ? JewelryPalette.BRASS[3] : JewelryPalette.UI_ACCENT_HEADER;
+        int bodyColor = contrast ? JewelryPalette.UI_HC_TEXT : JewelryPalette.UI_INK;
+        int mutedColor = contrast ? JewelryPalette.UI_DISPLAY_TEXT_DIM : JewelryPalette.UI_INK_MUTED;
+
+        g.drawString(font, Component.translatable("workstation.immersive_jewelry.drawer.title").withStyle(ChatFormatting.BOLD),
+                x0 + 7, y0 + 6, headerColor, false);
         Component state = Component.translatable(be.drawerOpen() ? "workstation.immersive_jewelry.drawer.open"
                 : "workstation.immersive_jewelry.drawer.shut");
-        buttons.add(new Button(x0 + w - 86, y0 + 4, 80, 13, Component.translatable(be.drawerOpen()
-                ? "workstation.immersive_jewelry.drawer.shut_it" : "workstation.immersive_jewelry.drawer.open_it"), bench::toggleDrawer, true));
-        g.drawString(font, state, x0 + 6, y0 + 17, 0xFFB0A898, false);
-        int y = y0 + 30;
+        g.drawString(font, VanillaGui.clipped(font, state, w - 82), x0 + 7, y0 + 17, mutedColor, false);
+        controls.add(new Control(x0 + w - 70, y0 + 6, 63, 14,
+                Component.translatable(be.drawerOpen() ? "workstation.immersive_jewelry.drawer.shut_it"
+                        : "workstation.immersive_jewelry.drawer.open_it"),
+                bench::toggleDrawer, true, be.drawerOpen(), false));
+
+        int y = y0 + 33;
         for (int i = 0; i < JewelersBenchBlockEntity.STAGING; i++) {
             ItemStack stack = be.staged(i);
-            if (i == selected) g.fill(x0 + 4, y - 2, x0 + w - 4, y + 15, contrast ? 0xFF404000 : 0x60E8C46A);
-            g.drawString(font, Component.literal((i + 1) + "."), x0 + 8, y + 3, 0xFFB0A898, false);
-            if (stack.isEmpty()) {
-                g.drawString(font, Component.translatable("workstation.immersive_jewelry.drawer.empty"), x0 + 40, y + 3, 0xFF8A8070, false);
+            boolean isSelected = i == selected;
+            boolean rowHover = mouseX >= x0 + 6 && mouseX < x0 + w - 130 && mouseY >= y - 1 && mouseY < y + 19;
+            if (contrast) {
+                if (isSelected) g.fill(x0 + 6, y - 1, x0 + w - 6, y + 19, JewelryPalette.UI_ROW_SELECTED_HC);
             } else {
-                g.renderItem(stack, x0 + 20, y - 1);
-                g.renderItemDecorations(font, stack, x0 + 20, y - 1);
-                String name = font.plainSubstrByWidth(stack.getHoverName().getString(), w - 170);
-                g.drawString(font, name, x0 + 40, y + 3, contrast ? 0xFFFFFFFF : 0xFFF0E6D0, false);
+                VanillaGui.control(g, x0 + 6, y - 1, w - 12, 20, true, rowHover, isSelected, false);
+            }
+            g.drawString(font, Component.literal((i + 1) + "."), x0 + 10, y + 5, mutedColor, false);
+            if (!contrast) VanillaGui.feltSlot(g, x0 + 21, y);
+            if (stack.isEmpty()) {
+                g.drawString(font, Component.translatable("workstation.immersive_jewelry.drawer.empty"), x0 + 43, y + 5, mutedColor, false);
+            } else {
+                g.renderItem(stack, x0 + 22, y + 1);
+                g.renderItemDecorations(font, stack, x0 + 22, y + 1);
+                String name = VanillaGui.clipped(font, stack.getHoverName(), Math.max(40, w - 174));
+                g.drawString(font, name, x0 + 43, y + 5, isSelected && !contrast ? VanillaGui.ROW_TEXT_SELECTED : bodyColor, false);
                 int index = i;
-                buttons.add(new Button(x0 + w - 122, y, 58, 13, Component.translatable("workstation.immersive_jewelry.drawer.to_work"),
-                        () -> bench.moveStaged(index, true), true));
-                buttons.add(new Button(x0 + w - 62, y, 56, 13, Component.translatable("workstation.immersive_jewelry.drawer.to_inventory"),
-                        () -> bench.moveStaged(index, false), true));
+                controls.add(new Control(x0 + w - 122, y + 2, 56, 14,
+                        Component.translatable("workstation.immersive_jewelry.drawer.to_work"),
+                        () -> bench.moveStaged(index, true), true, false, true));
+                controls.add(new Control(x0 + w - 64, y + 2, 55, 14,
+                        Component.translatable("workstation.immersive_jewelry.drawer.to_inventory"),
+                        () -> bench.moveStaged(index, false), true, false, false));
             }
             int index = i;
-            buttons.add(new Button(x0 + 4, y - 2, 34, 17, Component.empty(), () -> selected = index, true));
-            y += 18;
+            controls.add(new Control(x0 + 6, y - 1, w - 130, 20, Component.empty(), () -> selected = index, true, false, false));
+            y += ROW_STEP;
         }
-        g.drawString(font, Component.translatable("workstation.immersive_jewelry.drawer.keys", WorkstationKeys.name(WorkstationKeys.CONFIRM),
-                WorkstationKeys.name(WorkstationKeys.APPLY), WorkstationKeys.name(WorkstationKeys.TOOL)), x0 + 6, y0 + h - 12, 0xFF8A8070, false);
-        for (Button b : buttons) {
-            if (b.label().getString().isEmpty()) continue;
-            boolean hover = b.over(mouseX, mouseY);
-            g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), hover ? (contrast ? 0xFF606000 : 0xC0705030) : (contrast ? 0xFF202020 : 0x90503820));
-            g.renderOutline(b.x(), b.y(), b.w(), b.h(), contrast ? 0xFFFFFFFF : 0xFF8A6A40);
-            g.drawString(font, b.label(), b.x() + (b.w() - font.width(b.label())) / 2, b.y() + (b.h() - 8) / 2,
-                    contrast ? 0xFFFFFFFF : 0xFFF0E6D0, false);
+
+        Component footer = Component.translatable("workstation.immersive_jewelry.drawer.keys",
+                WorkstationKeys.name(WorkstationKeys.CONFIRM),
+                WorkstationKeys.name(WorkstationKeys.APPLY),
+                WorkstationKeys.name(WorkstationKeys.TOOL));
+        g.drawString(font, VanillaGui.clipped(font, footer, w - 14), x0 + 7, y0 + h - 12, mutedColor, false);
+
+        for (Control c : controls) {
+            if (c.label().getString().isEmpty()) continue;
+            boolean hover = c.over(mouseX, mouseY);
+            if (contrast) {
+                g.fill(c.x(), c.y(), c.x() + c.w(), c.y() + c.h(), hover ? JewelryPalette.UI_HC_BUTTON_HOVER : JewelryPalette.UI_HC_BUTTON);
+                g.renderOutline(c.x(), c.y(), c.w(), c.h(), c.primary() ? JewelryPalette.BRASS[3] : JewelryPalette.UI_HC_TEXT);
+                g.drawString(font, VanillaGui.clipped(font, c.label(), c.w() - 4),
+                        c.x() + (c.w() - Math.min(c.w() - 4, font.width(c.label()))) / 2,
+                        c.y() + (c.h() - 8) / 2, JewelryPalette.UI_HC_TEXT, false);
+            } else {
+                VanillaGui.control(g, c.x(), c.y(), c.w(), c.h(), c.enabled(), hover, c.selected(), c.primary());
+                int color = VanillaGui.controlTextColor(c.enabled(), hover, c.selected(), c.primary());
+                String text = VanillaGui.clipped(font, c.label(), c.w() - 4);
+                g.drawString(font, text, c.x() + (c.w() - font.width(text)) / 2, c.y() + (c.h() - 8) / 2, color, c.primary());
+            }
         }
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        for (Button b : List.copyOf(buttons)) {
-            if (b.over(mouseX, mouseY)) {
-                if (b.enabled()) b.action().run();
+        for (Control c : List.copyOf(controls)) {
+            if (c.over(mouseX, mouseY)) {
+                if (c.enabled()) c.action().run();
                 return true;
             }
         }
-        int w = Math.min(260, Minecraft.getInstance().getWindow().getGuiScaledWidth() - 24);
-        return mouseX >= 10 && mouseX < 10 + w && mouseY >= 10 && mouseY < 10 + 30 + JewelersBenchBlockEntity.STAGING * 18 + 26;
+        if (lastW <= 0 || lastH <= 0) {
+            var win = Minecraft.getInstance().getWindow();
+            int w = Math.min(284, Math.max(210, win.getGuiScaledWidth() - 24));
+            int h = 34 + JewelersBenchBlockEntity.STAGING * ROW_STEP + 20;
+            int x0 = Math.max(4, (win.getGuiScaledWidth() - w) / 2);
+            int y0 = Math.max(4, (win.getGuiScaledHeight() - h) / 2);
+            return mouseX >= x0 && mouseX < x0 + w && mouseY >= y0 && mouseY < y0 + h;
+        }
+        return mouseX >= lastX0 && mouseX < lastX0 + lastW && mouseY >= lastY0 && mouseY < lastY0 + lastH;
     }
 
     @Override
@@ -107,7 +160,6 @@ final class DrawerOverlay implements ScreenOverlay {
         selected = Mth.clamp(selected - (int) Math.signum(amount), 0, JewelersBenchBlockEntity.STAGING - 1);
     }
 
-    /** Keys while the list is open; one-shot actions only on the first press of a key, never on its repeats. */
     boolean key(int key, int scan, boolean repeat) {
         if (WorkstationKeys.RAISE.matches(key, scan)) {
             selected = Math.max(0, selected - 1);

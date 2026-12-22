@@ -11,12 +11,12 @@ import mezz.jei.api.runtime.IRecipesGui;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * JEI at the workstations, through Diegesis' recipe-viewer hooks (1.0.0-beta.10). JEI takes no input on a station's
- * screen (it has no GUI there), so the station's own key handler asks this when a key it has no use for at that moment
- * is pressed over a stack: the drawer's stack under the cursor ({@code DiegesisClient.hoveredStack}) or a real stack the
- * station shows. JEI's show-recipe and show-uses keys open JEI's page for it, over the station without ending it
- * ({@code DiegesisClient.registerChildScreen}); closing the page returns to the station with the work and the lease kept.
- * A station key always keeps its meaning, and clicks are never JEI's at a station.
+ * JEI at the workstations. JEI takes no input on a station's screen (it is no container screen, so JEI draws nothing there), so
+ * the station's own key handler asks this when a key it has no use for at that moment is pressed over a stack: a stack of the
+ * inventory strip, a jar or the drawer under the pointer, or a real stack the station shows. JEI's show-recipe and show-uses keys
+ * open JEI's page for it, over the station without ending it (a child screen: {@code WorkstationClient.registerChildScreen});
+ * closing the page returns to the station with the work and the lease kept. A station key always keeps its meaning, and clicks
+ * are never JEI's at a station.
  */
 final class StationLookups {
     private static boolean childScreenRegistered;
@@ -40,11 +40,11 @@ final class StationLookups {
         });
     }
 
-    /** JEI's recipe page opens over a Jewelry station as its child. Diegesis keeps the test for the game's lifetime: once. */
+    /** JEI's recipe page opens over a Jewelry station as its child. The test is kept for the game's lifetime: once. */
     private static void registerChildScreen() {
         if (childScreenRegistered) return;
         childScreenRegistered = true;
-        com.otectus.immersivejewelry.client.workstation.DiegesisAccess.registerChildScreen(screen -> screen instanceof IRecipesGui && WorkstationClient.atStation());
+        WorkstationClient.registerChildScreen(screen -> screen instanceof IRecipesGui && WorkstationClient.atStation());
     }
 
     private StationLookups() {}
